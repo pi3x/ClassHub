@@ -52,6 +52,16 @@ create table if not exists public.messages (
   edited_at timestamptz
 );
 
+alter table public.messages
+  add column if not exists attachment_path text,
+  add column if not exists attachment_name text,
+  add column if not exists attachment_type text,
+  add column if not exists attachment_size bigint;
+
+insert into storage.buckets (id, name, public)
+values ('chat-attachments', 'chat-attachments', false)
+on conflict (id) do update set public = false;
+
 create index if not exists group_members_user_idx on public.group_members(user_id);
 create index if not exists rooms_group_idx on public.rooms(group_id);
 create index if not exists messages_room_created_idx on public.messages(room_id,created_at);

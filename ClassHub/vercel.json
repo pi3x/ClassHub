@@ -1,0 +1,9 @@
+
+{
+  "crons": [
+    {
+      "path": "/api/cron/cleanup-voice-messages",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

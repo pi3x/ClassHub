@@ -9,6 +9,42 @@ type Context = {
   params: Promise<{ groupId: string }>;
 };
 
+const BUCKET = "chat-attachments";
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const SIGNED_URL_SECONDS = 60 * 60;
+
+const ALLOWED_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "application/pdf",
+  "text/plain",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "audio/webm",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/wav",
+]);
+
+type MessageRecord = {
+  id: string;
+  body: string;
+  created_at: string;
+  user_id: string;
+  profiles: { username: string }[] | { username: string } | null;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  attachment_type: string | null;
+  attachment_size: number | null;
+};
+
 async function getAuthorizedRoom(groupId: string, userId: string) {
   const { data: membership, error: membershipError } =
     await supabaseAdmin
@@ -32,58 +68,185 @@ async function getAuthorizedRoom(groupId: string, userId: string) {
   return room;
 }
 
+async function addSignedUrls(messages: MessageRecord[]) {
+  return Promise.all(
+    messages.map(async (message) => {
+      if (!message.attachment_path) {
+        return { ...message, attachment_url: null };
+      }
+
+      const { data, error } = await supabaseAdmin.storage
+        .from(BUCKET)
+        .createSignedUrl(
+          message.attachment_path,
+          SIGNED_URL_SECONDS
+        );
+
+      return {
+        ...message,
+        attachment_url: error ? null : data?.signedUrl ?? null,
+      };
+    })
+  );
+}
+
 export async function GET(_req: Request, context: Context) {
   try {
     const userId = await getSessionUserId();
+
     if (!userId) {
-      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+      return NextResponse.json(
+        { error: "Nicht angemeldet." },
+        { status: 401 }
+      );
     }
 
     const { groupId } = await context.params;
     const room = await getAuthorizedRoom(groupId, userId);
 
     if (!room) {
-      return NextResponse.json({ error: "Kein Zugriff auf diese Gruppe." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Kein Zugriff auf diese Gruppe." },
+        { status: 403 }
+      );
     }
 
     const { data, error } = await supabaseAdmin
       .from("messages")
-      .select("id, body, created_at, user_id, profiles(username)")
+      .select(`
+        id,
+        body,
+        created_at,
+        user_id,
+        profiles(username),
+        attachment_path,
+        attachment_name,
+        attachment_type,
+        attachment_size
+      `)
       .eq("room_id", room.id)
       .order("created_at", { ascending: true })
       .limit(100);
 
     if (error) throw error;
 
-    return NextResponse.json({ messages: data ?? [] });
+    const messages = await addSignedUrls(data ?? []);
+
+    return NextResponse.json({ messages });
   } catch (error) {
     console.error("Messages GET:", error);
-    return NextResponse.json({ error: "Nachrichten konnten nicht geladen werden." }, { status: 500 });
+
+    return NextResponse.json(
+      { error: "Nachrichten konnten nicht geladen werden." },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(req: Request, context: Context) {
+  let uploadedPath: string | null = null;
+
   try {
     const userId = await getSessionUserId();
+
     if (!userId) {
-      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+      return NextResponse.json(
+        { error: "Nicht angemeldet." },
+        { status: 401 }
+      );
     }
 
     const { groupId } = await context.params;
     const room = await getAuthorizedRoom(groupId, userId);
 
     if (!room) {
-      return NextResponse.json({ error: "Kein Zugriff auf diese Gruppe." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Kein Zugriff auf diese Gruppe." },
+        { status: 403 }
+      );
     }
 
-    const body = await req.json();
-    const message = String(body.message ?? "").trim();
+    const contentType = req.headers.get("content-type") ?? "";
 
-    if (!message || message.length > 2000) {
+    let message = "";
+    let file: File | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+
+      message = String(formData.get("message") ?? "").trim();
+
+      const uploadedFile = formData.get("file");
+
+      if (uploadedFile instanceof File && uploadedFile.size > 0) {
+        file = uploadedFile;
+      }
+    } else {
+      const body = await req.json();
+      message = String(body.message ?? "").trim();
+    }
+
+    if (message.length > 2000) {
       return NextResponse.json(
-        { error: "Nachrichten müssen zwischen 1 und 2000 Zeichen lang sein." },
+        { error: "Nachrichten dürfen maximal 2000 Zeichen lang sein." },
         { status: 400 }
       );
+    }
+
+    if (!message && !file) {
+      return NextResponse.json(
+        { error: "Bitte gib eine Nachricht ein oder wähle eine Datei aus." },
+        { status: 400 }
+      );
+    }
+
+    let attachment = {
+      attachment_path: null as string | null,
+      attachment_name: null as string | null,
+      attachment_type: null as string | null,
+      attachment_size: null as number | null,
+    };
+
+    if (file) {
+      const mimeType = file.type.split(";")[0].trim().toLowerCase();
+
+      if (!ALLOWED_TYPES.has(mimeType)) {
+        return NextResponse.json(
+          { error: "Dieser Dateityp wird nicht unterstützt." },
+          { status: 400 }
+        );
+      }
+
+      if (file.size > MAX_FILE_SIZE) {
+        return NextResponse.json(
+          { error: "Dateien dürfen maximal 20 MB groß sein." },
+          { status: 400 }
+        );
+      }
+
+      const safeName = file.name
+        .replace(/[^a-zA-Z0-9._-]/g, "_")
+        .slice(-100) || "datei";
+
+      const path = `${groupId}/${userId}/${crypto.randomUUID()}-${safeName}`;
+
+      const { error: uploadError } = await supabaseAdmin.storage
+        .from(BUCKET)
+        .upload(path, new Uint8Array(await file.arrayBuffer()), {
+          contentType: mimeType,
+          upsert: false,
+        });
+
+      if (uploadError) throw uploadError;
+
+      uploadedPath = path;
+
+      attachment = {
+        attachment_path: path,
+        attachment_name: safeName,
+        attachment_type: mimeType,
+        attachment_size: file.size,
+      };
     }
 
     const { data, error } = await supabaseAdmin
@@ -91,16 +254,42 @@ export async function POST(req: Request, context: Context) {
       .insert({
         room_id: room.id,
         user_id: userId,
-        body: message
+        body: message,
+        ...attachment,
       })
-      .select("id, body, created_at, user_id, profiles(username)")
+      .select(`
+        id,
+        body,
+        created_at,
+        user_id,
+        profiles(username),
+        attachment_path,
+        attachment_name,
+        attachment_type,
+        attachment_size
+      `)
       .single();
 
     if (error) throw error;
 
-    return NextResponse.json({ message: data }, { status: 201 });
+    const [result] = await addSignedUrls([data]);
+
+    return NextResponse.json(
+      { message: result },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Messages POST:", error);
-    return NextResponse.json({ error: "Nachricht konnte nicht gesendet werden." }, { status: 500 });
+
+    if (uploadedPath) {
+      await supabaseAdmin.storage
+        .from(BUCKET)
+        .remove([uploadedPath]);
+    }
+
+    return NextResponse.json(
+      { error: "Nachricht oder Datei konnte nicht gesendet werden." },
+      { status: 500 }
+    );
   }
 }

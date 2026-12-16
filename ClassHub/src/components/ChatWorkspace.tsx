@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import LogoutButton from "@/components/LogoutButton";
 
 type Group = {
@@ -27,6 +28,11 @@ type Message = {
   created_at: string;
   user_id: string;
   profiles: { username: string } | { username: string }[] | null;
+  attachment_path?: string | null;
+  attachment_url?: string | null;
+  attachment_name?: string | null;
+  attachment_type?: string | null;
+  attachment_size?: number | null;
 };
 
 type PresenceMember = {
@@ -56,6 +62,13 @@ function getUsername(
   return profiles?.username ?? "Unbekannt";
 }
 
+function formatFileSize(size?: number | null) {
+  if (!size) return "";
+  return size < 1024 * 1024
+    ? `${(size / 1024).toFixed(0)} KB`
+    : `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export default function ChatWorkspace({
   username,
   groups,
@@ -73,7 +86,17 @@ export default function ChatWorkspace({
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
   const [isTyping, setIsTyping] = useState(false);
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+
   const bottomRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const cancelRecordingRef = useRef(false);
 
   const selectedGroup = groups.find((group) => group.id === selectedId);
 
@@ -81,7 +104,34 @@ export default function ChatWorkspace({
     (member) => member.group_id === selectedId
   );
 
-  // Eigenen Online-Status alle 5 Sekunden aktualisieren.
+  useEffect(() => {
+    if (!selectedFile || !selectedFile.type.startsWith("image/")) {
+      setPreviewUrl("");
+      return;
+    }
+
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
+
+  useEffect(() => {
+    if (!recording) return;
+
+    const interval = window.setInterval(() => {
+      setRecordingSeconds((seconds) => seconds + 1);
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [recording]);
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
 
@@ -108,7 +158,6 @@ export default function ChatWorkspace({
     };
   }, []);
 
-  // Online-Status der Gruppenmitglieder laden.
   const loadPresence = useCallback(async () => {
     if (!selectedId) {
       setPresence([]);
@@ -143,7 +192,6 @@ export default function ChatWorkspace({
     return () => window.clearInterval(interval);
   }, [selectedId, loadPresence]);
 
-  // Eigenen Schreibstatus senden, solange Text eingegeben wird.
   useEffect(() => {
     if (!selectedId || !isTyping) return;
 
@@ -157,7 +205,7 @@ export default function ChatWorkspace({
           body: JSON.stringify({ typing }),
         });
       } catch {
-        // Ein späterer Durchlauf versucht es erneut.
+        // Später erneut versuchen.
       }
     }
 
@@ -170,13 +218,10 @@ export default function ChatWorkspace({
     return () => {
       active = false;
       window.clearInterval(interval);
-
-      // Schreibstatus beim Aufhören oder Gruppenwechsel beenden.
       sendTypingStatus(false);
     };
   }, [selectedId, isTyping]);
 
-  // Anzeigen, welche anderen Mitglieder gerade schreiben.
   const loadTypingUsers = useCallback(async () => {
     if (!selectedId) {
       setTypingUsers([]);
@@ -210,7 +255,6 @@ export default function ChatWorkspace({
     return () => window.clearInterval(interval);
   }, [selectedId, loadTypingUsers]);
 
-  // Nachrichten laden.
   const loadMessages = useCallback(async () => {
     if (!selectedId) return;
 
@@ -223,18 +267,14 @@ export default function ChatWorkspace({
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Nachrichten konnten nicht geladen werden."
-        );
+        throw new Error(data.error || "Nachrichten konnten nicht geladen werden.");
       }
 
       setMessages(data.messages ?? []);
       setError("");
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Ein Fehler ist aufgetreten."
+        err instanceof Error ? err.message : "Ein Fehler ist aufgetreten."
       );
     } finally {
       setLoading(false);
@@ -257,15 +297,69 @@ export default function ChatWorkspace({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  async function uploadFile(file: File, text = "") {
+    if (!selectedId || sending) return;
+
+    if (file.size > 20 * 1024 * 1024) {
+      setError("Die Datei darf maximal 20 MB groß sein.");
+      return;
+    }
+
+    setSending(true);
+    setError("");
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("message", text);
+
+    try {
+      const response = await fetch(
+        `/api/groups/${selectedId}/messages`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Upload fehlgeschlagen.");
+      }
+
+      setSelectedFile(null);
+      setMessageText("");
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
+      await loadMessages();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Datei konnte nicht hochgeladen werden."
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const text = messageText.trim();
-    if (!text || !selectedId || sending) return;
+
+    if ((!text && !selectedFile) || !selectedId || sending) return;
+
+    setIsTyping(false);
+
+    if (selectedFile) {
+      await uploadFile(selectedFile, text);
+      return;
+    }
 
     setSending(true);
     setError("");
-    setIsTyping(false);
 
     try {
       const response = await fetch(
@@ -280,22 +374,106 @@ export default function ChatWorkspace({
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Nachricht konnte nicht gesendet werden."
-        );
+        throw new Error(data.error || "Nachricht konnte nicht gesendet werden.");
       }
 
       setMessageText("");
       await loadMessages();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Nachricht konnte nicht gesendet werden."
+        err instanceof Error ? err.message : "Nachricht konnte nicht gesendet werden."
       );
     } finally {
       setSending(false);
     }
+  }
+
+  async function startRecording() {
+    try {
+      setError("");
+
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        throw new Error("Dein Browser unterstützt keine Audio-Aufnahmen.");
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+      });
+
+      streamRef.current = stream;
+      chunksRef.current = [];
+      cancelRecordingRef.current = false;
+
+      const options: MediaRecorderOptions = {};
+
+      if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+        options.mimeType = "audio/webm;codecs=opus";
+      } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
+        options.mimeType = "audio/mp4";
+      }
+
+      const recorder = new MediaRecorder(stream, options);
+      recorderRef.current = recorder;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          chunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onerror = () => {
+        setError("Bei der Audio-Aufnahme ist ein Fehler aufgetreten.");
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        setRecording(false);
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        setRecording(false);
+
+        if (cancelRecordingRef.current) return;
+
+        const mimeType = recorder.mimeType || "audio/webm";
+        const blob = new Blob(chunksRef.current, { type: mimeType });
+
+        if (!blob.size) {
+          setError("Die Aufnahme ist leer.");
+          return;
+        }
+
+        const extension = mimeType.includes("mp4") ? "mp4" : "webm";
+
+        const audioFile = new File(
+          [blob],
+          `sprachnachricht-${Date.now()}.${extension}`,
+          { type: mimeType }
+        );
+
+        await uploadFile(audioFile);
+      };
+
+      recorder.start();
+      setRecordingSeconds(0);
+      setRecording(true);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Mikrofon konnte nicht gestartet werden."
+      );
+    }
+  }
+
+  function stopRecording(cancel = false) {
+    const recorder = recorderRef.current;
+
+    if (!recorder || recorder.state === "inactive") return;
+
+    cancelRecordingRef.current = cancel;
+    recorder.stop();
+    recorderRef.current = null;
   }
 
   const typingNames = typingUsers.map((user) => user.username);
@@ -327,12 +505,12 @@ export default function ChatWorkspace({
           {groups.map((group) => (
             <button
               key={group.id}
-              className={`group-item ${
-                selectedId === group.id ? "active" : ""
-              }`}
+              className={`group-item ${selectedId === group.id ? "active" : ""}`}
               onClick={() => {
+                if (recording) stopRecording(true);
                 setIsTyping(false);
                 setMessageText("");
+                setSelectedFile(null);
                 setSelectedId(group.id);
               }}
               title={group.name}
@@ -405,54 +583,102 @@ export default function ChatWorkspace({
 
             <div className="chat-messages">
               {loading && messages.length === 0 ? (
-                <div className="empty-chat">
-                  Nachrichten werden geladen …
-                </div>
+                <div className="empty-chat">Nachrichten werden geladen …</div>
               ) : messages.length === 0 ? (
                 <div className="empty-chat">
                   <h2>Willkommen in {selectedGroup.name}!</h2>
-                  <p>
-                    Hier ist noch nichts los. Schreib die erste Nachricht.
-                  </p>
+                  <p>Hier ist noch nichts los. Schreib die erste Nachricht.</p>
                 </div>
               ) : (
-                messages.map((message) => (
-                  <article className="chat-message" key={message.id}>
-                    <div className="message-avatar">
-                      {getUsername(message.profiles)
-                        .slice(0, 1)
-                        .toUpperCase()}
-                    </div>
+                messages.map((message) => {
+                  const isImage = message.attachment_type?.startsWith("image/");
+                  const isAudio = message.attachment_type?.startsWith("audio/");
 
-                    <div className="message-content">
-                      <div className="message-meta">
-                        <strong>{getUsername(message.profiles)}</strong>
-                        <span>
-                          {new Date(message.created_at).toLocaleString(
-                            "de-DE",
-                            {
-                              dateStyle: "short",
-                              timeStyle: "short",
-                            }
-                          )}
-                        </span>
+                  return (
+                    <article className="chat-message" key={message.id}>
+                      <div className="message-avatar">
+                        {getUsername(message.profiles).slice(0, 1).toUpperCase()}
                       </div>
 
-                      <p className="message-body">{message.body}</p>
-                    </div>
-                  </article>
-                ))
+                      <div className="message-content">
+                        <div className="message-meta">
+                          <strong>{getUsername(message.profiles)}</strong>
+                          <span>
+                            {new Date(message.created_at).toLocaleString(
+                              "de-DE",
+                              {
+                                dateStyle: "short",
+                                timeStyle: "short",
+                              }
+                            )}
+                          </span>
+                        </div>
+
+                        {message.body && (
+                          <p className="message-body">{message.body}</p>
+                        )}
+
+                        {message.attachment_url && isImage && (
+                          <a
+                            href={message.attachment_url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Image
+                              className="chat-image"
+                              src={message.attachment_url}
+                              alt={message.attachment_name || "Bild"}
+                              width={800}
+                              height={800}
+                              unoptimized
+                            />
+                          </a>
+                        )}
+
+                        {message.attachment_url && isAudio && (
+                          <div className="chat-audio">
+                            <audio controls preload="metadata">
+                              <source
+                                src={message.attachment_url}
+                                type={message.attachment_type ?? undefined}
+                              />
+                            </audio>
+                          </div>
+                        )}
+
+                        {message.attachment_url &&
+                          !isImage &&
+                          !isAudio && (
+                            <a
+                              className="chat-file"
+                              href={message.attachment_url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <span className="file-icon">📄</span>
+                              <span className="file-details">
+                                <strong>{message.attachment_name}</strong>
+                                <small>
+                                  {formatFileSize(message.attachment_size)}
+                                </small>
+                              </span>
+                              <span>↗</span>
+                            </a>
+                          )}
+
+                        {message.attachment_path && !message.attachment_url && (
+                          <span className="attachment-unavailable">
+                            Anhang momentan nicht verfügbar
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
               )}
 
               {typingText && (
-                <div
-                  className="typing-indicator"
-                  style={{
-                    padding: "8px 12px",
-                    color: "#94a3b8",
-                    fontSize: "13px",
-                  }}
-                >
+                <div className="typing-indicator">
                   <span>{typingText}</span>
                   <span className="typing-dots"> ···</span>
                 </div>
@@ -464,7 +690,88 @@ export default function ChatWorkspace({
             <div className="chat-composer">
               {error && <div className="chat-error">{error}</div>}
 
+              {selectedFile && (
+                <div className="selected-attachment">
+                  {previewUrl ? (
+                    <Image
+                      src={previewUrl}
+                      alt="Bildvorschau"
+                      width={200}
+                      height={200}
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="file-icon">📄</span>
+                  )}
+
+                  <div className="file-details">
+                    <strong>{selectedFile.name}</strong>
+                    <small>{formatFileSize(selectedFile.size)}</small>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="remove-attachment"
+                    onClick={() => {
+                      setSelectedFile(null);
+                      if (fileInputRef.current) fileInputRef.current.value = "";
+                    }}
+                    aria-label="Anhang entfernen"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              {recording && (
+                <div className="recording-bar">
+                  <span className="recording-dot" />
+                  Aufnahme läuft · {Math.floor(recordingSeconds / 60)
+                    .toString()
+                    .padStart(2, "0")}:
+                  {(recordingSeconds % 60).toString().padStart(2, "0")}
+
+                  <button
+                    type="button"
+                    onClick={() => stopRecording(true)}
+                    disabled={sending}
+                  >
+                    Abbrechen
+                  </button>
+
+                  <button
+                    type="button"
+                    className="recording-send"
+                    onClick={() => stopRecording(false)}
+                    disabled={sending}
+                  >
+                    Aufnahme senden
+                  </button>
+                </div>
+              )}
+
               <form className="composer-inner" onSubmit={sendMessage}>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    setSelectedFile(file);
+                  }}
+                />
+
+                <button
+                  type="button"
+                  className="composer-tool"
+                  title="Bild oder Datei auswählen"
+                  disabled={sending || recording}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  ＋
+                </button>
+
                 <textarea
                   value={messageText}
                   onChange={(event) => {
@@ -475,32 +782,58 @@ export default function ChatWorkspace({
                   placeholder={`Nachricht an ${selectedGroup.name} schreiben …`}
                   maxLength={2000}
                   rows={1}
+                  disabled={recording}
                   onKeyDown={(event) => {
-                    if (
-                      event.key === "Enter" &&
-                      !event.shiftKey
-                    ) {
+                    if (event.key === "Enter" && !event.shiftKey) {
                       event.preventDefault();
                       event.currentTarget.form?.requestSubmit();
                     }
                   }}
                 />
 
-                <button
-                  type="submit"
-                  disabled={!messageText.trim() || sending}
-                >
-                  {sending ? "…" : "Senden"}
-                </button>
+                {!recording && !messageText.trim() && !selectedFile ? (
+                  <button
+                    type="button"
+                    className="composer-tool mic-button"
+                    title="Sprachnachricht aufnehmen"
+                    disabled={sending}
+                    onClick={startRecording}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="21"
+                      height="21"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="9" y="2" width="6" height="13" rx="3" />
+                      <path d="M5 10v2a7 7 0 0 0 14 0v-2" />
+                      <path d="M12 19v3M9 22h6" />
+                    </svg>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={sending || recording || (!messageText.trim() && !selectedFile)}
+                  >
+                    {sending ? "Lädt …" : "Senden"}
+                  </button>
+                )}
               </form>
+
+              <div className="composer-hint">
+                ＋ Dateien anhängen · Sprachnachrichten aufnehmen · Enter zum Senden
+              </div>
             </div>
           </>
         ) : (
           <div className="empty-chat">
             <h2>Willkommen bei ClassHub, {username}!</h2>
-            <p>
-              Erstelle eine Gruppe oder tritt einer mit einem Code bei.
-            </p>
+            <p>Erstelle eine Gruppe oder tritt einer mit einem Code bei.</p>
           </div>
         )}
       </section>
@@ -554,9 +887,7 @@ export default function ChatWorkspace({
             );
           })
         ) : (
-          <p className="members-empty">
-            Keine Mitglieder gefunden.
-          </p>
+          <p className="members-empty">Keine Mitglieder gefunden.</p>
         )}
       </aside>
     </main>

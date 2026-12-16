@@ -405,3 +405,190 @@ button { cursor: pointer; }
   .sidebar-user-name { display: none; }
   .chat-code { display: none; }
 }
+
+/* ClassHub attachments and voice messages */
+
+.composer-tool {
+  border: 0;
+  background: #252e45 !important;
+  color: #c5ccff !important;
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 10px !important;
+  font-size: 21px;
+  padding: 8px !important;
+}
+
+.composer-tool:hover {
+  background: #354264 !important;
+}
+
+.composer-tool:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.mic-button {
+  font-size: 18px;
+}
+
+.composer-hint {
+  color: #758096;
+  font-size: 10px;
+  padding: 8px 4px 0;
+}
+
+.chat-image {
+  display: block;
+  max-width: min(100%, 380px);
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 12px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+}
+
+.chat-audio {
+  display: grid;
+  gap: 8px;
+  background: #191f2b;
+  border: 1px solid #30394b;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 10px;
+  max-width: 360px;
+}
+
+.chat-audio audio {
+  width: 100%;
+  max-width: 320px;
+}
+
+.attachment-name {
+  font-size: 12px;
+  color: #cbd2df;
+}
+
+.chat-file,
+.selected-attachment {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 360px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid #30394b;
+  background: #191f2b;
+  border-radius: 11px;
+  color: white;
+  text-decoration: none;
+}
+
+.chat-file:hover {
+  background: #252e45;
+}
+
+.file-icon {
+  font-size: 25px;
+}
+
+.file-details {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.file-details strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.file-details small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.selected-attachment {
+  margin: 0 0 10px;
+  max-width: 100%;
+}
+
+.selected-attachment img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.remove-attachment {
+  border: 0;
+  background: #3a1c25;
+  color: #ffb5c3;
+  border-radius: 8px;
+  padding: 8px 11px;
+}
+
+.recording-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #271a27;
+  border: 1px solid #633348;
+  color: #ffc0cf;
+  padding: 11px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.recording-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f05b78;
+  box-shadow: 0 0 9px #f05b78;
+  animation: recording-pulse 1.2s infinite;
+}
+
+@keyframes recording-pulse {
+  50% { opacity: .35; }
+}
+
+.recording-bar button {
+  border: 1px solid #633348;
+  background: #3a2431;
+  color: #ffc0cf;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.recording-bar .recording-send {
+  background: #7888ff;
+  color: #0b1020;
+  border-color: transparent;
+  font-weight: 800;
+}
+
+.attachment-unavailable {
+  display: block;
+  color: #929bad;
+  font-size: 11px;
+  margin-top: 8px;
+}
+
+@media(max-width: 600px) {
+  .composer-hint {
+    display: none;
+  }
+
+  .chat-image {
+    max-width: 100%;
+  }
+
+  .recording-bar {
+    gap: 7px;
+  }
+}
