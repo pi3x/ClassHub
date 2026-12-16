@@ -1,20 +1,129 @@
+
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { getSessionUserId } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import LogoutButton from "@/components/LogoutButton";
+import ChatWorkspace from "@/components/ChatWorkspace";
+
+export const dynamic = "force-dynamic";
 
 export default async function Hub() {
   const id = await getSessionUserId();
   if (!id) redirect("/");
-  const {data:user} = await supabaseAdmin.from("profiles").select("username").eq("id",id).single();
-  return <main style={{maxWidth:1000,margin:"0 auto",padding:"36px 22px"}}>
-    <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,borderBottom:"1px solid #252d3b",paddingBottom:20}}>
-      <div className="brand"><span className="brand-mark">C</span> ClassHub</div><LogoutButton/>
-    </header>
-    <section style={{padding:"56px 0 28px"}}><div className="eyebrow">DEIN WORKSPACE</div><h1 style={{fontSize:42,letterSpacing:-2,margin:"10px 0"}}>Hey {user?.username ?? "!"} 👋</h1><p style={{color:"#929bad"}}>Willkommen bei ClassHub. Hier entsteht euer gemeinsamer Treffpunkt.</p></section>
-    <section style={{background:"#121620",border:"1px solid #252d3b",borderRadius:18,padding:26}}>
-      <h2 style={{marginTop:0}}>Deine Gruppen</h2><p style={{color:"#929bad",lineHeight:1.6}}>Die Gruppenverwaltung mit sechsstelligen Beitrittscodes kommt als nächster Schritt. Zuerst muss die Datenbank eingerichtet werden.</p>
-      <span style={{display:"inline-block",padding:"8px 12px",borderRadius:9,background:"#202a40",color:"#aab4ff",fontSize:12}}>ClassHub – Grundgerüst</span>
-    </section>
-  </main>;
+
+  const { data: user } = await supabaseAdmin
+    .from("profiles")
+    .select("username, status")
+    .eq("id", id)
+    .single();
+
+  if (!user || user.status !== "approved") redirect("/");
+
+  const { data: memberships, error: membershipError } =
+    await supabaseAdmin
+      .from("group_members")
+      .select("group_id, user_id, role, profiles(username)")
+      .eq("user_id", id);
+
+  if (membershipError) {
+    throw new Error("Gruppenmitgliedschaften konnten nicht geladen werden.");
+  }
+
+  const groupIds = (memberships ?? []).map((m) => m.group_id);
+
+  const { data: groups, error: groupsError } = groupIds.length
+    ? await supabaseAdmin
+        .from("groups")
+        .select("id, name, join_code, created_at")
+        .in("id", groupIds)
+        .order("created_at", { ascending: false })
+    : { data: [], error: null };
+
+  if (groupsError) {
+    throw new Error("Gruppen konnten nicht geladen werden.");
+  }
+
+  const groupData = (groups ?? []).map((group) => ({
+    ...group,
+    role:
+      memberships?.find((m) => m.group_id === group.id)?.role ??
+      "member",
+  }));
+
+  const { data: allMembers, error: membersError } = groupIds.length
+    ? await supabaseAdmin
+        .from("group_members")
+        .select(
+          "group_id, user_id, role, profiles(username, last_seen_at)"
+        )
+        .in("group_id", groupIds)
+    : { data: [], error: null };
+
+  if (membersError) {
+    throw new Error("Gruppenmitglieder konnten nicht geladen werden.");
+  }
+
+  async function createGroup(formData: FormData) {
+    "use server";
+
+    const userId = await getSessionUserId();
+    if (!userId) redirect("/");
+
+    const name = String(formData.get("name") ?? "").trim();
+
+    const { error } = await supabaseAdmin.rpc(
+      "classhub_create_group",
+      {
+        p_user_id: userId,
+        p_name: name,
+      }
+    );
+
+    if (error) {
+      redirect(`/hub?error=${encodeURIComponent(error.message)}`);
+    }
+
+    revalidatePath("/hub");
+    redirect("/hub");
+  }
+
+  async function joinGroup(formData: FormData) {
+    "use server";
+
+    const userId = await getSessionUserId();
+    if (!userId) redirect("/");
+
+    const code = String(formData.get("code") ?? "").trim();
+
+    if (!/^\d{6}$/.test(code)) {
+      redirect(
+        "/hub?error=Bitte%20einen%20sechsstelligen%20Code%20eingeben."
+      );
+    }
+
+    const { error } = await supabaseAdmin.rpc(
+      "classhub_join_group",
+      {
+        p_user_id: userId,
+        p_code: code,
+      }
+    );
+
+    if (error) {
+      redirect(`/hub?error=${encodeURIComponent(error.message)}`);
+    }
+
+    revalidatePath("/hub");
+    redirect("/hub");
+  }
+
+  return (
+    <ChatWorkspace
+      username={user.username}
+      groups={groupData}
+      members={allMembers ?? []}
+      createGroup={createGroup}
+      joinGroup={joinGroup}
+    />
+  );
 }
