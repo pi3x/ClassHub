@@ -13,7 +13,7 @@ export default async function Hub() {
 
   const { data: user } = await supabaseAdmin
     .from("profiles")
-    .select("username, status")
+    .select("username, status, description, avatar_url")
     .eq("id", id)
     .single();
 
@@ -54,7 +54,7 @@ export default async function Hub() {
     ? await supabaseAdmin
         .from("group_members")
         .select(
-          "group_id, user_id, role, profiles(username, last_seen_at)"
+          "group_id, user_id, role, profiles(username, last_seen_at, description, avatar_url)"
         )
         .in("group_id", groupIds)
     : { data: [], error: null };
@@ -119,7 +119,10 @@ export default async function Hub() {
 
   return (
     <ChatWorkspace
+      currentUserId={id}
       username={user.username}
+      initialDescription={user.description ?? ""}
+      initialAvatarUrl={user.avatar_url ?? null}
       groups={groupData}
       members={allMembers ?? []}
       createGroup={createGroup}

@@ -82,9 +82,21 @@ async function addSignedUrls(messages: MessageRecord[]) {
           SIGNED_URL_SECONDS
         );
 
+      if (error || !data?.signedUrl) {
+        console.error(
+          "Signed URL konnte nicht erstellt werden:",
+          error
+        );
+
+        return {
+          ...message,
+          attachment_url: null,
+        };
+      }
+
       return {
         ...message,
-        attachment_url: error ? null : data?.signedUrl ?? null,
+        attachment_url: data.signedUrl,
       };
     })
   );
@@ -132,7 +144,14 @@ export async function GET(_req: Request, context: Context) {
 
     const messages = await addSignedUrls(data ?? []);
 
-    return NextResponse.json({ messages });
+    return NextResponse.json(
+      { messages },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
   } catch (error) {
     console.error("Messages GET:", error);
 
@@ -232,10 +251,14 @@ export async function POST(req: Request, context: Context) {
 
       const { error: uploadError } = await supabaseAdmin.storage
         .from(BUCKET)
-        .upload(path, new Uint8Array(await file.arrayBuffer()), {
-          contentType: mimeType,
-          upsert: false,
-        });
+        .upload(
+          path,
+          new Uint8Array(await file.arrayBuffer()),
+          {
+            contentType: mimeType,
+            upsert: false,
+          }
+        );
 
       if (uploadError) throw uploadError;
 
@@ -282,9 +305,13 @@ export async function POST(req: Request, context: Context) {
     console.error("Messages POST:", error);
 
     if (uploadedPath) {
-      await supabaseAdmin.storage
+      const { error: removeError } = await supabaseAdmin.storage
         .from(BUCKET)
         .remove([uploadedPath]);
+
+      if (removeError) {
+        console.error("Upload-Aufräumen fehlgeschlagen:", removeError);
+      }
     }
 
     return NextResponse.json(

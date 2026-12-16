@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import LogoutButton from "@/components/LogoutButton";
+import ProfileModal from "@/components/ProfileModal";
 
 type Group = {
   id: string;
@@ -12,14 +13,18 @@ type Group = {
   role: string;
 };
 
+type MemberProfile = {
+  username: string;
+  last_seen_at?: string | null;
+  description?: string | null;
+  avatar_url?: string | null;
+};
+
 type Member = {
   group_id: string;
   user_id: string;
   role: string;
-  profiles:
-    | { username: string; last_seen_at?: string | null }
-    | { username: string; last_seen_at?: string | null }[]
-    | null;
+  profiles: MemberProfile | MemberProfile[] | null;
 };
 
 type Message = {
@@ -48,7 +53,10 @@ type TypingUser = {
 };
 
 type Props = {
+  currentUserId: string;
   username: string;
+  initialDescription: string;
+  initialAvatarUrl: string | null;
   groups: Group[];
   members: Member[];
   createGroup: (formData: FormData) => void | Promise<void>;
@@ -64,13 +72,373 @@ function getUsername(
 
 function formatFileSize(size?: number | null) {
   if (!size) return "";
+
   return size < 1024 * 1024
     ? `${(size / 1024).toFixed(0)} KB`
     : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function formatAudioTime(seconds: number) {
+  if (!Number.isFinite(seconds)) return "0:00";
+
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60);
+
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
+/* =========================================
+   AUDIO-PLAYER VERWALTUNG
+========================================= */
+
+let activeAudioElement: HTMLAudioElement | null = null;
+
+/* =========================================
+   WAVEFORM BERECHNEN
+========================================= */
+
+function createWaveform(audioBuffer: AudioBuffer, barCount = 48): number[] {
+  const channelCount = audioBuffer.numberOfChannels;
+  const samplesPerBar = Math.max(1, Math.floor(audioBuffer.length / barCount));
+  const levels: number[] = [];
+
+  for (let bar = 0; bar < barCount; bar++) {
+    const start = bar * samplesPerBar;
+    const end =
+      bar === barCount - 1
+        ? audioBuffer.length
+        : Math.min(audioBuffer.length, start + samplesPerBar);
+
+    let sumSquares = 0;
+    let sampleCount = 0;
+
+    for (let channel = 0; channel < channelCount; channel++) {
+      const samples = audioBuffer.getChannelData(channel);
+
+      for (let i = start; i < end; i++) {
+        const sample = samples[i] ?? 0;
+        sumSquares += sample * sample;
+        sampleCount++;
+      }
+    }
+
+    const rms =
+      sampleCount > 0
+        ? Math.sqrt(sumSquares / sampleCount)
+        : 0;
+
+    levels.push(rms);
+  }
+
+  const maxLevel = Math.max(...levels, 0.001);
+
+  return levels.map((level) => {
+    const normalized = Math.sqrt(level / maxLevel);
+
+    return Math.max(
+      4,
+      Math.min(38, Math.round(4 + normalized * 34))
+    );
+  });
+}
+
+/* =========================================
+   SPRACHNACHRICHTEN-PLAYER
+========================================= */
+
+function AudioMessagePlayer({ src }: { src: string }) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const waveformRef = useRef<HTMLDivElement>(null);
+  const animationRef = useRef<number | null>(null);
+
+  const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [audioError, setAudioError] = useState("");
+
+  const [waveform, setWaveform] = useState<number[]>(
+    Array.from({ length: 48 }, () => 10)
+  );
+
+  const progress =
+    duration > 0
+      ? Math.min(currentTime / duration, 1)
+      : 0;
+
+  useEffect(() => {
+    let cancelled = false;
+    let audioContext: AudioContext | null = null;
+
+    async function loadWaveform() {
+      try {
+        const response = await fetch(src, { cache: "force-cache" });
+
+        if (!response.ok) {
+          throw new Error("Audioanalyse nicht möglich.");
+        }
+
+        const buffer = await response.arrayBuffer();
+
+        if (cancelled) return;
+
+        const AudioContextClass =
+          window.AudioContext ||
+          (window as typeof window & {
+            webkitAudioContext?: typeof AudioContext;
+          }).webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        audioContext = new AudioContextClass();
+
+        const decoded = await audioContext.decodeAudioData(buffer);
+
+        if (!cancelled) {
+          setWaveform(createWaveform(decoded));
+        }
+      } catch {
+        // Player bleibt auch ohne Analyse bedienbar.
+      } finally {
+        if (audioContext && audioContext.state !== "closed") {
+          await audioContext.close().catch(() => {});
+        }
+      }
+    }
+
+    loadWaveform();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  useEffect(() => {
+    if (!playing) {
+      if (animationRef.current !== null) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = null;
+      }
+
+      return;
+    }
+
+    const update = () => {
+      const audio = audioRef.current;
+
+      if (!audio) return;
+
+      setCurrentTime(audio.currentTime);
+
+      if (!audio.paused && !audio.ended) {
+        animationRef.current = requestAnimationFrame(update);
+      }
+    };
+
+    animationRef.current = requestAnimationFrame(update);
+
+    return () => {
+      if (animationRef.current !== null) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = null;
+      }
+    };
+  }, [playing]);
+
+  async function togglePlayback() {
+    const audio = audioRef.current;
+
+    if (!audio) return;
+
+    if (audio.paused) {
+      setAudioError("");
+
+      try {
+        await audio.play();
+      } catch (error) {
+        console.error("Audio playback error:", error);
+        setPlaying(false);
+        setAudioError("Audio konnte nicht abgespielt werden.");
+      }
+    } else {
+      audio.pause();
+    }
+  }
+
+  function seekTo(position: number) {
+    const audio = audioRef.current;
+
+    if (!audio || !Number.isFinite(audio.duration)) return;
+
+    const clamped = Math.max(0, Math.min(1, position));
+
+    audio.currentTime = clamped * audio.duration;
+    setCurrentTime(audio.currentTime);
+  }
+
+  function handleWaveformClick(
+    event: React.MouseEvent<HTMLDivElement>
+  ) {
+    const element = waveformRef.current;
+
+    if (!element || !duration) return;
+
+    const rect = element.getBoundingClientRect();
+
+    if (rect.width <= 0) return;
+
+    seekTo((event.clientX - rect.left) / rect.width);
+  }
+
+  function handleWaveformKeyDown(
+    event: React.KeyboardEvent<HTMLDivElement>
+  ) {
+    if (!duration) return;
+
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      seekTo((currentTime + 2) / duration);
+    }
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      seekTo((currentTime - 2) / duration);
+    }
+
+    if (event.key === "Home") {
+      event.preventDefault();
+      seekTo(0);
+    }
+
+    if (event.key === "End") {
+      event.preventDefault();
+      seekTo(1);
+    }
+  }
+
+  return (
+    <div className={`voice-player ${playing ? "is-playing" : ""}`}>
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="auto"
+        playsInline
+        onLoadedMetadata={(event) => {
+          const value = event.currentTarget.duration;
+          setDuration(Number.isFinite(value) ? value : 0);
+          setAudioError("");
+        }}
+        onDurationChange={(event) => {
+          const value = event.currentTarget.duration;
+          setDuration(Number.isFinite(value) ? value : 0);
+        }}
+        onTimeUpdate={(event) => {
+          setCurrentTime(event.currentTarget.currentTime);
+        }}
+        onPlay={(event) => {
+          const currentAudio = event.currentTarget;
+
+          if (
+            activeAudioElement &&
+            activeAudioElement !== currentAudio
+          ) {
+            activeAudioElement.pause();
+          }
+
+          activeAudioElement = currentAudio;
+
+          setPlaying(true);
+          setAudioError("");
+        }}
+        onPause={(event) => {
+          if (activeAudioElement === event.currentTarget) {
+            activeAudioElement = null;
+          }
+
+          setPlaying(false);
+        }}
+        onEnded={(event) => {
+          if (activeAudioElement === event.currentTarget) {
+            activeAudioElement = null;
+          }
+
+          setPlaying(false);
+          setCurrentTime(0);
+        }}
+        onError={() => {
+          setPlaying(false);
+          setAudioError("Audiodatei konnte nicht geladen werden.");
+        }}
+      />
+
+      <button
+        type="button"
+        className="voice-play-button"
+        onClick={togglePlayback}
+        aria-label={playing ? "Pausieren" : "Abspielen"}
+      >
+        {playing ? (
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1.5" />
+            <rect x="14" y="4" width="4" height="16" rx="1.5" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5.8c0-.8.9-1.3 1.6-.9l10 6.1a1.2 1.2 0 0 1 0 2l-10 6.1c-.7.4-1.6-.1-1.6-.9V5.8Z" />
+          </svg>
+        )}
+      </button>
+
+      <div className="voice-player-content">
+        <div
+          ref={waveformRef}
+          className="voice-waveform"
+          role="slider"
+          aria-label="Position der Sprachnachricht"
+          aria-valuemin={0}
+          aria-valuemax={Math.floor(duration)}
+          aria-valuenow={Math.floor(currentTime)}
+          aria-valuetext={`${formatAudioTime(currentTime)} von ${formatAudioTime(duration)}`}
+          tabIndex={0}
+          onClick={handleWaveformClick}
+          onKeyDown={handleWaveformKeyDown}
+        >
+          {waveform.map((height, index) => {
+            const played = (index + 1) / waveform.length <= progress;
+
+            return (
+              <span
+                key={index}
+                className={`voice-waveform-bar ${played ? "played" : ""}`}
+                style={{ height: `${height}px` }}
+              />
+            );
+          })}
+        </div>
+
+        <div className="voice-player-time">
+          <span>{formatAudioTime(currentTime)}</span>
+          <span>{formatAudioTime(duration)}</span>
+        </div>
+
+        {audioError && (
+          <div className="voice-player-error" role="status">
+            {audioError}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================
+   HAUPTKOMPONENTE
+========================================= */
+
 export default function ChatWorkspace({
+  currentUserId,
   username,
+  initialDescription,
+  initialAvatarUrl,
   groups,
   members,
   createGroup,
@@ -82,17 +450,20 @@ export default function ChatWorkspace({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+
   const [presence, setPresence] = useState<PresenceMember[]>([]);
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
   const [isTyping, setIsTyping] = useState(false);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
+
   const [recording, setRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -128,6 +499,14 @@ export default function ChatWorkspace({
 
   useEffect(() => {
     return () => {
+      cancelRecordingRef.current = true;
+
+      const recorder = recorderRef.current;
+
+      if (recorder && recorder.state !== "inactive") {
+        recorder.stop();
+      }
+
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
@@ -173,7 +552,9 @@ export default function ChatWorkspace({
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Online-Status konnte nicht geladen werden.");
+        throw new Error(
+          data.error || "Online-Status konnte nicht geladen werden."
+        );
       }
 
       setPresence(data.members ?? []);
@@ -255,6 +636,8 @@ export default function ChatWorkspace({
     return () => window.clearInterval(interval);
   }, [selectedId, loadTypingUsers]);
 
+  /* NACHRICHTEN LADEN – AUDIO-URLS STABIL HALTEN */
+
   const loadMessages = useCallback(async () => {
     if (!selectedId) return;
 
@@ -267,14 +650,42 @@ export default function ChatWorkspace({
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Nachrichten konnten nicht geladen werden.");
+        throw new Error(
+          data.error || "Nachrichten konnten nicht geladen werden."
+        );
       }
 
-      setMessages(data.messages ?? []);
+      const incomingMessages: Message[] = data.messages ?? [];
+
+      setMessages((previousMessages) => {
+        const previousById = new Map(
+          previousMessages.map((message) => [message.id, message])
+        );
+
+        return incomingMessages.map((message) => {
+          const previous = previousById.get(message.id);
+
+          if (
+            previous &&
+            previous.attachment_path === message.attachment_path &&
+            previous.attachment_url
+          ) {
+            return {
+              ...message,
+              attachment_url: previous.attachment_url,
+            };
+          }
+
+          return message;
+        });
+      });
+
       setError("");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Ein Fehler ist aufgetreten."
+        err instanceof Error
+          ? err.message
+          : "Ein Fehler ist aufgetreten."
       );
     } finally {
       setLoading(false);
@@ -284,6 +695,7 @@ export default function ChatWorkspace({
   useEffect(() => {
     setMessages([]);
     setLoading(true);
+
     loadMessages();
 
     if (!selectedId) return;
@@ -296,6 +708,8 @@ export default function ChatWorkspace({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  /* DATEIEN HOCHLADEN */
 
   async function uploadFile(file: File, text = "") {
     if (!selectedId || sending) return;
@@ -337,12 +751,16 @@ export default function ChatWorkspace({
       await loadMessages();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Datei konnte nicht hochgeladen werden."
+        err instanceof Error
+          ? err.message
+          : "Datei konnte nicht hochgeladen werden."
       );
     } finally {
       setSending(false);
     }
   }
+
+  /* NACHRICHT SENDEN */
 
   async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -374,21 +792,29 @@ export default function ChatWorkspace({
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Nachricht konnte nicht gesendet werden.");
+        throw new Error(
+          data.error || "Nachricht konnte nicht gesendet werden."
+        );
       }
 
       setMessageText("");
       await loadMessages();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Nachricht konnte nicht gesendet werden."
+        err instanceof Error
+          ? err.message
+          : "Nachricht konnte nicht gesendet werden."
       );
     } finally {
       setSending(false);
     }
   }
 
+  /* SPRACHAUFNAHME STARTEN */
+
   async function startRecording() {
+    let stream: MediaStream | null = null;
+
     try {
       setError("");
 
@@ -396,8 +822,14 @@ export default function ChatWorkspace({
         throw new Error("Dein Browser unterstützt keine Audio-Aufnahmen.");
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
+      if (!selectedId || sending) return;
+
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
       });
 
       streamRef.current = stream;
@@ -415,31 +847,43 @@ export default function ChatWorkspace({
       const recorder = new MediaRecorder(stream, options);
       recorderRef.current = recorder;
 
+      let recordingFailed = false;
+
       recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
+        if (event.data && event.data.size > 0) {
           chunksRef.current.push(event.data);
         }
       };
 
       recorder.onerror = () => {
-        setError("Bei der Audio-Aufnahme ist ein Fehler aufgetreten.");
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        setRecording(false);
+        recordingFailed = true;
+        setError("Die Audio-Aufnahme wurde durch einen Fehler unterbrochen.");
+
+        if (recorder.state !== "inactive") {
+          recorder.stop();
+        }
       };
 
       recorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
+        stream?.getTracks().forEach((track) => track.stop());
+
+        if (streamRef.current === stream) streamRef.current = null;
+        if (recorderRef.current === recorder) recorderRef.current = null;
+
         setRecording(false);
 
-        if (cancelRecordingRef.current) return;
+        if (cancelRecordingRef.current || recordingFailed) {
+          chunksRef.current = [];
+          return;
+        }
 
         const mimeType = recorder.mimeType || "audio/webm";
+
         const blob = new Blob(chunksRef.current, { type: mimeType });
+        chunksRef.current = [];
 
         if (!blob.size) {
-          setError("Die Aufnahme ist leer.");
+          setError("Die Aufnahme ist leer. Bitte versuche es erneut.");
           return;
         }
 
@@ -454,10 +898,17 @@ export default function ChatWorkspace({
         await uploadFile(audioFile);
       };
 
-      recorder.start();
+      recorder.start(1000);
+
       setRecordingSeconds(0);
       setRecording(true);
     } catch (err) {
+      stream?.getTracks().forEach((track) => track.stop());
+
+      if (streamRef.current === stream) streamRef.current = null;
+
+      setRecording(false);
+
       setError(
         err instanceof Error
           ? err.message
@@ -466,14 +917,26 @@ export default function ChatWorkspace({
     }
   }
 
+  /* SPRACHAUFNAHME STOPPEN */
+
   function stopRecording(cancel = false) {
     const recorder = recorderRef.current;
 
     if (!recorder || recorder.state === "inactive") return;
 
     cancelRecordingRef.current = cancel;
-    recorder.stop();
-    recorderRef.current = null;
+
+    try {
+      recorder.stop();
+    } catch {
+      setError("Die Aufnahme konnte nicht korrekt beendet werden.");
+
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+
+      streamRef.current = null;
+      setRecording(false);
+      recorderRef.current = null;
+    }
   }
 
   const typingNames = typingUsers.map((user) => user.username);
@@ -485,9 +948,7 @@ export default function ChatWorkspace({
   } else if (typingNames.length === 2) {
     typingText = `${typingNames[0]} und ${typingNames[1]} schreiben gerade`;
   } else if (typingNames.length > 2) {
-    typingText = `${typingNames[0]}, ${typingNames[1]} und ${
-      typingNames.length - 2
-    } weitere schreiben gerade`;
+    typingText = `${typingNames[0]}, ${typingNames[1]} und ${typingNames.length - 2} weitere schreiben gerade`;
   }
 
   return (
@@ -508,6 +969,7 @@ export default function ChatWorkspace({
               className={`group-item ${selectedId === group.id ? "active" : ""}`}
               onClick={() => {
                 if (recording) stopRecording(true);
+
                 setIsTyping(false);
                 setMessageText("");
                 setSelectedFile(null);
@@ -552,15 +1014,12 @@ export default function ChatWorkspace({
         </form>
 
         <div className="sidebar-bottom">
-          <div className="sidebar-user">
-            <span className="message-avatar">
-              {username.slice(0, 1).toUpperCase()}
-            </span>
-            <div className="sidebar-user-name">
-              <strong>{username}</strong>
-              <span>Dein Konto</span>
-            </div>
-          </div>
+          <ProfileModal
+            username={username}
+            initialDescription={initialDescription}
+            initialAvatarUrl={initialAvatarUrl}
+            role={selectedGroup?.role ?? null}
+          />
           <LogoutButton />
         </div>
       </aside>
@@ -604,13 +1063,10 @@ export default function ChatWorkspace({
                         <div className="message-meta">
                           <strong>{getUsername(message.profiles)}</strong>
                           <span>
-                            {new Date(message.created_at).toLocaleString(
-                              "de-DE",
-                              {
-                                dateStyle: "short",
-                                timeStyle: "short",
-                              }
-                            )}
+                            {new Date(message.created_at).toLocaleString("de-DE", {
+                              dateStyle: "short",
+                              timeStyle: "short",
+                            })}
                           </span>
                         </div>
 
@@ -636,35 +1092,27 @@ export default function ChatWorkspace({
                         )}
 
                         {message.attachment_url && isAudio && (
-                          <div className="chat-audio">
-                            <audio controls preload="metadata">
-                              <source
-                                src={message.attachment_url}
-                                type={message.attachment_type ?? undefined}
-                              />
-                            </audio>
-                          </div>
+                          <AudioMessagePlayer
+                            key={message.id}
+                            src={message.attachment_url}
+                          />
                         )}
 
-                        {message.attachment_url &&
-                          !isImage &&
-                          !isAudio && (
-                            <a
-                              className="chat-file"
-                              href={message.attachment_url}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              <span className="file-icon">📄</span>
-                              <span className="file-details">
-                                <strong>{message.attachment_name}</strong>
-                                <small>
-                                  {formatFileSize(message.attachment_size)}
-                                </small>
-                              </span>
-                              <span>↗</span>
-                            </a>
-                          )}
+                        {message.attachment_url && !isImage && !isAudio && (
+                          <a
+                            className="chat-file"
+                            href={message.attachment_url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <span className="file-icon">📄</span>
+                            <span className="file-details">
+                              <strong>{message.attachment_name}</strong>
+                              <small>{formatFileSize(message.attachment_size)}</small>
+                            </span>
+                            <span>↗</span>
+                          </a>
+                        )}
 
                         {message.attachment_path && !message.attachment_url && (
                           <span className="attachment-unavailable">
@@ -726,9 +1174,8 @@ export default function ChatWorkspace({
               {recording && (
                 <div className="recording-bar">
                   <span className="recording-dot" />
-                  Aufnahme läuft · {Math.floor(recordingSeconds / 60)
-                    .toString()
-                    .padStart(2, "0")}:
+                  Aufnahme läuft ·{" "}
+                  {Math.floor(recordingSeconds / 60).toString().padStart(2, "0")}:
                   {(recordingSeconds % 60).toString().padStart(2, "0")}
 
                   <button
@@ -818,7 +1265,11 @@ export default function ChatWorkspace({
                 ) : (
                   <button
                     type="submit"
-                    disabled={sending || recording || (!messageText.trim() && !selectedFile)}
+                    disabled={
+                      sending ||
+                      recording ||
+                      (!messageText.trim() && !selectedFile)
+                    }
                   >
                     {sending ? "Lädt …" : "Senden"}
                   </button>
@@ -838,51 +1289,36 @@ export default function ChatWorkspace({
         )}
       </section>
 
+      {/* RECHTE MITGLIEDERLISTE MIT ANKLICKBARER PROFILANSICHT */}
+
       <aside className="chat-sidebar right">
         <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
         {selectedGroup && groupMembers.length ? (
           groupMembers.map((member) => {
-            const name = getUsername(member.profiles);
+            const profile = Array.isArray(member.profiles)
+              ? member.profiles[0]
+              : member.profiles;
+
+            const name = profile?.username ?? "Unbekannt";
 
             const presenceMember = presence.find(
               (person) => person.user_id === member.user_id
             );
 
             const isOnline = presenceMember?.online ?? false;
+            const isOwnProfile = member.user_id === currentUserId;
 
             return (
               <div className="member-item" key={member.user_id}>
-                <span className="message-avatar">
-                  {name.slice(0, 1).toUpperCase()}
-                </span>
-
-                <span>{name}</span>
-
-                <span
-                  title={isOnline ? "Online" : "Offline"}
-                  aria-label={isOnline ? "Online" : "Offline"}
-                  style={{
-                    display: "inline-block",
-                    width: "9px",
-                    height: "9px",
-                    minWidth: "9px",
-                    borderRadius: "50%",
-                    backgroundColor: isOnline ? "#22c55e" : "#64748b",
-                    marginLeft: "auto",
-                    boxShadow: isOnline
-                      ? "0 0 8px rgba(34, 197, 94, 0.5)"
-                      : "none",
-                  }}
+                <ProfileModal
+                  username={name}
+                  initialDescription={profile?.description ?? ""}
+                  initialAvatarUrl={profile?.avatar_url ?? null}
+                  role={member.role}
+                  isOwnProfile={isOwnProfile}
+                  isOnline={isOnline}
                 />
-
-                {member.role === "owner" && (
-                  <span className="member-role">Owner</span>
-                )}
-
-                {member.role === "admin" && (
-                  <span className="member-role">Admin</span>
-                )}
               </div>
             );
           })
