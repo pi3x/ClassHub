@@ -40,6 +40,17 @@ type Message = {
   attachment_name?: string | null;
   attachment_type?: string | null;
   attachment_size?: number | null;
+  reply_to_message_id?: string | null;
+  reply_to?: {
+    id: string;
+    body: string;
+    profiles: { username: string } | { username: string }[] | null;
+  } | null;
+  reactions?: {
+    emoji: string;
+    count: number;
+    reacted_by_me: boolean;
+  }[];
 };
 
 type PresenceMember = {
@@ -450,6 +461,7 @@ export default function ChatWorkspace({
   const [selectedId, setSelectedId] = useState(initialGroups[0]?.id ?? "");
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
+  const [replyToMessage, setReplyToMessage] = useState<Message | null>(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -477,6 +489,21 @@ export default function ChatWorkspace({
   const groupMembers = members.filter(
     (member) => member.group_id === selectedId
   );
+
+  const mentionMatch = messageText.match(/(?:^|\s)@([a-zA-Z0-9_.-]*)$/);
+  const mentionSuggestions = mentionMatch
+    ? groupMembers
+        .map((member) => ({
+          userId: member.user_id,
+          username: Array.isArray(member.profiles)
+            ? member.profiles[0]?.username ?? ""
+            : member.profiles?.username ?? "",
+        }))
+        .filter((member) =>
+          member.username.toLowerCase().includes(mentionMatch[1].toLowerCase())
+        )
+        .slice(0, 6)
+    : [];
 
   useEffect(() => {
     if (!selectedFile || !selectedFile.type.startsWith("image/")) {
@@ -728,6 +755,9 @@ export default function ChatWorkspace({
     const formData = new FormData();
     formData.append("file", file);
     formData.append("message", text);
+    if (replyToMessage) {
+      formData.append("replyToMessageId", replyToMessage.id);
+    }
 
     try {
       const response = await fetch(
@@ -746,6 +776,7 @@ export default function ChatWorkspace({
 
       setSelectedFile(null);
       setMessageText("");
+      setReplyToMessage(null);
 
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
@@ -788,7 +819,10 @@ export default function ChatWorkspace({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text }),
+          body: JSON.stringify({
+            message: text,
+            replyToMessageId: replyToMessage?.id ?? null,
+          }),
         }
       );
 
@@ -801,6 +835,7 @@ export default function ChatWorkspace({
       }
 
       setMessageText("");
+      setReplyToMessage(null);
       await loadMessages();
     } catch (err) {
       setError(
@@ -811,6 +846,36 @@ export default function ChatWorkspace({
     } finally {
       setSending(false);
     }
+  }
+
+  async function toggleReaction(message: Message, emoji: string) {
+    const existing = message.reactions?.find(
+      (reaction) => reaction.emoji === emoji && reaction.reacted_by_me
+    );
+
+    try {
+      const response = await fetch(
+        `/api/groups/${selectedId}/messages/${message.id}/reactions${existing ? `?emoji=${encodeURIComponent(emoji)}` : ""}`,
+        {
+          method: existing ? "DELETE" : "POST",
+          headers: existing ? undefined : { "Content-Type": "application/json" },
+          body: existing ? undefined : JSON.stringify({ emoji }),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Reaktion fehlgeschlagen.");
+      await loadMessages();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reaktion fehlgeschlagen.");
+    }
+  }
+
+  function insertMention(memberUsername: string) {
+    setMessageText((current) =>
+      current.replace(/(^|\s)@[a-zA-Z0-9_.-]*$/, (_match, prefix: string) =>
+        `${prefix}@${memberUsername} `
+      )
+    );
   }
 
   /* SPRACHAUFNAHME STARTEN */
@@ -1076,8 +1141,25 @@ export default function ChatWorkspace({
                           </span>
                         </div>
 
+                        {message.reply_to && (
+                          <div className="message-reply-preview">
+                            <strong>
+                              ↳ {getUsername(message.reply_to.profiles)}
+                            </strong>
+                            <span>{message.reply_to.body || "Anhang"}</span>
+                          </div>
+                        )}
+
                         {message.body && (
-                          <p className="message-body">{message.body}</p>
+                          <p className="message-body">
+                            {message.body.split(/(@[a-zA-Z0-9_.-]+)/g).map((part, index) =>
+                              part.startsWith("@") ? (
+                                <span className="message-mention" key={index}>{part}</span>
+                              ) : (
+                                <span key={index}>{part}</span>
+                              )
+                            )}
+                          </p>
                         )}
 
                         {message.attachment_url && isImage && (
@@ -1125,6 +1207,33 @@ export default function ChatWorkspace({
                             Anhang momentan nicht verfügbar
                           </span>
                         )}
+
+                        <div className="message-actions">
+                          <button
+                            type="button"
+                            className="message-reply-button"
+                            onClick={() => setReplyToMessage(message)}
+                          >
+                            ↩ Antworten
+                          </button>
+                          <div className="message-reactions">
+                            {["👍", "❤️", "😂", "😮", "😢", "🔥"].map((emoji) => {
+                              const reaction = message.reactions?.find((item) => item.emoji === emoji);
+                              return (
+                                <button
+                                  type="button"
+                                  key={emoji}
+                                  className={`message-reaction ${reaction?.reacted_by_me ? "is-selected" : ""}`}
+                                  title={`${emoji} reagieren`}
+                                  onClick={() => toggleReaction(message, emoji)}
+                                >
+                                  <span>{emoji}</span>
+                                  {reaction?.count ? <small>{reaction.count}</small> : null}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
                     </article>
                   );
@@ -1143,6 +1252,38 @@ export default function ChatWorkspace({
 
             <div className="chat-composer">
               {error && <div className="chat-error">{error}</div>}
+
+              {replyToMessage && (
+                <div className="composer-reply-preview">
+                  <div>
+                    <strong>Antwort an {getUsername(replyToMessage.profiles)}</strong>
+                    <span>{replyToMessage.body || replyToMessage.attachment_name || "Anhang"}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyToMessage(null)}
+                    aria-label="Antwort abbrechen"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              {mentionSuggestions.length > 0 && (
+                <div className="mention-suggestions">
+                  {mentionSuggestions.map((member) => (
+                    <button
+                      type="button"
+                      key={member.userId}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => insertMention(member.username)}
+                    >
+                      <span className="mention-avatar">{member.username.slice(0, 1).toUpperCase()}</span>
+                      @{member.username}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {selectedFile && (
                 <div className="selected-attachment">
