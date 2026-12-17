@@ -1696,3 +1696,51 @@ button {
 @media (max-width: 900px) {
   .group-management { display: none; }
 }
+
+
+/* Tablet: keep group administration reachable below the chat. */
+@media (max-width: 900px) {
+  .chat-layout {
+    grid-template-columns: 210px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 220px;
+  }
+  .chat-layout > .chat-sidebar:not(.right) {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+  .chat-layout > .chat-main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .chat-layout > .chat-sidebar.right {
+    display: flex;
+    grid-column: 2;
+    grid-row: 2;
+    max-height: 220px;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    padding: 10px 12px;
+  }
+  .group-management { display: grid; }
+}
+@media (max-width: 600px) {
+  .chat-layout {
+    grid-template-columns: 70px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 190px;
+  }
+  .chat-layout > .chat-sidebar:not(.right) {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+  .chat-layout > .chat-main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .chat-layout > .chat-sidebar.right {
+    grid-column: 2;
+    grid-row: 2;
+    max-height: 190px;
+    padding: 8px;
+  }
+  .group-management { gap: 7px; }
+}
