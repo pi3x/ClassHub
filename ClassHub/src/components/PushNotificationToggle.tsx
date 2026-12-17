@@ -129,31 +129,24 @@ export default function PushNotificationToggle() {
   }
 
   return (
-    <div style={{ padding: "10px 12px", borderBottom: "1px solid var(--line, #252d3a)" }}>
+    <div className="push-toggle-wrap">
       <button
         type="button"
+        className={`push-toggle-button ${enabled ? "is-enabled" : ""}`}
         onClick={togglePush}
         disabled={busy}
         aria-pressed={enabled}
-        style={{
-          width: "100%",
-          border: "1px solid var(--line, #303846)",
-          borderRadius: 10,
-          padding: "9px 11px",
-          background: enabled ? "rgba(70, 170, 120, .12)" : "var(--panel2, #191f2b)",
-          color: "var(--text, #f3f4f6)",
-          cursor: busy ? "wait" : "pointer",
-          font: "inherit",
-          fontSize: 13,
-          textAlign: "left",
-        }}
+        aria-label={enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten"}
+        title={enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten"}
       >
-        {busy ? "Bitte warten …" : enabled ? "🔔 Push-Benachrichtigungen aus" : "🔔 Push-Benachrichtigungen an"}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+          <path d="M10 21h4" />
+        </svg>
+        {enabled && <span className="push-toggle-indicator" />}
       </button>
       {message && (
-        <p role="status" style={{ margin: "7px 2px 0", fontSize: 11, lineHeight: 1.4, color: "var(--muted, #a5adbb)" }}>
-          {message}
-        </p>
+        <span className="push-toggle-status" role="status">{message}</span>
       )}
     </div>
   );
