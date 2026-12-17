@@ -120,10 +120,19 @@ export default function PushNotificationToggle() {
 
   if (!supported) {
     return (
-      <div style={{ padding: "10px 12px", borderBottom: "1px solid var(--line, #252d3a)" }}>
-        <p role="status" style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted, #a5adbb)" }}>
-          Push-Benachrichtigungen werden von diesem Browser gerade nicht bereitgestellt. Bitte ClassHub als installierte App vom Home-Bildschirm öffnen und Safari/iPadOS aktualisieren.
-        </p>
+      <div className="push-toggle-wrap">
+        <button
+          type="button"
+          className="push-toggle-button"
+          disabled
+          aria-label="Push-Benachrichtigungen werden von diesem Browser nicht unterstützt"
+          title="Push wird von diesem Browser nicht unterstützt"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+            <path d="M10 21h4" />
+          </svg>
+        </button>
       </div>
     );
   }
