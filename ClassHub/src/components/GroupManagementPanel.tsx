@@ -27,7 +27,6 @@ function memberName(member: Member) {
 
 export default function GroupManagementPanel(props: Props) {
   const { groupId, groupName, joinCode, role, currentUserId, members, onGroupUpdated } = props;
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [successorId, setSuccessorId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -111,7 +110,7 @@ export default function GroupManagementPanel(props: Props) {
 
       {(isOwner || isAdmin) && (
         <>
-          <button type="button" className="group-management-button" onClick={() => setSettingsOpen(true)}>Gruppennamen ändern</button>
+          <GroupSettingsModal groupId={groupId} groupName={groupName} role={role} />
           <div className="group-code-management">
             <span>Beitrittscode</span>
             <strong>{joinCode}</strong>
@@ -158,14 +157,6 @@ export default function GroupManagementPanel(props: Props) {
       <button type="button" className="group-leave-button" disabled={busy} onClick={leaveGroup}>Gruppe verlassen</button>
       {isOwner && <button type="button" className="group-delete-button" disabled={busy} onClick={deleteGroup}>Gruppe endgültig löschen</button>}
 
-      {settingsOpen && (
-        <GroupSettingsModal
-          groupId={groupId}
-          groupName={groupName}
-          onClose={() => setSettingsOpen(false)}
-          onUpdated={name => onGroupUpdated(name)}
-        />
-      )}
     </section>
   );
 }

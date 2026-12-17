@@ -131,7 +131,7 @@ export async function GET(_req: Request, context: Context) {
         body,
         created_at,
         user_id,
-        profiles(username),
+        profiles!messages_user_id_fkey(username),
         attachment_path,
         attachment_name,
         attachment_type,
@@ -153,7 +153,7 @@ export async function GET(_req: Request, context: Context) {
       parentIds.length
         ? supabaseAdmin
             .from("messages")
-            .select("id, body, profiles(username)")
+            .select("id, body, profiles!messages_user_id_fkey(username)")
             .in("id", parentIds)
         : Promise.resolve({ data: [], error: null }),
       baseMessages.length
@@ -364,7 +364,7 @@ export async function POST(req: Request, context: Context) {
         body,
         created_at,
         user_id,
-        profiles(username),
+        profiles!messages_user_id_fkey(username),
         attachment_path,
         attachment_name,
         attachment_type,
