@@ -22,6 +22,19 @@ export async function PATCH(request: Request, context: Context) {
 
     const { groupId } = await context.params;
 
+    const { data: profile } = await supabaseAdmin
+      .from("profiles")
+      .select("status")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profile?.status !== "approved") {
+      return NextResponse.json(
+        { error: "Dein Konto ist nicht freigeschaltet." },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const name =
       typeof body.name === "string" ? body.name.trim() : "";
