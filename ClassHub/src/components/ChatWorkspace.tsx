@@ -461,20 +461,8 @@ export default function ChatWorkspace({
   const [selectedId, setSelectedId] = useState(initialGroups[0]?.id ?? "");
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
-  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
-  const [showAllEmojis, setShowAllEmojis] = useState(false);
-  const [recentEmojis, setRecentEmojis] = useState<string[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      return JSON.parse(
-        localStorage.getItem("classhub-recent-emojis-v1") || "[]"
-      );
-    } catch {
-      return [];
-    }
-  });
-  const emojiTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [replyToMessage, setReplyToMessage] = useState<Message | null>(null);
+  const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -490,54 +478,11 @@ export default function ChatWorkspace({
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
   const bottomRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const shouldAutoScrollRef = useRef(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        "classhub-recent-emojis-v1",
-        JSON.stringify(recentEmojis)
-      );
-    } catch {
-      // Speicherung ist optional.
-    }
-  }, [recentEmojis]);
 
-  const insertEmoji = (emoji: string) => {
-    const textarea = emojiTextareaRef.current;
-    const start = textarea?.selectionStart ?? messageText.length;
-    const end = textarea?.selectionEnd ?? messageText.length;
-
-    const nextText =
-      messageText.slice(0, start) + emoji + messageText.slice(end);
-
-    setMessageText(nextText);
-    setIsTyping(nextText.trim().length > 0);
-    setRecentEmojis((current) =>
-      [emoji, ...current.filter((item) => item !== emoji)].slice(0, 8)
-    );
-
-    requestAnimationFrame(() => {
-      if (!textarea) return;
-      textarea.focus();
-      const position = start + emoji.length;
-      textarea.setSelectionRange(position, position);
-    });
-  };
-
-  const quickEmojis = [
-    "😀", "😂", "🥰", "😍", "😎", "😭", "🤔", "😅",
-    "🔥", "❤️", "👍", "👎", "👏", "🙏", "🎉", "💯",
-  ];
-
-  const allEmojis = [
-    ...quickEmojis,
-    "🤣", "😊", "😉", "😘", "🤩", "🥳", "😴", "🤯",
-    "😬", "🙄", "😇", "🤗", "💀", "👀", "✨", "💪",
-    "🫶", "💔", "💖", "❤️‍🔥", "💙", "💚", "🤍", "💜",
-    "⚽", "🏆", "🎮", "🎵", "📸", "🚀", "⭐", "☀️",
-    "🌈", "🍀", "🐶", "🐱", "🍕", "🍔", "☕", "🎂",
-  ];
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -796,7 +741,14 @@ export default function ChatWorkspace({
   }, [selectedId, loadMessages]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    shouldAutoScrollRef.current = true;
+    setOpenReactionMessageId(null);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (shouldAutoScrollRef.current) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages]);
 
   /* DATEIEN HOCHLADEN */
@@ -864,6 +816,7 @@ export default function ChatWorkspace({
     if ((!text && !selectedFile) || !selectedId || sending) return;
 
     setIsTyping(false);
+    shouldAutoScrollRef.current = true;
 
     if (selectedFile) {
       await uploadFile(selectedFile, text);
@@ -1171,7 +1124,15 @@ export default function ChatWorkspace({
               </span>
             </header>
 
-            <div className="chat-messages">
+            <div
+              className="chat-messages"
+              ref={messagesContainerRef}
+              onScroll={(event) => {
+                const element = event.currentTarget;
+                shouldAutoScrollRef.current =
+                  element.scrollHeight - element.scrollTop - element.clientHeight < 120;
+              }}
+            >
               {loading && messages.length === 0 ? (
                 <div className="empty-chat">Nachrichten werden geladen …</div>
               ) : messages.length === 0 ? (
@@ -1191,6 +1152,22 @@ export default function ChatWorkspace({
                       </div>
 
                       <div className="message-content">
+                        {message.reactions?.some((reaction) => reaction.count > 0) && (
+                          <div className="message-reaction-bubbles">
+                            {message.reactions.filter((reaction) => reaction.count > 0).map((reaction) => (
+                              <button
+                                type="button"
+                                key={reaction.emoji}
+                                className={`message-reaction-bubble ${reaction.reacted_by_me ? "is-selected" : ""}`}
+                                title={`${reaction.emoji} · ${reaction.count}`}
+                                onClick={() => toggleReaction(message, reaction.emoji)}
+                              >
+                                <span>{reaction.emoji}</span>
+                                <small>{reaction.count}</small>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                         <div className="message-meta">
                           <strong>{getUsername(message.profiles)}</strong>
                           <span>
@@ -1276,22 +1253,38 @@ export default function ChatWorkspace({
                           >
                             ↩ Antworten
                           </button>
-                          <div className="message-reactions">
-                            {["👍", "❤️", "😂", "😮", "😢", "🔥"].map((emoji) => {
-                              const reaction = message.reactions?.find((item) => item.emoji === emoji);
-                              return (
-                                <button
-                                  type="button"
-                                  key={emoji}
-                                  className={`message-reaction ${reaction?.reacted_by_me ? "is-selected" : ""}`}
-                                  title={`${emoji} reagieren`}
-                                  onClick={() => toggleReaction(message, emoji)}
-                                >
-                                  <span>{emoji}</span>
-                                  {reaction?.count ? <small>{reaction.count}</small> : null}
-                                </button>
-                              );
-                            })}
+
+                          <div className="message-reaction-picker">
+                            <button
+                              type="button"
+                              className="message-reaction-trigger"
+                              title="Mit Emoji reagieren"
+                              aria-label="Mit Emoji reagieren"
+                              aria-expanded={openReactionMessageId === message.id}
+                              onClick={() => setOpenReactionMessageId(
+                                openReactionMessageId === message.id ? null : message.id
+                              )}
+                            >
+                              ☺
+                            </button>
+
+                            {openReactionMessageId === message.id && (
+                              <div className="message-reaction-menu">
+                                {["👍", "❤️", "😂", "😮", "😢", "🔥"].map((emoji) => (
+                                  <button
+                                    type="button"
+                                    key={emoji}
+                                    title={`${emoji} reagieren`}
+                                    onClick={() => {
+                                      setOpenReactionMessageId(null);
+                                      toggleReaction(message, emoji);
+                                    }}
+                                  >
+                                    {emoji}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1427,7 +1420,6 @@ export default function ChatWorkspace({
                 </button>
 
                 <textarea
-                  ref={emojiTextareaRef}
                   value={messageText}
                   onChange={(event) => {
                     setMessageText(event.target.value);
@@ -1445,88 +1437,6 @@ export default function ChatWorkspace({
                     }
                   }}
                 />
-
-                <div className="emoji-picker-wrap">
-                  <button
-                    type="button"
-                    className="composer-tool emoji-picker-trigger"
-                    title="Emojis öffnen"
-                    aria-label="Emoji-Auswahl öffnen"
-                    aria-expanded={emojiPickerOpen}
-                    disabled={recording}
-                    onClick={() => {
-                      setEmojiPickerOpen((open) => !open);
-                      setShowAllEmojis(false);
-                    }}
-                  >
-                    <svg viewBox="0 0 24 24" width="21" height="21"
-                      fill="none" stroke="currentColor" strokeWidth="1.8"
-                      strokeLinecap="round" strokeLinejoin="round"
-                      aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-                      <path d="M9 9h.01M15 9h.01" />
-                    </svg>
-                  </button>
-
-                  {emojiPickerOpen && (
-                    <div className="emoji-picker-panel">
-                      <div className="emoji-picker-heading">
-                        <span>Emojis</span>
-                        <button
-                          type="button"
-                          className="emoji-expand-button"
-                          title={showAllEmojis ? "Weniger anzeigen" : "Alle Emojis"}
-                          aria-label={showAllEmojis ? "Weniger Emojis anzeigen" : "Alle Emojis anzeigen"}
-                          onClick={() => setShowAllEmojis((value) => !value)}
-                        >
-                          <svg viewBox="0 0 24 24" width="19" height="19"
-                            fill="none" stroke="currentColor" strokeWidth="2"
-                            strokeLinecap="round" aria-hidden="true">
-                            {showAllEmojis ? (
-                              <path d="M5 12h14" />
-                            ) : (
-                              <path d="M12 5v14M5 12h14" />
-                            )}
-                          </svg>
-                        </button>
-                      </div>
-
-                      <div className="emoji-picker-grid">
-                        {(showAllEmojis ? allEmojis : quickEmojis).map((emoji) => (
-                          <button
-                            key={emoji}
-                            type="button"
-                            className="emoji-choice"
-                            title={emoji}
-                            onClick={() => insertEmoji(emoji)}
-                          >
-                            {emoji}
-                          </button>
-                        ))}
-                      </div>
-
-                      {recentEmojis.length > 0 && (
-                        <div className="emoji-recent-section">
-                          <div className="emoji-picker-subheading">Zuletzt verwendet</div>
-                          <div className="emoji-recent-row">
-                            {recentEmojis.map((emoji, index) => (
-                              <button
-                                key={`${emoji}-${index}`}
-                                type="button"
-                                className="emoji-choice"
-                                title={emoji}
-                                onClick={() => insertEmoji(emoji)}
-                              >
-                                {emoji}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
 
                 {!recording && !messageText.trim() && !selectedFile ? (
                   <button

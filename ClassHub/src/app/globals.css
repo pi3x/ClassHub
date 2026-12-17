@@ -2182,131 +2182,223 @@ button {
 }
 
 
-
-/* EMOJI PICKER */
-.emoji-picker-wrap {
+/* Nachrichten-Reaktionen */
+.message-content {
   position: relative;
+  min-width: 0;
+}
+
+.message-reaction-bubbles {
   display: flex;
-  flex: 0 0 42px;
-  align-self: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 7px;
 }
 
-.composer-tool.emoji-picker-trigger {
-  border-radius: 50% !important;
-  transition: background .2s ease, transform .2s ease;
-}
-
-.emoji-picker-trigger:hover {
-  transform: scale(1.06);
-}
-
-.emoji-picker-panel {
-  position: absolute;
-  z-index: 100;
-  right: 0;
-  bottom: calc(100% + 13px);
-  width: min(320px, calc(100vw - 32px));
-  padding: 13px;
-  background: #202838;
-  border: 1px solid #39465e;
-  border-radius: 16px;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, .38);
-  animation: emoji-picker-in .2s ease-out;
-  transform-origin: bottom right;
-}
-
-@keyframes emoji-picker-in {
-  from {
-    opacity: 0;
-    transform: translateY(9px) scale(.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.emoji-picker-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #eef2ff;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 0 2px 10px;
-}
-
-.composer-inner .emoji-expand-button {
-  display: flex;
+.message-reaction-bubble {
+  position: relative;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
+  min-height: 25px;
+  padding: 3px 9px;
+  border: 1px solid #39465e;
+  border-radius: 12px 12px 4px 12px;
+  background: #202a3b;
+  color: #eef2ff;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+
+.message-reaction-bubble:hover {
+  transform: translateY(-1px);
+  background: #2b3850;
+}
+
+.message-reaction-bubble.is-selected {
+  border-color: #7888df;
+  background: #303b68;
+}
+
+.message-reaction-bubble span {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.message-reaction-bubble small {
+  color: #d3dcff;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.message-reaction-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.message-reaction-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 27px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255,255,255,.035);
+  color: #cbd2ff;
+  font-size: 18px;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.message-reaction-trigger:hover,
+.message-reaction-trigger[aria-expanded="true"] {
+  border-color: #6575c7;
+  background: #293451;
+}
+
+.message-reaction-menu {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid #39465e;
+  border-radius: 12px;
+  background: #202838;
+  box-shadow: 0 10px 28px rgba(0,0,0,.32);
+  animation: reaction-menu-in .14s ease-out;
+}
+
+.message-reaction-menu button {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  color: #c5ccff;
-  background: #303c54;
-  border-radius: 50%;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 19px;
   cursor: pointer;
+  transition: background .14s ease, transform .14s ease;
 }
 
-.composer-inner .emoji-expand-button:hover {
-  background: #465577;
+.message-reaction-menu button:hover {
+  background: #35435e;
+  transform: scale(1.12);
 }
 
-.emoji-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 4px;
-  max-height: 230px;
-  overflow-y: auto;
+@keyframes reaction-menu-in {
+  from { opacity: 0; transform: translateY(5px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.composer-inner .emoji-choice {
+/* Gruppenverwaltung */
+.group-management {
+  gap: 11px;
+}
+
+.group-management-heading-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 0;
-  aspect-ratio: 1;
-  padding: 3px;
-  background: transparent;
-  border-radius: 9px;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  transition: background .15s ease, transform .15s ease;
+  gap: 8px;
 }
 
-.composer-inner .emoji-choice:hover {
-  background: #35435e;
-  transform: scale(1.13);
-}
-
-.emoji-recent-section {
-  margin-top: 12px;
+.group-management-actions {
+  display: grid;
+  gap: 7px;
+  margin-top: 3px;
   padding-top: 10px;
-  border-top: 1px solid #39465e;
+  border-top: 1px solid var(--line);
 }
 
-.emoji-picker-subheading {
-  color: #8996ae;
-  font-size: 11px;
-  font-weight: 600;
-  margin: 0 0 7px 3px;
+.group-management .group-leave-button {
+  margin-top: 0;
+  text-align: center;
 }
 
-.emoji-recent-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.group-management .group-delete-button {
+  text-align: center;
+}
+
+.group-code-management {
+  padding: 11px;
+  border-radius: 11px;
+}
+
+.group-member-controls {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(17,23,34,.55);
+}
+
+.group-member-controls > strong {
+  margin-bottom: 2px;
+}
+
+.group-settings-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #46536d;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #29354b, #1a2231);
+  color: #e1e7ff;
+  box-shadow: 0 3px 10px rgba(0,0,0,.18);
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.group-settings-trigger:hover {
+  border-color: #8290df;
+  background: linear-gradient(145deg, #394765, #252f45);
+  box-shadow: 0 5px 15px rgba(0,0,0,.26);
+  transform: translateY(-1px);
+}
+
+.group-settings-trigger:active {
+  transform: scale(.96);
+}
+
+.group-settings-trigger svg {
+  transition: transform .3s ease;
+}
+
+.group-settings-trigger:hover svg {
+  transform: rotate(35deg);
+}
+
+@media (max-width: 600px) {
+  .message-reaction-menu {
+    left: auto;
+    right: 0;
+  }
+
+  .message-reaction-menu button {
+    width: 30px;
+    height: 30px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .emoji-picker-panel {
+  .message-reaction-menu,
+  .message-reaction-menu button,
+  .message-reaction-bubble,
+  .message-reaction-trigger,
+  .group-settings-trigger,
+  .group-settings-trigger svg {
     animation: none;
-  }
-
-  .emoji-choice,
-  .emoji-picker-trigger {
     transition: none;
   }
 }

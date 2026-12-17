@@ -105,12 +105,16 @@ export default function GroupManagementPanel(props: Props) {
     <section className="group-management">
       <div className="group-management-heading">
         <strong>GRUPPENVERWALTUNG</strong>
-        <span className={"group-role-badge role-" + role}>{isOwner ? "Owner" : isAdmin ? "Admin" : "Mitglied"}</span>
+        <div className="group-management-heading-actions">
+          <span className={"group-role-badge role-" + role}>{isOwner ? "Owner" : isAdmin ? "Admin" : "Mitglied"}</span>
+          {(isOwner || isAdmin) && (
+            <GroupSettingsModal groupId={groupId} groupName={groupName} role={role} />
+          )}
+        </div>
       </div>
 
       {(isOwner || isAdmin) && (
         <>
-          <GroupSettingsModal groupId={groupId} groupName={groupName} role={role} />
           <div className="group-code-management">
             <span>Beitrittscode</span>
             <strong>{joinCode}</strong>
@@ -154,8 +158,14 @@ export default function GroupManagementPanel(props: Props) {
         </div>
       )}
 
-      <button type="button" className="group-leave-button" disabled={busy} onClick={leaveGroup}>Gruppe verlassen</button>
-      {isOwner && <button type="button" className="group-delete-button" disabled={busy} onClick={deleteGroup}>Gruppe endgültig löschen</button>}
+      <div className="group-management-actions">
+        <button type="button" className="group-leave-button" disabled={busy} onClick={leaveGroup}>Gruppe verlassen</button>
+        {isOwner && (
+          <button type="button" className="group-delete-button" disabled={busy} onClick={deleteGroup}>
+            Gruppe endgültig löschen
+          </button>
+        )}
+      </div>
 
     </section>
   );
