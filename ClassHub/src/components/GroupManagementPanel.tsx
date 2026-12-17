@@ -151,7 +151,7 @@ export default function GroupManagementPanel(props: Props) {
             <option value="">Admin auswählen …</option>
             {admins.map(admin => <option key={admin.user_id} value={admin.user_id}>{memberName(admin)}</option>)}
           </select>
-          {admins.length === 0 && <small>Es gibt noch keinen Admin. Ern enne zuerst ein Mitglied zum Admin.</small>}
+          {admins.length === 0 && <small>Es gibt noch keinen Admin. Ernenne zuerst ein Mitglied zum Admin.</small>}
         </div>
       )}
 
