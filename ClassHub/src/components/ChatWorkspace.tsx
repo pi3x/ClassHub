@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileModal from "@/components/ProfileModal";
+import GroupManagementPanel from "@/components/GroupManagementPanel";
 
 type Group = {
   id: string;
@@ -439,12 +440,13 @@ export default function ChatWorkspace({
   username,
   initialDescription,
   initialAvatarUrl,
-  groups,
+  groups: initialGroups,
   members,
   createGroup,
   joinGroup,
 }: Props) {
-  const [selectedId, setSelectedId] = useState(groups[0]?.id ?? "");
+  const [groups, setGroups] = useState(initialGroups);
+  const [selectedId, setSelectedId] = useState(initialGroups[0]?.id ?? "");
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -1324,6 +1326,24 @@ export default function ChatWorkspace({
           })
         ) : (
           <p className="members-empty">Keine Mitglieder gefunden.</p>
+        )}
+
+        {selectedGroup && (
+          <GroupManagementPanel
+            groupId={selectedGroup.id}
+            groupName={selectedGroup.name}
+            joinCode={selectedGroup.join_code}
+            role={selectedGroup.role}
+            currentUserId={currentUserId}
+            members={groupMembers}
+            onGroupUpdated={(name, joinCode) => {
+              setGroups(previous => previous.map(group =>
+                group.id === selectedGroup.id
+                  ? { ...group, name, join_code: joinCode ?? group.join_code }
+                  : group
+              ));
+            }}
+          />
         )}
       </aside>
     </main>
