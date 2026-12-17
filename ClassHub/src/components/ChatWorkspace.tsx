@@ -1031,11 +1031,14 @@ export default function ChatWorkspace({
         {selectedGroup ? (
           <>
             <header className="chat-header">
-              <div>
-                <h1>{selectedGroup.name}</h1>
-                <p>
-                  Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder
-                </p>
+              <div className="chat-header-info">
+                <div>
+                  <h1>{selectedGroup.name}</h1>
+                  <p>
+                    Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder
+                  </p>
+                </div>
+                <PushNotificationToggle />
               </div>
 
               <span className="chat-code">
@@ -1295,7 +1298,6 @@ export default function ChatWorkspace({
       {/* RECHTE MITGLIEDERLISTE MIT ANKLICKBARER PROFILANSICHT */}
 
       <aside className="chat-sidebar right">
-        <PushNotificationToggle />
         <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
         {selectedGroup && groupMembers.length ? (
