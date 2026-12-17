@@ -6,6 +6,7 @@ import Image from "next/image";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileModal from "@/components/ProfileModal";
 
+
 type Group = {
   id: string;
   name: string;
@@ -474,6 +475,122 @@ export default function ChatWorkspace({
   const groupMembers = members.filter(
     (member) => member.group_id === selectedId
   );
+
+
+const [memberActionLoading, setMemberActionLoading] = useState("");
+const [memberActionError, setMemberActionError] = useState("");
+
+async function updateMemberRole(userId: string, role: "admin" | "member") {
+  if (!selectedId || memberActionLoading) return;
+
+  setMemberActionLoading(userId);
+  setMemberActionError("");
+
+  try {
+    const response = await fetch(
+      `/api/groups/${selectedId}/members`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, role }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Rolle konnte nicht geändert werden.");
+    }
+
+    window.location.reload();
+  } catch (error) {
+    setMemberActionError(
+      error instanceof Error ? error.message : "Ein Fehler ist aufgetreten."
+    );
+  } finally {
+    setMemberActionLoading("");
+  }
+}
+
+async function removeGroupMember(userId: string, memberName: string) {
+  if (!selectedId || memberActionLoading) return;
+
+  const confirmed = window.confirm(
+    `Möchtest du ${memberName} wirklich aus der Gruppe entfernen?`
+  );
+
+  if (!confirmed) return;
+
+  setMemberActionLoading(userId);
+  setMemberActionError("");
+
+  try {
+    const response = await fetch(
+      `/api/groups/${selectedId}/members`,
+      {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Mitglied konnte nicht entfernt werden.");
+    }
+
+    window.location.reload();
+  } catch (error) {
+    setMemberActionError(
+      error instanceof Error ? error.message : "Ein Fehler ist aufgetreten."
+    );
+  } finally {
+    setMemberActionLoading("");
+  }
+}
+
+
+async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+
+  if (!selectedId) return;
+
+  const formData = new FormData(event.currentTarget);
+  const name = String(formData.get("groupName") ?? "").trim();
+
+  if (name.length < 2 || name.length > 40) {
+    setMemberActionError("Der Gruppenname muss 2 bis 40 Zeichen lang sein.");
+    return;
+  }
+
+  setMemberActionLoading("group-name");
+  setMemberActionError("");
+
+  try {
+    const response = await fetch(`/api/groups/${selectedId}/settings`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Gruppenname konnte nicht geändert werden.");
+    }
+
+    window.location.reload();
+  } catch (error) {
+    setMemberActionError(
+      error instanceof Error ? error.message : "Ein Fehler ist aufgetreten."
+    );
+  } finally {
+    setMemberActionLoading("");
+  }
+}
+
+
 
   useEffect(() => {
     if (!selectedFile || !selectedFile.type.startsWith("image/")) {
@@ -1028,17 +1145,17 @@ export default function ChatWorkspace({
         {selectedGroup ? (
           <>
             <header className="chat-header">
-              <div>
-                <h1>{selectedGroup.name}</h1>
-                <p>
-                  Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder
-                </p>
-              </div>
+  <div>
+  <h1>{selectedGroup.name}</h1>
+  <p>
+    Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder
+  </p>
+</div>
 
-              <span className="chat-code">
-                Code: <strong>{selectedGroup.join_code}</strong>
-              </span>
-            </header>
+  <span className="chat-code">
+    Code: <strong>{selectedGroup.join_code}</strong>
+  </span>
+</header>
 
             <div className="chat-messages">
               {loading && messages.length === 0 ? (
@@ -1291,41 +1408,168 @@ export default function ChatWorkspace({
 
       {/* RECHTE MITGLIEDERLISTE MIT ANKLICKBARER PROFILANSICHT */}
 
-      <aside className="chat-sidebar right">
-        <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
+      
+{/* RECHTE SEITENLEISTE – MITGLIEDER UND GRUPPENVERWALTUNG */}
 
-        {selectedGroup && groupMembers.length ? (
-          groupMembers.map((member) => {
-            const profile = Array.isArray(member.profiles)
-              ? member.profiles[0]
-              : member.profiles;
+<aside className="chat-sidebar right">
+  <div className="sidebar-heading">
+    GRUPPENMITGLIEDER · {groupMembers.length}
+  </div>
 
-            const name = profile?.username ?? "Unbekannt";
+  {selectedGroup && groupMembers.length > 0 ? (
+    <div className="managed-member-list">
+      {groupMembers.map((member) => {
+        const profile = Array.isArray(member.profiles)
+          ? member.profiles[0]
+          : member.profiles;
 
-            const presenceMember = presence.find(
-              (person) => person.user_id === member.user_id
-            );
+        const name = profile?.username ?? "Unbekannt";
+        const isOwnProfile = member.user_id === currentUserId;
+        const isOnline =
+          presence.find((person) => person.user_id === member.user_id)
+            ?.online ?? false;
 
-            const isOnline = presenceMember?.online ?? false;
-            const isOwnProfile = member.user_id === currentUserId;
+        const isOwner = member.role === "owner";
+        const isAdmin = member.role === "admin";
+        const canChangeRole =
+          selectedGroup.role === "owner" && !isOwnProfile && !isOwner;
+        const canRemove =
+          ["owner", "admin"].includes(selectedGroup.role) &&
+          !isOwnProfile &&
+          !isOwner;
 
-            return (
-              <div className="member-item" key={member.user_id}>
-                <ProfileModal
-                  username={name}
-                  initialDescription={profile?.description ?? ""}
-                  initialAvatarUrl={profile?.avatar_url ?? null}
-                  role={member.role}
-                  isOwnProfile={isOwnProfile}
-                  isOnline={isOnline}
-                />
+        return (
+          <div className="managed-member" key={member.user_id}>
+            <div className="managed-member-profile">
+              <ProfileModal
+                username={name}
+                initialDescription={profile?.description ?? ""}
+                initialAvatarUrl={profile?.avatar_url ?? null}
+                role={member.role}
+                isOwnProfile={isOwnProfile}
+                isOnline={isOnline}
+              />
+
+              <div className="managed-member-details">
+                <span className="managed-member-name">{name}</span>
+                <span className={`role-label role-${member.role}`}>
+                  {isOwner ? "Owner" : isAdmin ? "Admin" : "Mitglied"}
+                </span>
               </div>
-            );
-          })
-        ) : (
-          <p className="members-empty">Keine Mitglieder gefunden.</p>
-        )}
-      </aside>
+            </div>
+
+            {(canChangeRole || canRemove) && (
+              <div className="managed-member-actions">
+                {canChangeRole && (
+                  <select
+                    value={member.role}
+                    disabled={memberActionLoading === member.user_id}
+                    aria-label={`Rolle von ${name} ändern`}
+                    onChange={(event) =>
+                      updateMemberRole(
+                        member.user_id,
+                        event.target.value as "admin" | "member"
+                      )
+                    }
+                  >
+                    <option value="member">Mitglied</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                )}
+
+                {canRemove && (
+                  <button
+                    type="button"
+                    className="member-remove-button"
+                    disabled={memberActionLoading === member.user_id}
+                    title={`${name} entfernen`}
+                    onClick={() =>
+                      removeGroupMember(member.user_id, name)
+                    }
+                  >
+                    {memberActionLoading === member.user_id ? "…" : "Entfernen"}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  ) : (
+    <p className="members-empty">Keine Mitglieder gefunden.</p>
+  )}
+
+  {memberActionError && (
+    <p className="member-action-error" role="alert">
+      {memberActionError}
+    </p>
+  )}
+
+  {selectedGroup && (
+    <div className="group-management-panel">
+      <div className="sidebar-heading">GRUPPENVERWALTUNG</div>
+
+      <div className="group-management-card">
+        
+<div className="group-management-info">
+  <strong>Gruppenname bearbeiten</strong>
+
+  <form className="group-rename-form" onSubmit={renameGroup}>
+    <input
+      name="groupName"
+      type="text"
+      defaultValue={selectedGroup.name}
+      minLength={2}
+      maxLength={40}
+      required
+      disabled={
+        !["owner", "admin"].includes(selectedGroup.role) ||
+        memberActionLoading === "group-name"
+      }
+    />
+
+    {["owner", "admin"].includes(selectedGroup.role) && (
+      <button
+        type="submit"
+        disabled={memberActionLoading === "group-name"}
+      >
+        {memberActionLoading === "group-name"
+          ? "Speichert …"
+          : "Namen speichern"}
+      </button>
+    )}
+  </form>
+
+  <div className={`group-role-badge role-${selectedGroup.role}`}>
+  {selectedGroup.role === "owner"
+    ? "Owner"
+    : selectedGroup.role === "admin"
+      ? "Admin"
+      : "Mitglied"}
+</div>
+</div>
+
+        <div className="group-management-code">
+          <span>Beitrittscode</span>
+          <strong>{selectedGroup.join_code}</strong>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard.writeText(selectedGroup.join_code);
+            }}
+          >
+            Code kopieren
+          </button>
+        </div>
+
+        
+      </div>
+    </div>
+    
+  )}
+</aside>
+
     </main>
   );
 }
