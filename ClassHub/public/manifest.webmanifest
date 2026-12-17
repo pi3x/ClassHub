@@ -1,0 +1,11 @@
+{
+  "name": "ClassHub",
+  "short_name": "ClassHub",
+  "description": "Gruppen und Chats an einem Ort",
+  "start_url": "/hub",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": []
+}

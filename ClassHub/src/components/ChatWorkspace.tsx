@@ -6,6 +6,7 @@ import Image from "next/image";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
+import PushNotificationToggle from "@/components/PushNotificationToggle";
 
 type Group = {
   id: string;
@@ -1294,6 +1295,7 @@ export default function ChatWorkspace({
       {/* RECHTE MITGLIEDERLISTE MIT ANKLICKBARER PROFILANSICHT */}
 
       <aside className="chat-sidebar right">
+        <PushNotificationToggle />
         <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
         {selectedGroup && groupMembers.length ? (
