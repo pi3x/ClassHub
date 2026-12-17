@@ -118,7 +118,15 @@ export default function PushNotificationToggle() {
     }
   }
 
-  if (!supported) return null;
+  if (!supported) {
+    return (
+      <div style={{ padding: "10px 12px", borderBottom: "1px solid var(--line, #252d3a)" }}>
+        <p role="status" style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted, #a5adbb)" }}>
+          Push-Benachrichtigungen werden von diesem Browser gerade nicht bereitgestellt. Bitte ClassHub als installierte App vom Home-Bildschirm öffnen und Safari/iPadOS aktualisieren.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ padding: "10px 12px", borderBottom: "1px solid var(--line, #252d3a)" }}>
