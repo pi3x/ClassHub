@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { sendGroupPushNotifications } from "@/lib/web-push";
 
 export const dynamic = "force-dynamic";
 
@@ -296,6 +297,13 @@ export async function POST(req: Request, context: Context) {
     if (error) throw error;
 
     const [result] = await addSignedUrls([data]);
+
+    // Best-effort delivery: a push failure must never undo a saved message.
+    await sendGroupPushNotifications({
+      groupId,
+      senderId: userId,
+      messageBody: message || "Datei geteilt.",
+    });
 
     return NextResponse.json(
       { message: result },
