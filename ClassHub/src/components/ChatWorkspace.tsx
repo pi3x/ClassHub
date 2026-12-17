@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileModal from "@/components/ProfileModal";
-
+import GroupManagementPanel from "@/components/GroupManagementPanel";
+import PushNotificationToggle from "@/components/PushNotificationToggle";
 
 type Group = {
   id: string;
@@ -39,6 +40,17 @@ type Message = {
   attachment_name?: string | null;
   attachment_type?: string | null;
   attachment_size?: number | null;
+  reply_to_message_id?: string | null;
+  reply_to?: {
+    id: string;
+    body: string;
+    profiles: { username: string } | { username: string }[] | null;
+  } | null;
+  reactions?: {
+    emoji: string;
+    count: number;
+    reacted_by_me: boolean;
+  }[];
 };
 
 type PresenceMember = {
@@ -440,14 +452,16 @@ export default function ChatWorkspace({
   username,
   initialDescription,
   initialAvatarUrl,
-  groups,
+  groups: initialGroups,
   members,
   createGroup,
   joinGroup,
 }: Props) {
-  const [selectedId, setSelectedId] = useState(groups[0]?.id ?? "");
+  const [groups, setGroups] = useState(initialGroups);
+  const [selectedId, setSelectedId] = useState(initialGroups[0]?.id ?? "");
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
+  const [replyToMessage, setReplyToMessage] = useState<Message | null>(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -476,121 +490,20 @@ export default function ChatWorkspace({
     (member) => member.group_id === selectedId
   );
 
-
-const [memberActionLoading, setMemberActionLoading] = useState("");
-const [memberActionError, setMemberActionError] = useState("");
-
-async function updateMemberRole(userId: string, role: "admin" | "member") {
-  if (!selectedId || memberActionLoading) return;
-
-  setMemberActionLoading(userId);
-  setMemberActionError("");
-
-  try {
-    const response = await fetch(
-      `/api/groups/${selectedId}/members`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, role }),
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Rolle konnte nicht geändert werden.");
-    }
-
-    window.location.reload();
-  } catch (error) {
-    setMemberActionError(
-      error instanceof Error ? error.message : "Ein Fehler ist aufgetreten."
-    );
-  } finally {
-    setMemberActionLoading("");
-  }
-}
-
-async function removeGroupMember(userId: string, memberName: string) {
-  if (!selectedId || memberActionLoading) return;
-
-  const confirmed = window.confirm(
-    `Möchtest du ${memberName} wirklich aus der Gruppe entfernen?`
-  );
-
-  if (!confirmed) return;
-
-  setMemberActionLoading(userId);
-  setMemberActionError("");
-
-  try {
-    const response = await fetch(
-      `/api/groups/${selectedId}/members`,
-      {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Mitglied konnte nicht entfernt werden.");
-    }
-
-    window.location.reload();
-  } catch (error) {
-    setMemberActionError(
-      error instanceof Error ? error.message : "Ein Fehler ist aufgetreten."
-    );
-  } finally {
-    setMemberActionLoading("");
-  }
-}
-
-
-async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-
-  if (!selectedId) return;
-
-  const formData = new FormData(event.currentTarget);
-  const name = String(formData.get("groupName") ?? "").trim();
-
-  if (name.length < 2 || name.length > 40) {
-    setMemberActionError("Der Gruppenname muss 2 bis 40 Zeichen lang sein.");
-    return;
-  }
-
-  setMemberActionLoading("group-name");
-  setMemberActionError("");
-
-  try {
-    const response = await fetch(`/api/groups/${selectedId}/settings`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Gruppenname konnte nicht geändert werden.");
-    }
-
-    window.location.reload();
-  } catch (error) {
-    setMemberActionError(
-      error instanceof Error ? error.message : "Ein Fehler ist aufgetreten."
-    );
-  } finally {
-    setMemberActionLoading("");
-  }
-}
-
-
+  const mentionMatch = messageText.match(/(?:^|\s)@([a-zA-Z0-9_.-]*)$/);
+  const mentionSuggestions = mentionMatch
+    ? groupMembers
+        .map((member) => ({
+          userId: member.user_id,
+          username: Array.isArray(member.profiles)
+            ? member.profiles[0]?.username ?? ""
+            : member.profiles?.username ?? "",
+        }))
+        .filter((member) =>
+          member.username.toLowerCase().includes(mentionMatch[1].toLowerCase())
+        )
+        .slice(0, 6)
+    : [];
 
   useEffect(() => {
     if (!selectedFile || !selectedFile.type.startsWith("image/")) {
@@ -842,6 +755,9 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("message", text);
+    if (replyToMessage) {
+      formData.append("replyToMessageId", replyToMessage.id);
+    }
 
     try {
       const response = await fetch(
@@ -860,6 +776,7 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
 
       setSelectedFile(null);
       setMessageText("");
+      setReplyToMessage(null);
 
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
@@ -902,7 +819,10 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text }),
+          body: JSON.stringify({
+            message: text,
+            replyToMessageId: replyToMessage?.id ?? null,
+          }),
         }
       );
 
@@ -915,6 +835,7 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
       }
 
       setMessageText("");
+      setReplyToMessage(null);
       await loadMessages();
     } catch (err) {
       setError(
@@ -925,6 +846,36 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
     } finally {
       setSending(false);
     }
+  }
+
+  async function toggleReaction(message: Message, emoji: string) {
+    const existing = message.reactions?.find(
+      (reaction) => reaction.emoji === emoji && reaction.reacted_by_me
+    );
+
+    try {
+      const response = await fetch(
+        `/api/groups/${selectedId}/messages/${message.id}/reactions${existing ? `?emoji=${encodeURIComponent(emoji)}` : ""}`,
+        {
+          method: existing ? "DELETE" : "POST",
+          headers: existing ? undefined : { "Content-Type": "application/json" },
+          body: existing ? undefined : JSON.stringify({ emoji }),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Reaktion fehlgeschlagen.");
+      await loadMessages();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reaktion fehlgeschlagen.");
+    }
+  }
+
+  function insertMention(memberUsername: string) {
+    setMessageText((current) =>
+      current.replace(/(^|\s)@[a-zA-Z0-9_.-]*$/, (_match, prefix: string) =>
+        `${prefix}@${memberUsername} `
+      )
+    );
   }
 
   /* SPRACHAUFNAHME STARTEN */
@@ -1145,17 +1096,20 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
         {selectedGroup ? (
           <>
             <header className="chat-header">
-  <div>
-  <h1>{selectedGroup.name}</h1>
-  <p>
-    Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder
-  </p>
-</div>
+              <div className="chat-header-info">
+                <div>
+                  <h1>{selectedGroup.name}</h1>
+                  <p>
+                    Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder
+                  </p>
+                </div>
+                <PushNotificationToggle />
+              </div>
 
-  <span className="chat-code">
-    Code: <strong>{selectedGroup.join_code}</strong>
-  </span>
-</header>
+              <span className="chat-code">
+                Code: <strong>{selectedGroup.join_code}</strong>
+              </span>
+            </header>
 
             <div className="chat-messages">
               {loading && messages.length === 0 ? (
@@ -1187,8 +1141,25 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
                           </span>
                         </div>
 
+                        {message.reply_to && (
+                          <div className="message-reply-preview">
+                            <strong>
+                              ↳ {getUsername(message.reply_to.profiles)}
+                            </strong>
+                            <span>{message.reply_to.body || "Anhang"}</span>
+                          </div>
+                        )}
+
                         {message.body && (
-                          <p className="message-body">{message.body}</p>
+                          <p className="message-body">
+                            {message.body.split(/(@[a-zA-Z0-9_.-]+)/g).map((part, index) =>
+                              part.startsWith("@") ? (
+                                <span className="message-mention" key={index}>{part}</span>
+                              ) : (
+                                <span key={index}>{part}</span>
+                              )
+                            )}
+                          </p>
                         )}
 
                         {message.attachment_url && isImage && (
@@ -1236,6 +1207,33 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
                             Anhang momentan nicht verfügbar
                           </span>
                         )}
+
+                        <div className="message-actions">
+                          <button
+                            type="button"
+                            className="message-reply-button"
+                            onClick={() => setReplyToMessage(message)}
+                          >
+                            ↩ Antworten
+                          </button>
+                          <div className="message-reactions">
+                            {["👍", "❤️", "😂", "😮", "😢", "🔥"].map((emoji) => {
+                              const reaction = message.reactions?.find((item) => item.emoji === emoji);
+                              return (
+                                <button
+                                  type="button"
+                                  key={emoji}
+                                  className={`message-reaction ${reaction?.reacted_by_me ? "is-selected" : ""}`}
+                                  title={`${emoji} reagieren`}
+                                  onClick={() => toggleReaction(message, emoji)}
+                                >
+                                  <span>{emoji}</span>
+                                  {reaction?.count ? <small>{reaction.count}</small> : null}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
                     </article>
                   );
@@ -1254,6 +1252,38 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
 
             <div className="chat-composer">
               {error && <div className="chat-error">{error}</div>}
+
+              {replyToMessage && (
+                <div className="composer-reply-preview">
+                  <div>
+                    <strong>Antwort an {getUsername(replyToMessage.profiles)}</strong>
+                    <span>{replyToMessage.body || replyToMessage.attachment_name || "Anhang"}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyToMessage(null)}
+                    aria-label="Antwort abbrechen"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              {mentionSuggestions.length > 0 && (
+                <div className="mention-suggestions">
+                  {mentionSuggestions.map((member) => (
+                    <button
+                      type="button"
+                      key={member.userId}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => insertMention(member.username)}
+                    >
+                      <span className="mention-avatar">{member.username.slice(0, 1).toUpperCase()}</span>
+                      @{member.username}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {selectedFile && (
                 <div className="selected-attachment">
@@ -1408,168 +1438,59 @@ async function renameGroup(event: React.FormEvent<HTMLFormElement>) {
 
       {/* RECHTE MITGLIEDERLISTE MIT ANKLICKBARER PROFILANSICHT */}
 
-      
-{/* RECHTE SEITENLEISTE – MITGLIEDER UND GRUPPENVERWALTUNG */}
+      <aside className="chat-sidebar right">
+        <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
-<aside className="chat-sidebar right">
-  <div className="sidebar-heading">
-    GRUPPENMITGLIEDER · {groupMembers.length}
-  </div>
+        {selectedGroup && groupMembers.length ? (
+          groupMembers.map((member) => {
+            const profile = Array.isArray(member.profiles)
+              ? member.profiles[0]
+              : member.profiles;
 
-  {selectedGroup && groupMembers.length > 0 ? (
-    <div className="managed-member-list">
-      {groupMembers.map((member) => {
-        const profile = Array.isArray(member.profiles)
-          ? member.profiles[0]
-          : member.profiles;
+            const name = profile?.username ?? "Unbekannt";
 
-        const name = profile?.username ?? "Unbekannt";
-        const isOwnProfile = member.user_id === currentUserId;
-        const isOnline =
-          presence.find((person) => person.user_id === member.user_id)
-            ?.online ?? false;
+            const presenceMember = presence.find(
+              (person) => person.user_id === member.user_id
+            );
 
-        const isOwner = member.role === "owner";
-        const isAdmin = member.role === "admin";
-        const canChangeRole =
-          selectedGroup.role === "owner" && !isOwnProfile && !isOwner;
-        const canRemove =
-          ["owner", "admin"].includes(selectedGroup.role) &&
-          !isOwnProfile &&
-          !isOwner;
+            const isOnline = presenceMember?.online ?? false;
+            const isOwnProfile = member.user_id === currentUserId;
 
-        return (
-          <div className="managed-member" key={member.user_id}>
-            <div className="managed-member-profile">
-              <ProfileModal
-                username={name}
-                initialDescription={profile?.description ?? ""}
-                initialAvatarUrl={profile?.avatar_url ?? null}
-                role={member.role}
-                isOwnProfile={isOwnProfile}
-                isOnline={isOnline}
-              />
-
-              <div className="managed-member-details">
-                <span className="managed-member-name">{name}</span>
-                <span className={`role-label role-${member.role}`}>
-                  {isOwner ? "Owner" : isAdmin ? "Admin" : "Mitglied"}
-                </span>
+            return (
+              <div className="member-item" key={member.user_id}>
+                <ProfileModal
+                  username={name}
+                  initialDescription={profile?.description ?? ""}
+                  initialAvatarUrl={profile?.avatar_url ?? null}
+                  role={member.role}
+                  isOwnProfile={isOwnProfile}
+                  isOnline={isOnline}
+                />
               </div>
-            </div>
+            );
+          })
+        ) : (
+          <p className="members-empty">Keine Mitglieder gefunden.</p>
+        )}
 
-            {(canChangeRole || canRemove) && (
-              <div className="managed-member-actions">
-                {canChangeRole && (
-                  <select
-                    value={member.role}
-                    disabled={memberActionLoading === member.user_id}
-                    aria-label={`Rolle von ${name} ändern`}
-                    onChange={(event) =>
-                      updateMemberRole(
-                        member.user_id,
-                        event.target.value as "admin" | "member"
-                      )
-                    }
-                  >
-                    <option value="member">Mitglied</option>
-                    <option value="admin">Admin</option>
-                  </select>
-                )}
-
-                {canRemove && (
-                  <button
-                    type="button"
-                    className="member-remove-button"
-                    disabled={memberActionLoading === member.user_id}
-                    title={`${name} entfernen`}
-                    onClick={() =>
-                      removeGroupMember(member.user_id, name)
-                    }
-                  >
-                    {memberActionLoading === member.user_id ? "…" : "Entfernen"}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  ) : (
-    <p className="members-empty">Keine Mitglieder gefunden.</p>
-  )}
-
-  {memberActionError && (
-    <p className="member-action-error" role="alert">
-      {memberActionError}
-    </p>
-  )}
-
-  {selectedGroup && (
-    <div className="group-management-panel">
-      <div className="sidebar-heading">GRUPPENVERWALTUNG</div>
-
-      <div className="group-management-card">
-        
-<div className="group-management-info">
-  <strong>Gruppenname bearbeiten</strong>
-
-  <form className="group-rename-form" onSubmit={renameGroup}>
-    <input
-      name="groupName"
-      type="text"
-      defaultValue={selectedGroup.name}
-      minLength={2}
-      maxLength={40}
-      required
-      disabled={
-        !["owner", "admin"].includes(selectedGroup.role) ||
-        memberActionLoading === "group-name"
-      }
-    />
-
-    {["owner", "admin"].includes(selectedGroup.role) && (
-      <button
-        type="submit"
-        disabled={memberActionLoading === "group-name"}
-      >
-        {memberActionLoading === "group-name"
-          ? "Speichert …"
-          : "Namen speichern"}
-      </button>
-    )}
-  </form>
-
-  <div className={`group-role-badge role-${selectedGroup.role}`}>
-  {selectedGroup.role === "owner"
-    ? "Owner"
-    : selectedGroup.role === "admin"
-      ? "Admin"
-      : "Mitglied"}
-</div>
-</div>
-
-        <div className="group-management-code">
-          <span>Beitrittscode</span>
-          <strong>{selectedGroup.join_code}</strong>
-          <button
-            type="button"
-            onClick={() => {
-              navigator.clipboard.writeText(selectedGroup.join_code);
+        {selectedGroup && (
+          <GroupManagementPanel
+            groupId={selectedGroup.id}
+            groupName={selectedGroup.name}
+            joinCode={selectedGroup.join_code}
+            role={selectedGroup.role}
+            currentUserId={currentUserId}
+            members={groupMembers}
+            onGroupUpdated={(name, joinCode) => {
+              setGroups(previous => previous.map(group =>
+                group.id === selectedGroup.id
+                  ? { ...group, name, join_code: joinCode ?? group.join_code }
+                  : group
+              ));
             }}
-          >
-            Code kopieren
-          </button>
-        </div>
-
-        
-      </div>
-    </div>
-    
-  )}
-</aside>
-
+          />
+        )}
+      </aside>
     </main>
   );
 }

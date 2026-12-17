@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUserId } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { sendGroupPushNotifications } from "@/lib/web-push";
 
 export const dynamic = "force-dynamic";
 
@@ -134,7 +135,8 @@ export async function GET(_req: Request, context: Context) {
         attachment_path,
         attachment_name,
         attachment_type,
-        attachment_size
+        attachment_size,
+        reply_to_message_id
       `)
       .eq("room_id", room.id)
       .order("created_at", { ascending: true })
@@ -142,7 +144,63 @@ export async function GET(_req: Request, context: Context) {
 
     if (error) throw error;
 
-    const messages = await addSignedUrls(data ?? []);
+    const baseMessages = data ?? [];
+    const parentIds = [...new Set(baseMessages
+      .map((message) => message.reply_to_message_id)
+      .filter((id): id is string => Boolean(id)))];
+
+    const [parentsResult, reactionsResult] = await Promise.all([
+      parentIds.length
+        ? supabaseAdmin
+            .from("messages")
+            .select("id, body, profiles(username)")
+            .in("id", parentIds)
+        : Promise.resolve({ data: [], error: null }),
+      baseMessages.length
+        ? supabaseAdmin
+            .from("message_reactions")
+            .select("message_id, emoji, user_id")
+            .in("message_id", baseMessages.map((message) => message.id))
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+    if (parentsResult.error) throw parentsResult.error;
+    if (reactionsResult.error) throw reactionsResult.error;
+
+    const parentsById = new Map(
+      (parentsResult.data ?? []).map((parent) => [parent.id, parent])
+    );
+    const reactionsByMessage = new Map<string, { emoji: string; user_id: string }[]>();
+    for (const reaction of reactionsResult.data ?? []) {
+      const current = reactionsByMessage.get(reaction.message_id) ?? [];
+      current.push({ emoji: reaction.emoji, user_id: reaction.user_id });
+      reactionsByMessage.set(reaction.message_id, current);
+    }
+
+    const enrichedMessages = baseMessages.map((message) => ({
+      ...message,
+      reply_to: message.reply_to_message_id
+        ? parentsById.get(message.reply_to_message_id) ?? null
+        : null,
+      reactions: (reactionsByMessage.get(message.id) ?? []).reduce<
+        { emoji: string; count: number; reacted_by_me: boolean }[]
+      >((groups, reaction) => {
+        const existing = groups.find((item) => item.emoji === reaction.emoji);
+        if (existing) {
+          existing.count += 1;
+          existing.reacted_by_me ||= reaction.user_id === userId;
+        } else {
+          groups.push({
+            emoji: reaction.emoji,
+            count: 1,
+            reacted_by_me: reaction.user_id === userId,
+          });
+        }
+        return groups;
+      }, []),
+    }));
+
+    const messages = await addSignedUrls(enrichedMessages);
 
     return NextResponse.json(
       { messages },
@@ -188,12 +246,14 @@ export async function POST(req: Request, context: Context) {
     const contentType = req.headers.get("content-type") ?? "";
 
     let message = "";
+    let replyToMessageId: string | null = null;
     let file: File | null = null;
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
 
       message = String(formData.get("message") ?? "").trim();
+      replyToMessageId = String(formData.get("replyToMessageId") ?? "") || null;
 
       const uploadedFile = formData.get("file");
 
@@ -203,6 +263,24 @@ export async function POST(req: Request, context: Context) {
     } else {
       const body = await req.json();
       message = String(body.message ?? "").trim();
+      replyToMessageId = String(body.replyToMessageId ?? "") || null;
+    }
+
+    if (replyToMessageId) {
+      const { data: parentMessage, error: parentError } = await supabaseAdmin
+        .from("messages")
+        .select("id")
+        .eq("id", replyToMessageId)
+        .eq("room_id", room.id)
+        .maybeSingle();
+
+      if (parentError) throw parentError;
+      if (!parentMessage) {
+        return NextResponse.json(
+          { error: "Die beantwortete Nachricht wurde nicht gefunden." },
+          { status: 400 }
+        );
+      }
     }
 
     if (message.length > 2000) {
@@ -279,6 +357,7 @@ export async function POST(req: Request, context: Context) {
         user_id: userId,
         body: message,
         ...attachment,
+        reply_to_message_id: replyToMessageId,
       })
       .select(`
         id,
@@ -289,13 +368,21 @@ export async function POST(req: Request, context: Context) {
         attachment_path,
         attachment_name,
         attachment_type,
-        attachment_size
+        attachment_size,
+        reply_to_message_id
       `)
       .single();
 
     if (error) throw error;
 
     const [result] = await addSignedUrls([data]);
+
+    // Best-effort delivery: a push failure must never undo a saved message.
+    await sendGroupPushNotifications({
+      groupId,
+      senderId: userId,
+      messageBody: message || "Datei geteilt.",
+    });
 
     return NextResponse.json(
       { message: result },
