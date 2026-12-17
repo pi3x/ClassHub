@@ -1572,3 +1572,127 @@ button {
   overflow-wrap: anywhere;
   min-height: 65px;
 }
+
+
+/* GROUP MANAGEMENT */
+.group-management {
+  display: grid;
+  gap: 9px;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.group-management-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #aab4c8;
+  font-size: 10px;
+  letter-spacing: .7px;
+}
+.group-role-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 4px 7px;
+  background: #252e45;
+  color: #cbd2ff;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+.group-role-badge.role-owner { color: #f2ce86; background: #382f22; }
+.group-role-badge.role-admin { color: #c2b5ff; background: #302943; }
+.group-role-badge.role-member { color: #b6c1d2; }
+.group-management-button,
+.group-code-management button,
+.group-remove-button,
+.group-leave-button,
+.group-delete-button {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 9px;
+  background: #1a2130;
+  color: #dce2f0;
+  font-size: 11px;
+  text-align: left;
+}
+.group-management-button:hover,
+.group-code-management button:hover { background: #252e45; }
+.group-code-management {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #111722;
+}
+.group-code-management span { color: var(--muted); font-size: 10px; }
+.group-code-management strong { color: #c4ccff; font-size: 13px; letter-spacing: 1.5px; }
+.group-code-management button { grid-column: 1 / -1; text-align: center; }
+.group-member-controls { display: grid; gap: 8px; margin-top: 5px; }
+.group-member-controls > strong { color: #c5ccda; font-size: 11px; }
+.group-member-control {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 5px 7px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid #252d3b;
+  border-radius: 8px;
+  background: #111722;
+}
+.group-member-control > span {
+  min-width: 0;
+  overflow: hidden;
+  color: #e2e7f1;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-member-control > small { color: var(--muted); font-size: 9px; }
+.group-member-control select,
+.group-owner-transfer select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px;
+  background: #1a2130;
+  color: var(--text);
+  font-size: 10px;
+}
+.group-remove-button {
+  grid-column: 1 / -1;
+  padding: 6px 8px;
+  border-color: #54303b;
+  background: #2a1c25;
+  color: #ffb3c0;
+  text-align: center;
+}
+.group-owner-transfer { display: grid; gap: 7px; }
+.group-owner-transfer label { color: #c5ccda; font-size: 10px; font-weight: 700; }
+.group-owner-transfer small { color: #d7ad76; font-size: 10px; line-height: 1.4; }
+.group-leave-button { margin-top: 5px; text-align: center; }
+.group-delete-button {
+  border-color: #63313d;
+  background: #321d26;
+  color: #ffb2bf;
+  text-align: center;
+}
+.group-management-error,
+.group-management-notice {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.group-management-error { color: #ff9cae; }
+.group-management-notice { color: #75d8ae; }
+.group-management button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 900px) {
+  .group-management { display: none; }
+}
