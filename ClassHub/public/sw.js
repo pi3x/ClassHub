@@ -9,8 +9,6 @@ self.addEventListener("push", (event) => {
   const title = data.title || "ClassHub";
   const options = {
     body: data.body || "Du hast eine neue Benachrichtigung.",
-    icon: data.icon || "/icon-192.png",
-    badge: data.badge || "/icon-192.png",
     tag: data.tag || "classhub-message",
     renotify: false,
     data: { url: data.url || "/hub" },
