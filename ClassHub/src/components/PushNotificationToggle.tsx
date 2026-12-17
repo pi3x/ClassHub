@@ -141,7 +141,7 @@ export default function PushNotificationToggle() {
     <div className="push-toggle-wrap">
       <button
         type="button"
-        className={`push-toggle-button ${enabled ? "is-enabled" : ""}`}
+        className={`push-toggle-button ${enabled ? "is-enabled" : "is-muted"}`}
         onClick={togglePush}
         disabled={busy}
         aria-pressed={enabled}
@@ -151,6 +151,7 @@ export default function PushNotificationToggle() {
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
           <path d="M10 21h4" />
+          {!enabled && <path className="push-toggle-muted-slash" d="M19 5L5 19" />}
         </svg>
         {enabled && <span className="push-toggle-indicator" />}
       </button>
