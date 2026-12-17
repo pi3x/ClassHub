@@ -2083,3 +2083,101 @@ button {
   .message-reactions { gap: 3px; }
   .message-reaction { min-width: 27px; min-height: 26px; padding: 3px 5px; }
 }
+
+/* Gruppen-Einstellungen */
+.group-settings-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.group-settings-trigger:hover {
+  background: var(--surface-hover, var(--line));
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.modal-card.group-settings-modal {
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.group-settings-modal .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.group-settings-modal .modal-header h2 {
+  margin: 0 0 7px;
+  font-size: 20px;
+}
+
+.group-settings-modal .modal-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.group-settings-modal .modal-close {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.group-settings-modal form {
+  display: grid;
+  gap: 12px;
+}
+
+.group-settings-modal form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.group-settings-modal form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+}
+
+.group-settings-modal .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
