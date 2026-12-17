@@ -67,12 +67,16 @@ export async function clearSession() {
 
 export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
-  if (!origin) return true;
+  const referer = request.headers.get("referer");
+  const source = origin || referer;
+
+  if (!source) return false;
 
   try {
-    const originUrl = new URL(origin);
+    const sourceUrl = new URL(source);
     const requestUrl = new URL(request.url);
-    return originUrl.host === requestUrl.host && originUrl.protocol === requestUrl.protocol;
+
+    return sourceUrl.origin === requestUrl.origin;
   } catch {
     return false;
   }
