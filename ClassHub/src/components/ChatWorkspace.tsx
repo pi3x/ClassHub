@@ -490,7 +490,7 @@ export default function ChatWorkspace({
     (member) => member.group_id === selectedId
   );
 
-  const mentionMatch = messageText.match(/(?:^|\\s)@([a-zA-Z0-9_.-]*)$/);
+  const mentionMatch = messageText.match(/(?:^|\s)@([a-zA-Z0-9_.-]*)$/);
   const mentionSuggestions = mentionMatch
     ? groupMembers
         .map((member) => ({
@@ -872,7 +872,7 @@ export default function ChatWorkspace({
 
   function insertMention(memberUsername: string) {
     setMessageText((current) =>
-      current.replace(/(^|\\s)@[a-zA-Z0-9_.-]*$/, (_match, prefix: string) =>
+      current.replace(/(^|\s)@[a-zA-Z0-9_.-]*$/, (_match, prefix: string) =>
         `${prefix}@${memberUsername} `
       )
     );
