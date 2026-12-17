@@ -11,19 +11,20 @@ export default async function Hub() {
   const id = await getSessionUserId();
   if (!id) redirect("/");
 
-  const { data: user } = await supabaseAdmin
-    .from("profiles")
-    .select("username, status, description, avatar_url")
-    .eq("id", id)
-    .single();
+  const [{ data: memberships, error: membershipError }, { data: user }] =
+    await Promise.all([
+      supabaseAdmin
+        .from("group_members")
+        .select("group_id, user_id, role, profiles(username)")
+        .eq("user_id", id),
+      supabaseAdmin
+        .from("profiles")
+        .select("username, status, description, avatar_url")
+        .eq("id", id)
+        .single(),
+    ]);
 
   if (!user || user.status !== "approved") redirect("/");
-
-  const { data: memberships, error: membershipError } =
-    await supabaseAdmin
-      .from("group_members")
-      .select("group_id, user_id, role, profiles(username)")
-      .eq("user_id", id);
 
   if (membershipError) {
     throw new Error("Gruppenmitgliedschaften konnten nicht geladen werden.");
@@ -31,13 +32,24 @@ export default async function Hub() {
 
   const groupIds = (memberships ?? []).map((m) => m.group_id);
 
-  const { data: groups, error: groupsError } = groupIds.length
-    ? await supabaseAdmin
-        .from("groups")
-        .select("id, name, join_code, created_at")
-        .in("id", groupIds)
-        .order("created_at", { ascending: false })
-    : { data: [], error: null };
+  const [{ data: groups, error: groupsError }, { data: allMembers, error: membersError }] =
+    await Promise.all([
+      groupIds.length
+        ? supabaseAdmin
+            .from("groups")
+            .select("id, name, join_code, created_at")
+            .in("id", groupIds)
+            .order("created_at", { ascending: false })
+        : Promise.resolve({ data: [], error: null }),
+      groupIds.length
+        ? supabaseAdmin
+            .from("group_members")
+            .select(
+              "group_id, user_id, role, profiles(username, last_seen_at, description, avatar_url)"
+            )
+            .in("group_id", groupIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
 
   if (groupsError) {
     throw new Error("Gruppen konnten nicht geladen werden.");
@@ -49,15 +61,6 @@ export default async function Hub() {
       memberships?.find((m) => m.group_id === group.id)?.role ??
       "member",
   }));
-
-  const { data: allMembers, error: membersError } = groupIds.length
-    ? await supabaseAdmin
-        .from("group_members")
-        .select(
-          "group_id, user_id, role, profiles(username, last_seen_at, description, avatar_url)"
-        )
-        .in("group_id", groupIds)
-    : { data: [], error: null };
 
   if (membersError) {
     throw new Error("Gruppenmitglieder konnten nicht geladen werden.");

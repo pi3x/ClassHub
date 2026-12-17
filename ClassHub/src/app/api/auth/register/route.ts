@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     if (password.length < 8 || password.length > 72) return NextResponse.json({error:"Das Passwort muss 8–72 Zeichen lang sein."},{status:400});
     const {data: existing} = await supabaseAdmin.from("profiles").select("id").ilike("username",username).maybeSingle();
     if (existing) return NextResponse.json({error:"Dieser Benutzername ist bereits vergeben."},{status:409});
-    const password_hash = await bcrypt.hash(password,12);
+    const password_hash = await bcrypt.hash(password, 10);
     const {error} = await supabaseAdmin.from("profiles").insert({username,password_hash,status:"pending"});
     if (error) throw error;
     return NextResponse.json({message:"Registrierung erfolgreich. Dein Konto wartet jetzt auf die Freigabe durch einen Admin."},{status:201});
