@@ -75,7 +75,7 @@ export async function sendGroupPushNotifications(args: {
               keys: { p256dh: row.p256dh, auth: row.auth },
             },
             payload,
-            { TTL: 60 * 60 }
+            { TTL: 60 * 60 },
           );
         } catch (error) {
           const statusCode =
@@ -84,15 +84,12 @@ export async function sendGroupPushNotifications(args: {
               : 0;
 
           if (statusCode === 404 || statusCode === 410) {
-            await supabaseAdmin
-              .from("push_subscriptions")
-              .delete()
-              .eq("id", row.id);
+            await supabaseAdmin.from("push_subscriptions").delete().eq("id", row.id);
           } else {
             console.error("Web Push Versand fehlgeschlagen:", error);
           }
         }
-      })
+      }),
     );
   } catch (error) {
     // A push failure must never prevent a message from being delivered.

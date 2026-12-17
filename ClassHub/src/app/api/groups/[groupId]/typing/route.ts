@@ -1,6 +1,5 @@
-
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/session";
+import { getApprovedSessionUserId, isSameOriginRequest } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +7,7 @@ export const dynamic = "force-dynamic";
 type Context = {
   params: Promise<{ groupId: string }>;
 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function checkMembership(groupId: string, userId: string) {
   const { data } = await supabaseAdmin
@@ -23,22 +23,20 @@ async function checkMembership(groupId: string, userId: string) {
 // Schreibstatus aktualisieren oder beenden.
 export async function POST(req: Request, context: Context) {
   try {
-    const userId = await getSessionUserId();
+    if (!isSameOriginRequest(req))
+      return NextResponse.json({ error: "Ungültige Anfragequelle." }, { status: 403 });
+    const userId = await getApprovedSessionUserId();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Nicht angemeldet." },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     }
 
     const { groupId } = await context.params;
+    if (!UUID.test(groupId))
+      return NextResponse.json({ error: "Ungültige Gruppen-ID." }, { status: 400 });
 
     if (!(await checkMembership(groupId, userId))) {
-      return NextResponse.json(
-        { error: "Kein Zugriff auf diese Gruppe." },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Kein Zugriff auf diese Gruppe." }, { status: 403 });
     }
 
     const body = await req.json();
@@ -56,18 +54,16 @@ export async function POST(req: Request, context: Context) {
       return NextResponse.json({ success: true });
     }
 
-    const { error } = await supabaseAdmin
-      .from("typing_status")
-      .upsert(
-        {
-          group_id: groupId,
-          user_id: userId,
-          updated_at: new Date().toISOString(),
-        },
-        {
-          onConflict: "group_id,user_id",
-        }
-      );
+    const { error } = await supabaseAdmin.from("typing_status").upsert(
+      {
+        group_id: groupId,
+        user_id: userId,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: "group_id,user_id",
+      },
+    );
 
     if (error) throw error;
 
@@ -77,7 +73,7 @@ export async function POST(req: Request, context: Context) {
 
     return NextResponse.json(
       { error: "Schreibstatus konnte nicht aktualisiert werden." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -85,22 +81,18 @@ export async function POST(req: Request, context: Context) {
 // Aktuell schreibende Gruppenmitglieder abrufen.
 export async function GET(_req: Request, context: Context) {
   try {
-    const userId = await getSessionUserId();
+    const userId = await getApprovedSessionUserId();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Nicht angemeldet." },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     }
 
     const { groupId } = await context.params;
+    if (!UUID.test(groupId))
+      return NextResponse.json({ error: "Ungültige Gruppen-ID." }, { status: 400 });
 
     if (!(await checkMembership(groupId, userId))) {
-      return NextResponse.json(
-        { error: "Kein Zugriff auf diese Gruppe." },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Kein Zugriff auf diese Gruppe." }, { status: 403 });
     }
 
     const cutoff = new Date(Date.now() - 4000).toISOString();
@@ -115,9 +107,7 @@ export async function GET(_req: Request, context: Context) {
     if (error) throw error;
 
     const typingUsers = (data ?? []).map((entry) => {
-      const profile = Array.isArray(entry.profiles)
-        ? entry.profiles[0]
-        : entry.profiles;
+      const profile = Array.isArray(entry.profiles) ? entry.profiles[0] : entry.profiles;
 
       return {
         user_id: entry.user_id,
@@ -131,7 +121,7 @@ export async function GET(_req: Request, context: Context) {
 
     return NextResponse.json(
       { error: "Schreibstatus konnte nicht geladen werden." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

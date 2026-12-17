@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -122,11 +121,7 @@ export default function ProfileModal({
       setAvatarFile(null);
       setIsOpen(false);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Dein Profil konnte nicht gespeichert werden."
-      );
+      setError(err instanceof Error ? err.message : "Dein Profil konnte nicht gespeichert werden.");
     } finally {
       setSaving(false);
     }
@@ -139,11 +134,7 @@ export default function ProfileModal({
     <>
       <button
         type="button"
-        className={
-          isOwnProfile
-            ? "sidebar-user profile-trigger"
-            : "member-profile-trigger"
-        }
+        className={isOwnProfile ? "sidebar-user profile-trigger" : "member-profile-trigger"}
         onClick={openProfile}
         aria-label={`${username}s Profil öffnen`}
       >
@@ -157,16 +148,12 @@ export default function ProfileModal({
             unoptimized
           />
         ) : (
-          <span className="message-avatar">
-            {username.slice(0, 1).toUpperCase()}
-          </span>
+          <span className="message-avatar">{username.slice(0, 1).toUpperCase()}</span>
         )}
 
         <span className="sidebar-user-name">
           <strong>{username}</strong>
-          <span>
-            {isOwnProfile ? "Dein Profil" : isOnline ? "Online" : "Offline"}
-          </span>
+          <span>{isOwnProfile ? "Dein Profil" : isOnline ? "Online" : "Offline"}</span>
         </span>
 
         {!isOwnProfile && (
@@ -176,9 +163,7 @@ export default function ProfileModal({
           />
         )}
 
-        {isOwnProfile && (
-          <span className="profile-trigger-icon">✎</span>
-        )}
+        {isOwnProfile && <span className="profile-trigger-icon">✎</span>}
       </button>
 
       {isOpen && (
@@ -198,9 +183,7 @@ export default function ProfileModal({
           >
             <div className="profile-modal-header">
               <div>
-                <span className="profile-modal-eyebrow">
-                  CLASSHUB PROFIL
-                </span>
+                <span className="profile-modal-eyebrow">CLASSHUB PROFIL</span>
                 <h2 id="profile-modal-title">{title}</h2>
               </div>
 
@@ -256,14 +239,8 @@ export default function ProfileModal({
 
               <div className="profile-avatar-info">
                 <strong>{username}</strong>
-                <span>
-                  {isOwnProfile
-                    ? "Dein persönliches Profil"
-                    : "Mitglied von ClassHub"}
-                </span>
-                {isOwnProfile && (
-                  <small>JPG, PNG oder WEBP · maximal 2 MB</small>
-                )}
+                <span>{isOwnProfile ? "Dein persönliches Profil" : "Mitglied von ClassHub"}</span>
+                {isOwnProfile && <small>JPG, PNG oder WEBP · maximal 2 MB</small>}
               </div>
             </div>
 
@@ -273,25 +250,19 @@ export default function ProfileModal({
             </div>
 
             <div className="profile-field">
-              <label>
-                {isOwnProfile ? "Deine Beschreibung" : "Beschreibung"}
-              </label>
+              <label>{isOwnProfile ? "Deine Beschreibung" : "Beschreibung"}</label>
 
               {isOwnProfile ? (
                 <>
                   <textarea
                     value={description}
-                    onChange={(event) =>
-                      setDescription(event.target.value.slice(0, 300))
-                    }
+                    onChange={(event) => setDescription(event.target.value.slice(0, 300))}
                     placeholder="Schreib etwas über dich ..."
                     maxLength={300}
                     rows={4}
                   />
 
-                  <div className="profile-character-count">
-                    {description.length}/300
-                  </div>
+                  <div className="profile-character-count">{description.length}/300</div>
                 </>
               ) : (
                 <div className="profile-readonly-field profile-description-view">
@@ -312,11 +283,7 @@ export default function ProfileModal({
               <div className="profile-field">
                 <label>Online-Status</label>
                 <div className="profile-role-field">
-                  <span
-                    className={`profile-online-dot ${
-                      isOnline ? "online" : "offline"
-                    }`}
-                  />
+                  <span className={`profile-online-dot ${isOnline ? "online" : "offline"}`} />
                   <strong>{isOnline ? "Online" : "Offline"}</strong>
                 </div>
               </div>

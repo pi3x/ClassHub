@@ -1,17 +1,15 @@
-
 import { NextResponse } from "next/server";
-import { getSessionUserId } from "@/lib/session";
+import { getApprovedSessionUserId, isSameOriginRequest } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
-    const userId = await getSessionUserId();
+    if (!isSameOriginRequest(request))
+      return NextResponse.json({ error: "Ungültige Anfragequelle." }, { status: 403 });
+    const userId = await getApprovedSessionUserId();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Nicht angemeldet." },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     }
 
     const { data, error } = await supabaseAdmin
@@ -27,54 +25,43 @@ export async function POST() {
     if (error || !data) {
       return NextResponse.json(
         { error: "Online-Status konnte nicht aktualisiert werden." },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     return NextResponse.json({ success: true });
   } catch {
-    return NextResponse.json(
-      { error: "Serverfehler." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Serverfehler." }, { status: 500 });
   }
 }
 
 export async function GET(request: Request) {
   try {
-    const userId = await getSessionUserId();
+    const userId = await getApprovedSessionUserId();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Nicht angemeldet." },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
     const groupId = searchParams.get("groupId");
 
     if (!groupId) {
-      return NextResponse.json(
-        { error: "Gruppen-ID fehlt." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Gruppen-ID fehlt." }, { status: 400 });
     }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(groupId))
+      return NextResponse.json({ error: "Ungültige Gruppen-ID." }, { status: 400 });
 
     // Prüfen, ob der Nutzer selbst Mitglied dieser Gruppe ist.
-    const { data: ownMembership, error: ownError } =
-      await supabaseAdmin
-        .from("group_members")
-        .select("group_id")
-        .eq("group_id", groupId)
-        .eq("user_id", userId)
-        .maybeSingle();
+    const { data: ownMembership, error: ownError } = await supabaseAdmin
+      .from("group_members")
+      .select("group_id")
+      .eq("group_id", groupId)
+      .eq("user_id", userId)
+      .maybeSingle();
 
     if (ownError || !ownMembership) {
-      return NextResponse.json(
-        { error: "Kein Zugriff auf diese Gruppe." },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Kein Zugriff auf diese Gruppe." }, { status: 403 });
     }
 
     const { data: members, error } = await supabaseAdmin
@@ -85,20 +72,16 @@ export async function GET(request: Request) {
     if (error) {
       return NextResponse.json(
         { error: "Mitglieder konnten nicht geladen werden." },
-        { status: 500 }
+        { status: 500 },
       );
     }
 
     const now = Date.now();
 
     const result = (members ?? []).map((member) => {
-      const profile = Array.isArray(member.profiles)
-        ? member.profiles[0]
-        : member.profiles;
+      const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles;
 
-      const lastSeen = profile?.last_seen_at
-        ? new Date(profile.last_seen_at).getTime()
-        : 0;
+      const lastSeen = profile?.last_seen_at ? new Date(profile.last_seen_at).getTime() : 0;
 
       return {
         user_id: member.user_id,
@@ -110,9 +93,6 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ members: result });
   } catch {
-    return NextResponse.json(
-      { error: "Serverfehler." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Serverfehler." }, { status: 500 });
   }
 }

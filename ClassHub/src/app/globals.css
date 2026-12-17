@@ -1,5 +1,4 @@
-
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap");
 
 :root {
   color-scheme: dark;
@@ -23,7 +22,7 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: 'DM Sans', system-ui, sans-serif;
+  font-family: "DM Sans", system-ui, sans-serif;
 }
 
 button,
@@ -41,7 +40,7 @@ button {
 .auth-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1.05fr .95fr;
+  grid-template-columns: 1.05fr 0.95fr;
 }
 
 .hero {
@@ -49,13 +48,15 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: radial-gradient(ellipse at 20% 20%, #26305c 0, transparent 52%), linear-gradient(145deg, #111827, #0b0d12);
+  background:
+    radial-gradient(ellipse at 20% 20%, #26305c 0, transparent 52%),
+    linear-gradient(145deg, #111827, #0b0d12);
 }
 
 .brand {
   font-size: 23px;
   font-weight: 800;
-  letter-spacing: -.8px;
+  letter-spacing: -0.8px;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -270,7 +271,7 @@ button {
   border-radius: 9px;
   text-align: left;
   font-size: 13px;
-  transition: .15s;
+  transition: 0.15s;
 }
 
 .group-item:hover {
@@ -420,7 +421,7 @@ button {
 }
 
 .composer-inner button:disabled {
-  opacity: .5;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -577,7 +578,7 @@ button {
 }
 
 .composer-tool:disabled {
-  opacity: .4;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -712,7 +713,7 @@ button {
 
 @keyframes recording-pulse {
   50% {
-    opacity: .35;
+    opacity: 0.35;
   }
 }
 
@@ -881,7 +882,6 @@ button {
     gap: 7px;
   }
 }
-
 
 /* ========================================
    CLASSHUB – WHATSAPP STYLE AUDIO PLAYER
@@ -1167,12 +1167,7 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 22px;
   background:
-    radial-gradient(
-      circle at 90% 0%,
-      rgba(124, 140, 255, 0.13),
-      transparent 38%
-    ),
-    #141925;
+    radial-gradient(circle at 90% 0%, rgba(124, 140, 255, 0.13), transparent 38%), #141925;
   box-shadow: 0 25px 100px rgba(0, 0, 0, 0.55);
   animation: profileModalIn 0.25s ease;
 }
@@ -1334,7 +1329,9 @@ button {
   font: inherit;
   font-size: 13px;
   line-height: 1.6;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .profile-field textarea::placeholder {
@@ -1413,7 +1410,10 @@ button {
   font-size: 12px;
   font-weight: 750;
   cursor: pointer;
-  transition: transform 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .profile-cancel-button {
@@ -1511,7 +1511,9 @@ button {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .member-profile-trigger:hover {
@@ -1573,7 +1575,6 @@ button {
   min-height: 65px;
 }
 
-
 /* GROUP MANAGEMENT */
 .group-management {
   display: grid;
@@ -1590,7 +1591,7 @@ button {
   gap: 8px;
   color: #aab4c8;
   font-size: 10px;
-  letter-spacing: .7px;
+  letter-spacing: 0.7px;
 }
 .group-role-badge {
   display: inline-flex;
@@ -1602,9 +1603,17 @@ button {
   font-size: 9px;
   letter-spacing: 0;
 }
-.group-role-badge.role-owner { color: #f2ce86; background: #382f22; }
-.group-role-badge.role-admin { color: #c2b5ff; background: #302943; }
-.group-role-badge.role-member { color: #b6c1d2; }
+.group-role-badge.role-owner {
+  color: #f2ce86;
+  background: #382f22;
+}
+.group-role-badge.role-admin {
+  color: #c2b5ff;
+  background: #302943;
+}
+.group-role-badge.role-member {
+  color: #b6c1d2;
+}
 .group-management-button,
 .group-code-management button,
 .group-remove-button,
@@ -1620,7 +1629,9 @@ button {
   text-align: left;
 }
 .group-management-button:hover,
-.group-code-management button:hover { background: #252e45; }
+.group-code-management button:hover {
+  background: #252e45;
+}
 .group-code-management {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1631,14 +1642,31 @@ button {
   border-radius: 9px;
   background: #111722;
 }
-.group-code-management span { color: var(--muted); font-size: 10px; }
-.group-code-management strong { color: #c4ccff; font-size: 13px; letter-spacing: 1.5px; }
-.group-code-management button { grid-column: 1 / -1; text-align: center; }
-.group-member-controls { display: grid; gap: 8px; margin-top: 5px; }
-.group-member-controls > strong { color: #c5ccda; font-size: 11px; }
+.group-code-management span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.group-code-management strong {
+  color: #c4ccff;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+}
+.group-code-management button {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.group-member-controls {
+  display: grid;
+  gap: 8px;
+  margin-top: 5px;
+}
+.group-member-controls > strong {
+  color: #c5ccda;
+  font-size: 11px;
+}
 .group-member-control {
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 5px 7px;
   align-items: center;
   padding: 8px;
@@ -1654,7 +1682,10 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.group-member-control > small { color: var(--muted); font-size: 9px; }
+.group-member-control > small {
+  color: var(--muted);
+  font-size: 9px;
+}
 .group-member-control select,
 .group-owner-transfer select {
   min-width: 0;
@@ -1674,10 +1705,24 @@ button {
   color: #ffb3c0;
   text-align: center;
 }
-.group-owner-transfer { display: grid; gap: 7px; }
-.group-owner-transfer label { color: #c5ccda; font-size: 10px; font-weight: 700; }
-.group-owner-transfer small { color: #d7ad76; font-size: 10px; line-height: 1.4; }
-.group-leave-button { margin-top: 5px; text-align: center; }
+.group-owner-transfer {
+  display: grid;
+  gap: 7px;
+}
+.group-owner-transfer label {
+  color: #c5ccda;
+  font-size: 10px;
+  font-weight: 700;
+}
+.group-owner-transfer small {
+  color: #d7ad76;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.group-leave-button {
+  margin-top: 5px;
+  text-align: center;
+}
 .group-delete-button {
   border-color: #63313d;
   background: #321d26;
@@ -1690,13 +1735,21 @@ button {
   font-size: 10px;
   line-height: 1.5;
 }
-.group-management-error { color: #ff9cae; }
-.group-management-notice { color: #75d8ae; }
-.group-management button:disabled { opacity: .5; cursor: not-allowed; }
-@media (max-width: 900px) {
-  .group-management { display: none; }
+.group-management-error {
+  color: #ff9cae;
 }
-
+.group-management-notice {
+  color: #75d8ae;
+}
+.group-management button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 900px) {
+  .group-management {
+    display: none;
+  }
+}
 
 /* Tablet: keep group administration reachable below the chat. */
 @media (max-width: 900px) {
@@ -1721,7 +1774,9 @@ button {
     border-left: 1px solid var(--line);
     padding: 10px 12px;
   }
-  .group-management { display: grid; }
+  .group-management {
+    display: grid;
+  }
 }
 @media (max-width: 600px) {
   .chat-layout {
@@ -1742,9 +1797,10 @@ button {
     max-height: 190px;
     padding: 8px;
   }
-  .group-management { gap: 7px; }
+  .group-management {
+    gap: 7px;
+  }
 }
-
 
 /* Compacte Push-Glocke im Gruppenchat-Header */
 .chat-header-info {
@@ -1778,24 +1834,28 @@ button {
   background: rgba(255, 255, 255, 0.035);
   color: var(--muted, #a5adbb);
   cursor: pointer;
-  transition: color .2s ease, background .2s ease, border-color .2s ease, transform .2s ease;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .push-toggle-button:hover {
   color: var(--text, #f3f4f6);
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(137, 151, 255, .45);
+  border-color: rgba(137, 151, 255, 0.45);
   transform: translateY(-1px);
 }
 
 .push-toggle-button.is-enabled {
   color: #aab4ff;
-  background: rgba(120, 136, 255, .12);
-  border-color: rgba(137, 151, 255, .45);
+  background: rgba(120, 136, 255, 0.12);
+  border-color: rgba(137, 151, 255, 0.45);
 }
 
 .push-toggle-button:disabled {
-  opacity: .6;
+  opacity: 0.6;
   cursor: wait;
 }
 
@@ -1838,7 +1898,7 @@ button {
   border-radius: 9px;
   background: #171e2e;
   color: var(--text, #f3f4f6);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   font-size: 11px;
   line-height: 1.4;
 }
@@ -1855,7 +1915,6 @@ button {
   }
 }
 
-
 /* Animierter Stumm-Strich auf der Push-Glocke */
 .push-toggle-button.is-muted .push-toggle-muted-slash {
   fill: none;
@@ -1864,14 +1923,14 @@ button {
   stroke-linecap: round;
   stroke-dasharray: 21;
   stroke-dashoffset: 21;
-  animation: push-muted-slash-in .38s cubic-bezier(.2,.75,.25,1) forwards;
+  animation: push-muted-slash-in 0.38s cubic-bezier(0.2, 0.75, 0.25, 1) forwards;
   pointer-events: none;
 }
 
 @keyframes push-muted-slash-in {
   from {
     stroke-dashoffset: 21;
-    opacity: .35;
+    opacity: 0.35;
   }
   to {
     stroke-dashoffset: 0;
@@ -1886,7 +1945,6 @@ button {
   }
 }
 
-
 /* Message interactions: replies, emoji reactions and mentions */
 .message-actions {
   display: flex;
@@ -1900,18 +1958,21 @@ button {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 5px 9px;
-  background: rgba(255,255,255,.035);
+  background: rgba(255, 255, 255, 0.035);
   color: var(--muted);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
-  transition: background .18s ease, color .18s ease, border-color .18s ease;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .message-reply-button:hover {
   color: var(--text);
-  border-color: rgba(137,151,255,.45);
-  background: rgba(137,151,255,.1);
+  border-color: rgba(137, 151, 255, 0.45);
+  background: rgba(137, 151, 255, 0.1);
 }
 
 .message-reactions {
@@ -1931,24 +1992,34 @@ button {
   padding: 3px 6px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(255,255,255,.035);
+  background: rgba(255, 255, 255, 0.035);
   color: var(--text);
   cursor: pointer;
-  transition: transform .16s ease, background .16s ease, border-color .16s ease;
+  transition:
+    transform 0.16s ease,
+    background 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .message-reaction:hover {
   transform: translateY(-1px);
-  background: rgba(255,255,255,.09);
+  background: rgba(255, 255, 255, 0.09);
 }
 
 .message-reaction.is-selected {
-  border-color: rgba(137,151,255,.65);
-  background: rgba(137,151,255,.16);
+  border-color: rgba(137, 151, 255, 0.65);
+  background: rgba(137, 151, 255, 0.16);
 }
 
-.message-reaction span { font-size: 14px; line-height: 1; }
-.message-reaction small { color: #cbd2ff; font-size: 10px; font-weight: 750; }
+.message-reaction span {
+  font-size: 14px;
+  line-height: 1;
+}
+.message-reaction small {
+  color: #cbd2ff;
+  font-size: 10px;
+  font-weight: 750;
+}
 
 .message-reply-preview {
   display: grid;
@@ -1958,7 +2029,7 @@ button {
   padding: 8px 11px;
   border-left: 3px solid #8997ff;
   border-radius: 0 8px 8px 0;
-  background: rgba(137,151,255,.09);
+  background: rgba(137, 151, 255, 0.09);
 }
 
 .message-reply-preview strong {
@@ -1978,7 +2049,7 @@ button {
   display: inline;
   padding: 1px 3px;
   border-radius: 4px;
-  background: rgba(137,151,255,.2);
+  background: rgba(137, 151, 255, 0.2);
   color: #c5ccff;
   font-weight: 750;
 }
@@ -1990,10 +2061,10 @@ button {
   gap: 12px;
   margin: 0 0 9px;
   padding: 9px 12px;
-  border: 1px solid rgba(137,151,255,.3);
+  border: 1px solid rgba(137, 151, 255, 0.3);
   border-left: 3px solid #8997ff;
   border-radius: 10px;
-  background: rgba(137,151,255,.08);
+  background: rgba(137, 151, 255, 0.08);
 }
 
 .composer-reply-preview > div {
@@ -2021,12 +2092,14 @@ button {
   height: 28px;
   border: 0;
   border-radius: 7px;
-  background: rgba(255,255,255,.06);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--muted);
   cursor: pointer;
 }
 
-.chat-composer { position: relative; }
+.chat-composer {
+  position: relative;
+}
 
 .mention-suggestions {
   position: absolute;
@@ -2041,7 +2114,7 @@ button {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #171e2e;
-  box-shadow: 0 12px 32px rgba(0,0,0,.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
 .mention-suggestions button {
@@ -2061,7 +2134,7 @@ button {
 }
 
 .mention-suggestions button:hover {
-  background: rgba(137,151,255,.14);
+  background: rgba(137, 151, 255, 0.14);
 }
 
 .mention-avatar {
@@ -2072,16 +2145,24 @@ button {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: linear-gradient(135deg,#8997ff,#5865f2);
+  background: linear-gradient(135deg, #8997ff, #5865f2);
   color: white;
   font-size: 11px;
   font-weight: 750;
 }
 
 @media (max-width: 600px) {
-  .message-actions { gap: 5px; }
-  .message-reactions { gap: 3px; }
-  .message-reaction { min-width: 27px; min-height: 26px; padding: 3px 5px; }
+  .message-actions {
+    gap: 5px;
+  }
+  .message-reactions {
+    gap: 3px;
+  }
+  .message-reaction {
+    min-width: 27px;
+    min-height: 26px;
+    padding: 3px 5px;
+  }
 }
 
 /* Gruppen-Einstellungen */
@@ -2181,7 +2262,6 @@ button {
   margin-top: 12px;
 }
 
-
 /* Nachrichten-Reaktionen */
 .message-content {
   position: relative;
@@ -2209,7 +2289,10 @@ button {
   background: #202a3b;
   color: #eef2ff;
   cursor: pointer;
-  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease;
 }
 
 .message-reaction-bubble:hover {
@@ -2248,11 +2331,13 @@ button {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: rgba(255,255,255,.035);
+  background: rgba(255, 255, 255, 0.035);
   color: #cbd2ff;
   font-size: 18px;
   cursor: pointer;
-  transition: background .16s ease, border-color .16s ease;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .message-reaction-trigger:hover,
@@ -2272,8 +2357,8 @@ button {
   border: 1px solid #39465e;
   border-radius: 12px;
   background: #202838;
-  box-shadow: 0 10px 28px rgba(0,0,0,.32);
-  animation: reaction-menu-in .14s ease-out;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  animation: reaction-menu-in 0.14s ease-out;
 }
 
 .message-reaction-menu button {
@@ -2287,7 +2372,9 @@ button {
   background: transparent;
   font-size: 19px;
   cursor: pointer;
-  transition: background .14s ease, transform .14s ease;
+  transition:
+    background 0.14s ease,
+    transform 0.14s ease;
 }
 
 .message-reaction-menu button:hover {
@@ -2296,8 +2383,14 @@ button {
 }
 
 @keyframes reaction-menu-in {
-  from { opacity: 0; transform: translateY(5px) scale(.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* Gruppenverwaltung */
@@ -2337,7 +2430,7 @@ button {
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: rgba(17,23,34,.55);
+  background: rgba(17, 23, 34, 0.55);
 }
 
 .group-member-controls > strong {
@@ -2355,24 +2448,28 @@ button {
   border-radius: 11px;
   background: linear-gradient(145deg, #29354b, #1a2231);
   color: #e1e7ff;
-  box-shadow: 0 3px 10px rgba(0,0,0,.18);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
   cursor: pointer;
-  transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .group-settings-trigger:hover {
   border-color: #8290df;
   background: linear-gradient(145deg, #394765, #252f45);
-  box-shadow: 0 5px 15px rgba(0,0,0,.26);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.26);
   transform: translateY(-1px);
 }
 
 .group-settings-trigger:active {
-  transform: scale(.96);
+  transform: scale(0.96);
 }
 
 .group-settings-trigger svg {
-  transition: transform .3s ease;
+  transition: transform 0.3s ease;
 }
 
 .group-settings-trigger:hover svg {

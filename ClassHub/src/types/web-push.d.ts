@@ -12,16 +12,12 @@ declare module "web-push" {
   }
 
   interface WebPush {
-    setVapidDetails(
-      subject: string,
-      publicKey: string,
-      privateKey: string
-    ): void;
+    setVapidDetails(subject: string, publicKey: string, privateKey: string): void;
 
     sendNotification(
       subscription: WebPushSubscription,
       payload?: string,
-      options?: WebPushOptions
+      options?: WebPushOptions,
     ): Promise<void>;
   }
 
