@@ -68,7 +68,7 @@ begin
   from public.group_members
   where group_id = p_group_id and user_id = p_actor_id;
 
-  if actor_role not in ('owner', 'admin') then
+  if actor_role is null or actor_role not in ('owner', 'admin') then
     raise exception 'Du hast keine Berechtigung, Mitglieder zu entfernen.';
   end if;
 
