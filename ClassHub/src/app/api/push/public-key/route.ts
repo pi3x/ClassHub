@@ -8,7 +8,7 @@ export async function GET() {
   if (!publicKey) {
     return NextResponse.json(
       { error: "Push-Benachrichtigungen sind noch nicht konfiguriert." },
-      { status: 503 }
+      { status: 503 },
     );
   }
 

@@ -20,8 +20,10 @@ function isIosDevice() {
 }
 
 function isStandaloneApp() {
-  return window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 }
 
 export default function PushNotificationToggle() {
@@ -32,15 +34,14 @@ export default function PushNotificationToggle() {
 
   useEffect(() => {
     const available =
-      "serviceWorker" in navigator &&
-      "PushManager" in window &&
-      "Notification" in window;
+      "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
     setSupported(available);
 
     if (!available) return;
 
-    navigator.serviceWorker.register("/sw.js")
+    navigator.serviceWorker
+      .register("/sw.js")
       .then(async (registration) => {
         const subscription = await registration.pushManager.getSubscription();
         setEnabled(Boolean(subscription));
@@ -110,9 +111,7 @@ export default function PushNotificationToggle() {
       setEnabled(true);
       setMessage("Push-Benachrichtigungen sind aktiviert.");
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Push konnte nicht aktiviert werden."
-      );
+      setMessage(error instanceof Error ? error.message : "Push konnte nicht aktiviert werden.");
     } finally {
       setBusy(false);
     }
@@ -145,8 +144,12 @@ export default function PushNotificationToggle() {
         onClick={togglePush}
         disabled={busy}
         aria-pressed={enabled}
-        aria-label={enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten"}
-        title={enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten"}
+        aria-label={
+          enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten"
+        }
+        title={
+          enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten"
+        }
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
@@ -156,7 +159,9 @@ export default function PushNotificationToggle() {
         {enabled && <span className="push-toggle-indicator" />}
       </button>
       {message && (
-        <span className="push-toggle-status" role="status">{message}</span>
+        <span className="push-toggle-status" role="status">
+          {message}
+        </span>
       )}
     </div>
   );

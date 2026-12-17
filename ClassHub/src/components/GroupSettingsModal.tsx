@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -9,11 +8,7 @@ type Props = {
   role: string;
 };
 
-export default function GroupSettingsModal({
-  groupId,
-  groupName,
-  role,
-}: Props) {
+export default function GroupSettingsModal({ groupId, groupName, role }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState(groupName);
   const [loading, setLoading] = useState(false);
@@ -38,16 +33,13 @@ export default function GroupSettingsModal({
     setError("");
 
     try {
-      const response = await fetch(
-        `/api/groups/${groupId}/settings`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ name: trimmedName }),
-        }
-      );
+      const response = await fetch(`/api/groups/${groupId}/settings`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: trimmedName }),
+      });
 
       const data = await response.json();
 
@@ -152,11 +144,7 @@ export default function GroupSettingsModal({
                   Abbrechen
                 </button>
 
-                <button
-                  type="submit"
-                  className="primary-button"
-                  disabled={loading}
-                >
+                <button type="submit" className="primary-button" disabled={loading}>
                   {loading ? "Speichert ..." : "Änderungen speichern"}
                 </button>
               </div>

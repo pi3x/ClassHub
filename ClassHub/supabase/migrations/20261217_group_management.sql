@@ -14,8 +14,13 @@ as $$
 declare
   actor_role text;
   target_role text;
+  actor_status text;
 begin
-  if p_role not in ('admin', 'member') then
+  select status into actor_status from public.profiles where id = p_actor_id;
+  if actor_status is distinct from 'approved' then
+    raise exception 'Das Konto ist nicht freigeschaltet.';
+  end if;
+  if p_role is null or p_role not in ('admin', 'member') then
     raise exception 'Ungültige Rolle.';
   end if;
 
@@ -60,7 +65,12 @@ as $$
 declare
   actor_role text;
   target_role text;
+  actor_status text;
 begin
+  select status into actor_status from public.profiles where id = p_actor_id;
+  if actor_status is distinct from 'approved' then
+    raise exception 'Das Konto ist nicht freigeschaltet.';
+  end if;
   perform 1 from public.groups where id = p_group_id for update;
   if not found then raise exception 'Gruppe nicht gefunden.'; end if;
 
@@ -101,7 +111,12 @@ as $$
 declare
   actor_role text;
   target_role text;
+  actor_status text;
 begin
+  select status into actor_status from public.profiles where id = p_actor_id;
+  if actor_status is distinct from 'approved' then
+    raise exception 'Das Konto ist nicht freigeschaltet.';
+  end if;
   perform 1 from public.groups where id = p_group_id for update;
   if not found then raise exception 'Gruppe nicht gefunden.'; end if;
 
@@ -143,7 +158,12 @@ as $$
 declare
   actor_role text;
   successor_role text;
+  actor_status text;
 begin
+  select status into actor_status from public.profiles where id = p_user_id;
+  if actor_status is distinct from 'approved' then
+    raise exception 'Das Konto ist nicht freigeschaltet.';
+  end if;
   perform 1 from public.groups where id = p_group_id for update;
   if not found then raise exception 'Gruppe nicht gefunden.'; end if;
 
@@ -187,7 +207,12 @@ set search_path = public, pg_temp
 as $$
 declare
   actor_role text;
+  actor_status text;
 begin
+  select status into actor_status from public.profiles where id = p_actor_id;
+  if actor_status is distinct from 'approved' then
+    raise exception 'Das Konto ist nicht freigeschaltet.';
+  end if;
   perform 1 from public.groups where id = p_group_id for update;
   if not found then raise exception 'Gruppe nicht gefunden.'; end if;
 
@@ -215,7 +240,12 @@ declare
   actor_role text;
   new_code text;
   attempts integer := 0;
+  actor_status text;
 begin
+  select status into actor_status from public.profiles where id = p_actor_id;
+  if actor_status is distinct from 'approved' then
+    raise exception 'Das Konto ist nicht freigeschaltet.';
+  end if;
   perform 1 from public.groups where id = p_group_id for update;
   if not found then raise exception 'Gruppe nicht gefunden.'; end if;
 
@@ -223,7 +253,7 @@ begin
   from public.group_members
   where group_id = p_group_id and user_id = p_actor_id;
 
-  if actor_role not in ('owner', 'admin') then
+  if actor_role is null or actor_role not in ('owner', 'admin') then
     raise exception 'Nur Owner und Admins dürfen den Beitrittscode erneuern.';
   end if;
 

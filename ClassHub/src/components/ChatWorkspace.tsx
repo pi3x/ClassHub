@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -76,9 +75,7 @@ type Props = {
   joinGroup: (formData: FormData) => void | Promise<void>;
 };
 
-function getUsername(
-  profiles: Message["profiles"] | Member["profiles"]
-) {
+function getUsername(profiles: Message["profiles"] | Member["profiles"]) {
   if (Array.isArray(profiles)) return profiles[0]?.username ?? "Unbekannt";
   return profiles?.username ?? "Unbekannt";
 }
@@ -135,10 +132,7 @@ function createWaveform(audioBuffer: AudioBuffer, barCount = 48): number[] {
       }
     }
 
-    const rms =
-      sampleCount > 0
-        ? Math.sqrt(sumSquares / sampleCount)
-        : 0;
+    const rms = sampleCount > 0 ? Math.sqrt(sumSquares / sampleCount) : 0;
 
     levels.push(rms);
   }
@@ -148,10 +142,7 @@ function createWaveform(audioBuffer: AudioBuffer, barCount = 48): number[] {
   return levels.map((level) => {
     const normalized = Math.sqrt(level / maxLevel);
 
-    return Math.max(
-      4,
-      Math.min(38, Math.round(4 + normalized * 34))
-    );
+    return Math.max(4, Math.min(38, Math.round(4 + normalized * 34)));
   });
 }
 
@@ -169,14 +160,9 @@ function AudioMessagePlayer({ src }: { src: string }) {
   const [duration, setDuration] = useState(0);
   const [audioError, setAudioError] = useState("");
 
-  const [waveform, setWaveform] = useState<number[]>(
-    Array.from({ length: 48 }, () => 10)
-  );
+  const [waveform, setWaveform] = useState<number[]>(Array.from({ length: 48 }, () => 10));
 
-  const progress =
-    duration > 0
-      ? Math.min(currentTime / duration, 1)
-      : 0;
+  const progress = duration > 0 ? Math.min(currentTime / duration, 1) : 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -196,9 +182,11 @@ function AudioMessagePlayer({ src }: { src: string }) {
 
         const AudioContextClass =
           window.AudioContext ||
-          (window as typeof window & {
-            webkitAudioContext?: typeof AudioContext;
-          }).webkitAudioContext;
+          (
+            window as typeof window & {
+              webkitAudioContext?: typeof AudioContext;
+            }
+          ).webkitAudioContext;
 
         if (!AudioContextClass) return;
 
@@ -288,9 +276,7 @@ function AudioMessagePlayer({ src }: { src: string }) {
     setCurrentTime(audio.currentTime);
   }
 
-  function handleWaveformClick(
-    event: React.MouseEvent<HTMLDivElement>
-  ) {
+  function handleWaveformClick(event: React.MouseEvent<HTMLDivElement>) {
     const element = waveformRef.current;
 
     if (!element || !duration) return;
@@ -302,9 +288,7 @@ function AudioMessagePlayer({ src }: { src: string }) {
     seekTo((event.clientX - rect.left) / rect.width);
   }
 
-  function handleWaveformKeyDown(
-    event: React.KeyboardEvent<HTMLDivElement>
-  ) {
+  function handleWaveformKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
     if (!duration) return;
 
     if (event.key === "ArrowRight") {
@@ -350,10 +334,7 @@ function AudioMessagePlayer({ src }: { src: string }) {
         onPlay={(event) => {
           const currentAudio = event.currentTarget;
 
-          if (
-            activeAudioElement &&
-            activeAudioElement !== currentAudio
-          ) {
+          if (activeAudioElement && activeAudioElement !== currentAudio) {
             activeAudioElement.pause();
           }
 
@@ -482,8 +463,6 @@ export default function ChatWorkspace({
   const shouldAutoScrollRef = useRef(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-
-
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -491,9 +470,7 @@ export default function ChatWorkspace({
 
   const selectedGroup = groups.find((group) => group.id === selectedId);
 
-  const groupMembers = members.filter(
-    (member) => member.group_id === selectedId
-  );
+  const groupMembers = members.filter((member) => member.group_id === selectedId);
 
   const mentionMatch = messageText.match(/(?:^|\s)@([a-zA-Z0-9_.-]*)$/);
   const mentionSuggestions = mentionMatch
@@ -501,12 +478,10 @@ export default function ChatWorkspace({
         .map((member) => ({
           userId: member.user_id,
           username: Array.isArray(member.profiles)
-            ? member.profiles[0]?.username ?? ""
-            : member.profiles?.username ?? "",
+            ? (member.profiles[0]?.username ?? "")
+            : (member.profiles?.username ?? ""),
         }))
-        .filter((member) =>
-          member.username.toLowerCase().includes(mentionMatch[1].toLowerCase())
-        )
+        .filter((member) => member.username.toLowerCase().includes(mentionMatch[1].toLowerCase()))
         .slice(0, 6)
     : [];
 
@@ -579,17 +554,14 @@ export default function ChatWorkspace({
     }
 
     try {
-      const response = await fetch(
-        `/api/presence?groupId=${encodeURIComponent(selectedId)}`,
-        { cache: "no-store" }
-      );
+      const response = await fetch(`/api/presence?groupId=${encodeURIComponent(selectedId)}`, {
+        cache: "no-store",
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Online-Status konnte nicht geladen werden."
-        );
+        throw new Error(data.error || "Online-Status konnte nicht geladen werden.");
       }
 
       setPresence(data.members ?? []);
@@ -645,10 +617,7 @@ export default function ChatWorkspace({
     }
 
     try {
-      const response = await fetch(
-        `/api/groups/${selectedId}/typing`,
-        { cache: "no-store" }
-      );
+      const response = await fetch(`/api/groups/${selectedId}/typing`, { cache: "no-store" });
 
       const data = await response.json();
 
@@ -677,25 +646,18 @@ export default function ChatWorkspace({
     if (!selectedId) return;
 
     try {
-      const response = await fetch(
-        `/api/groups/${selectedId}/messages`,
-        { cache: "no-store" }
-      );
+      const response = await fetch(`/api/groups/${selectedId}/messages`, { cache: "no-store" });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Nachrichten konnten nicht geladen werden."
-        );
+        throw new Error(data.error || "Nachrichten konnten nicht geladen werden.");
       }
 
       const incomingMessages: Message[] = data.messages ?? [];
 
       setMessages((previousMessages) => {
-        const previousById = new Map(
-          previousMessages.map((message) => [message.id, message])
-        );
+        const previousById = new Map(previousMessages.map((message) => [message.id, message]));
 
         return incomingMessages.map((message) => {
           const previous = previousById.get(message.id);
@@ -717,11 +679,7 @@ export default function ChatWorkspace({
 
       setError("");
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Ein Fehler ist aufgetreten."
-      );
+      setError(err instanceof Error ? err.message : "Ein Fehler ist aufgetreten.");
     } finally {
       setLoading(false);
     }
@@ -772,13 +730,10 @@ export default function ChatWorkspace({
     }
 
     try {
-      const response = await fetch(
-        `/api/groups/${selectedId}/messages`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+      const response = await fetch(`/api/groups/${selectedId}/messages`, {
+        method: "POST",
+        body: formData,
+      });
 
       const data = await response.json();
 
@@ -796,11 +751,7 @@ export default function ChatWorkspace({
 
       await loadMessages();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Datei konnte nicht hochgeladen werden."
-      );
+      setError(err instanceof Error ? err.message : "Datei konnte nicht hochgeladen werden.");
     } finally {
       setSending(false);
     }
@@ -827,35 +778,26 @@ export default function ChatWorkspace({
     setError("");
 
     try {
-      const response = await fetch(
-        `/api/groups/${selectedId}/messages`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: text,
-            replyToMessageId: replyToMessage?.id ?? null,
-          }),
-        }
-      );
+      const response = await fetch(`/api/groups/${selectedId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text,
+          replyToMessageId: replyToMessage?.id ?? null,
+        }),
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Nachricht konnte nicht gesendet werden."
-        );
+        throw new Error(data.error || "Nachricht konnte nicht gesendet werden.");
       }
 
       setMessageText("");
       setReplyToMessage(null);
       await loadMessages();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Nachricht konnte nicht gesendet werden."
-      );
+      setError(err instanceof Error ? err.message : "Nachricht konnte nicht gesendet werden.");
     } finally {
       setSending(false);
     }
@@ -863,7 +805,7 @@ export default function ChatWorkspace({
 
   async function toggleReaction(message: Message, emoji: string) {
     const existing = message.reactions?.find(
-      (reaction) => reaction.emoji === emoji && reaction.reacted_by_me
+      (reaction) => reaction.emoji === emoji && reaction.reacted_by_me,
     );
 
     try {
@@ -873,7 +815,7 @@ export default function ChatWorkspace({
           method: existing ? "DELETE" : "POST",
           headers: existing ? undefined : { "Content-Type": "application/json" },
           body: existing ? undefined : JSON.stringify({ emoji }),
-        }
+        },
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Reaktion fehlgeschlagen.");
@@ -885,9 +827,10 @@ export default function ChatWorkspace({
 
   function insertMention(memberUsername: string) {
     setMessageText((current) =>
-      current.replace(/(^|\s)@[a-zA-Z0-9_.-]*$/, (_match, prefix: string) =>
-        `${prefix}@${memberUsername} `
-      )
+      current.replace(
+        /(^|\s)@[a-zA-Z0-9_.-]*$/,
+        (_match, prefix: string) => `${prefix}@${memberUsername} `,
+      ),
     );
   }
 
@@ -970,11 +913,9 @@ export default function ChatWorkspace({
 
         const extension = mimeType.includes("mp4") ? "mp4" : "webm";
 
-        const audioFile = new File(
-          [blob],
-          `sprachnachricht-${Date.now()}.${extension}`,
-          { type: mimeType }
-        );
+        const audioFile = new File([blob], `sprachnachricht-${Date.now()}.${extension}`, {
+          type: mimeType,
+        });
 
         await uploadFile(audioFile);
       };
@@ -990,11 +931,7 @@ export default function ChatWorkspace({
 
       setRecording(false);
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Mikrofon konnte nicht gestartet werden."
-      );
+      setError(err instanceof Error ? err.message : "Mikrofon konnte nicht gestartet werden.");
     }
   }
 
@@ -1058,9 +995,7 @@ export default function ChatWorkspace({
               }}
               title={group.name}
             >
-              <span className="group-avatar">
-                {group.name.slice(0, 1).toUpperCase()}
-              </span>
+              <span className="group-avatar">{group.name.slice(0, 1).toUpperCase()}</span>
               <span>{group.name}</span>
             </button>
           ))}
@@ -1069,13 +1004,7 @@ export default function ChatWorkspace({
         <div className="sidebar-heading">GRUPPE ERSTELLEN</div>
 
         <form action={createGroup} className="sidebar-form">
-          <input
-            name="name"
-            placeholder="Gruppenname"
-            minLength={2}
-            maxLength={40}
-            required
-          />
+          <input name="name" placeholder="Gruppenname" minLength={2} maxLength={40} required />
           <button type="submit">＋ Erstellen</button>
         </form>
 
@@ -1112,9 +1041,7 @@ export default function ChatWorkspace({
               <div className="chat-header-info">
                 <div>
                   <h1>{selectedGroup.name}</h1>
-                  <p>
-                    Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder
-                  </p>
+                  <p>Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder</p>
                 </div>
                 <PushNotificationToggle />
               </div>
@@ -1154,18 +1081,20 @@ export default function ChatWorkspace({
                       <div className="message-content">
                         {message.reactions?.some((reaction) => reaction.count > 0) && (
                           <div className="message-reaction-bubbles">
-                            {message.reactions.filter((reaction) => reaction.count > 0).map((reaction) => (
-                              <button
-                                type="button"
-                                key={reaction.emoji}
-                                className={`message-reaction-bubble ${reaction.reacted_by_me ? "is-selected" : ""}`}
-                                title={`${reaction.emoji} · ${reaction.count}`}
-                                onClick={() => toggleReaction(message, reaction.emoji)}
-                              >
-                                <span>{reaction.emoji}</span>
-                                <small>{reaction.count}</small>
-                              </button>
-                            ))}
+                            {message.reactions
+                              .filter((reaction) => reaction.count > 0)
+                              .map((reaction) => (
+                                <button
+                                  type="button"
+                                  key={reaction.emoji}
+                                  className={`message-reaction-bubble ${reaction.reacted_by_me ? "is-selected" : ""}`}
+                                  title={`${reaction.emoji} · ${reaction.count}`}
+                                  onClick={() => toggleReaction(message, reaction.emoji)}
+                                >
+                                  <span>{reaction.emoji}</span>
+                                  <small>{reaction.count}</small>
+                                </button>
+                              ))}
                           </div>
                         )}
                         <div className="message-meta">
@@ -1180,9 +1109,7 @@ export default function ChatWorkspace({
 
                         {message.reply_to && (
                           <div className="message-reply-preview">
-                            <strong>
-                              ↳ {getUsername(message.reply_to.profiles)}
-                            </strong>
+                            <strong>↳ {getUsername(message.reply_to.profiles)}</strong>
                             <span>{message.reply_to.body || "Anhang"}</span>
                           </div>
                         )}
@@ -1191,20 +1118,18 @@ export default function ChatWorkspace({
                           <p className="message-body">
                             {message.body.split(/(@[a-zA-Z0-9_.-]+)/g).map((part, index) =>
                               part.startsWith("@") ? (
-                                <span className="message-mention" key={index}>{part}</span>
+                                <span className="message-mention" key={index}>
+                                  {part}
+                                </span>
                               ) : (
                                 <span key={index}>{part}</span>
-                              )
+                              ),
                             )}
                           </p>
                         )}
 
                         {message.attachment_url && isImage && (
-                          <a
-                            href={message.attachment_url}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
+                          <a href={message.attachment_url} target="_blank" rel="noreferrer">
                             <Image
                               className="chat-image"
                               src={message.attachment_url}
@@ -1217,10 +1142,7 @@ export default function ChatWorkspace({
                         )}
 
                         {message.attachment_url && isAudio && (
-                          <AudioMessagePlayer
-                            key={message.id}
-                            src={message.attachment_url}
-                          />
+                          <AudioMessagePlayer key={message.id} src={message.attachment_url} />
                         )}
 
                         {message.attachment_url && !isImage && !isAudio && (
@@ -1261,9 +1183,11 @@ export default function ChatWorkspace({
                               title="Mit Emoji reagieren"
                               aria-label="Mit Emoji reagieren"
                               aria-expanded={openReactionMessageId === message.id}
-                              onClick={() => setOpenReactionMessageId(
-                                openReactionMessageId === message.id ? null : message.id
-                              )}
+                              onClick={() =>
+                                setOpenReactionMessageId(
+                                  openReactionMessageId === message.id ? null : message.id,
+                                )
+                              }
                             >
                               ☺
                             </button>
@@ -1331,7 +1255,9 @@ export default function ChatWorkspace({
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => insertMention(member.username)}
                     >
-                      <span className="mention-avatar">{member.username.slice(0, 1).toUpperCase()}</span>
+                      <span className="mention-avatar">
+                        {member.username.slice(0, 1).toUpperCase()}
+                      </span>
                       @{member.username}
                     </button>
                   ))}
@@ -1375,17 +1301,13 @@ export default function ChatWorkspace({
                 <div className="recording-bar">
                   <span className="recording-dot" />
                   Aufnahme läuft ·{" "}
-                  {Math.floor(recordingSeconds / 60).toString().padStart(2, "0")}:
-                  {(recordingSeconds % 60).toString().padStart(2, "0")}
-
-                  <button
-                    type="button"
-                    onClick={() => stopRecording(true)}
-                    disabled={sending}
-                  >
+                  {Math.floor(recordingSeconds / 60)
+                    .toString()
+                    .padStart(2, "0")}
+                  :{(recordingSeconds % 60).toString().padStart(2, "0")}
+                  <button type="button" onClick={() => stopRecording(true)} disabled={sending}>
                     Abbrechen
                   </button>
-
                   <button
                     type="button"
                     className="recording-send"
@@ -1465,11 +1387,7 @@ export default function ChatWorkspace({
                 ) : (
                   <button
                     type="submit"
-                    disabled={
-                      sending ||
-                      recording ||
-                      (!messageText.trim() && !selectedFile)
-                    }
+                    disabled={sending || recording || (!messageText.trim() && !selectedFile)}
                   >
                     {sending ? "Lädt …" : "Senden"}
                   </button>
@@ -1496,15 +1414,11 @@ export default function ChatWorkspace({
 
         {selectedGroup && groupMembers.length ? (
           groupMembers.map((member) => {
-            const profile = Array.isArray(member.profiles)
-              ? member.profiles[0]
-              : member.profiles;
+            const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles;
 
             const name = profile?.username ?? "Unbekannt";
 
-            const presenceMember = presence.find(
-              (person) => person.user_id === member.user_id
-            );
+            const presenceMember = presence.find((person) => person.user_id === member.user_id);
 
             const isOnline = presenceMember?.online ?? false;
             const isOwnProfile = member.user_id === currentUserId;
@@ -1535,11 +1449,13 @@ export default function ChatWorkspace({
             currentUserId={currentUserId}
             members={groupMembers}
             onGroupUpdated={(name, joinCode) => {
-              setGroups(previous => previous.map(group =>
-                group.id === selectedGroup.id
-                  ? { ...group, name, join_code: joinCode ?? group.join_code }
-                  : group
-              ));
+              setGroups((previous) =>
+                previous.map((group) =>
+                  group.id === selectedGroup.id
+                    ? { ...group, name, join_code: joinCode ?? group.join_code }
+                    : group,
+                ),
+              );
             }}
           />
         )}

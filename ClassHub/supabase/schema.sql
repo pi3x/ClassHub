@@ -9,6 +9,8 @@ create table if not exists public.profiles (
   status text not null default 'pending' check (status in ('pending','approved','blocked')),
   global_role text not null default 'member' check (global_role in ('member','admin','owner')),
   avatar_url text,
+  description text,
+  last_seen_at timestamptz,
   created_at timestamptz not null default now()
 );
 
