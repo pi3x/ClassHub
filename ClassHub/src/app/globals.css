@@ -1854,3 +1854,34 @@ button {
     border-radius: 10px;
   }
 }
+
+
+/* Animierter Stumm-Strich auf der Push-Glocke */
+.push-toggle-button.is-muted .push-toggle-muted-slash {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 21;
+  stroke-dashoffset: 21;
+  animation: push-muted-slash-in .38s cubic-bezier(.2,.75,.25,1) forwards;
+  pointer-events: none;
+}
+
+@keyframes push-muted-slash-in {
+  from {
+    stroke-dashoffset: 21;
+    opacity: .35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .push-toggle-button.is-muted .push-toggle-muted-slash {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
