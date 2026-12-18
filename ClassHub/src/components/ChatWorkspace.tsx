@@ -1001,6 +1001,11 @@ export default function ChatWorkspace({
           ))}
         </div>
 
+        <a href="/private" className="group-item private-messages-link" title="Private Nachrichten">
+          <span className="group-avatar">DM</span>
+          <span>Private Nachrichten</span>
+        </a>
+
         <div className="sidebar-heading">GRUPPE ERSTELLEN</div>
 
         <form action={createGroup} className="sidebar-form">
