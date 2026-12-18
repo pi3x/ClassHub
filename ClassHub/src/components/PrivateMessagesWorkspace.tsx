@@ -18,6 +18,71 @@ function formatDisplayName(value:string){return value?value.charAt(0).toUpperCas
 function formatSize(size?:number|null){if(!size)return "";return size<1024*1024?Math.round(size/1024)+" KB":(size/(1024*1024)).toFixed(1)+" MB";}
 function formatTime(value:string){return new Date(value).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
 
+}
+
+function formatAudioTime(seconds: number) {
+  if (!Number.isFinite(seconds)) return "0:00";
+
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60);
+
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
+/* =========================================
+   AUDIO-PLAYER VERWALTUNG
+========================================= */
+
+let activeAudioElement: HTMLAudioElement | null = null;
+
+/* =========================================
+   WAVEFORM BERECHNEN
+========================================= */
+
+function createWaveform(audioBuffer: AudioBuffer, barCount = 48): number[] {
+  const channelCount = audioBuffer.numberOfChannels;
+  const samplesPerBar = Math.max(1, Math.floor(audioBuffer.length / barCount));
+  const levels: number[] = [];
+
+  for (let bar = 0; bar < barCount; bar++) {
+    const start = bar * samplesPerBar;
+    const end =
+      bar === barCount - 1
+        ? audioBuffer.length
+        : Math.min(audioBuffer.length, start + samplesPerBar);
+
+    let sumSquares = 0;
+    let sampleCount = 0;
+
+    for (let channel = 0; channel < channelCount; channel++) {
+      const samples = audioBuffer.getChannelData(channel);
+
+      for (let i = start; i < end; i++) {
+        const sample = samples[i] ?? 0;
+        sumSquares += sample * sample;
+        sampleCount++;
+      }
+    }
+
+    const rms = sampleCount > 0 ? Math.sqrt(sumSquares / sampleCount) : 0;
+
+    levels.push(rms);
+  }
+
+  const maxLevel = Math.max(...levels, 0.001);
+
+  return levels.map((level) => {
+    const normalized = Math.sqrt(level / maxLevel);
+
+    return Math.max(4, Math.min(38, Math.round(4 + normalized * 34)));
+  });
+}
+
+/* =========================================
+   SPRACHNACHRICHTEN-PLAYER
+========================================= */
+
+
 function AudioMessagePlayer({ src }: { src: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const waveformRef = useRef<HTMLDivElement>(null);
