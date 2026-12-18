@@ -2766,3 +2766,290 @@ button {
   .private-feedback { bottom: 68px; }
   .private-message { max-width: 88%; }
 }
+
+/* Globale eingehende Anrufe */
+.global-call-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 6, 13, .82);
+  backdrop-filter: blur(12px);
+}
+
+.global-call-dialog {
+  width: min(520px, 100%);
+  padding: 42px 30px;
+  border: 1px solid #394765;
+  border-radius: 24px;
+  background: #111a2a;
+  color: #f2f5ff;
+  text-align: center;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .55);
+}
+
+.global-call-icon {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  margin: 0 auto 24px;
+  border-radius: 26px;
+  background: #28365d;
+  color: #c4ceff;
+  font-size: 38px;
+}
+
+.global-call-eyebrow {
+  color: #9eacff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.global-call-dialog h2 {
+  margin: 12px 0;
+  font-size: 30px;
+}
+
+.global-call-description {
+  color: #aab5c9;
+  font-size: 14px;
+}
+
+.global-call-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 30px;
+}
+
+.global-call-reject {
+  min-width: 150px;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: #a8324b;
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.global-call-reject:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .global-call-dialog {
+    padding: 32px 20px;
+  }
+}
+
+/* Private Audio- und Videoanrufe */
+.private-call-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 6, 13, .92);
+  backdrop-filter: blur(14px);
+}
+
+.private-call-window {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 100%);
+  height: min(760px, 92vh);
+  overflow: hidden;
+  border: 1px solid #394765;
+  border-radius: 22px;
+  background: #101827;
+  color: #f2f5ff;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .6);
+}
+
+.private-call-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #29364d;
+}
+
+.private-call-topbar strong,
+.private-call-topbar span {
+  display: block;
+}
+
+.private-call-topbar strong {
+  font-size: 19px;
+}
+
+.private-call-topbar div span {
+  margin-top: 5px;
+  color: #9eabc1;
+  font-size: 13px;
+}
+
+.private-call-status {
+  color: #9eacff;
+  font-size: 13px;
+}
+
+.private-call-stage {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  overflow: hidden;
+  background: #080e19;
+}
+
+.private-call-remote-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.private-call-local-video {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  width: min(240px, 28%);
+  aspect-ratio: 16 / 9;
+  border: 2px solid #6374a8;
+  border-radius: 14px;
+  background: #18243a;
+  object-fit: cover;
+}
+
+.private-call-audio-stage {
+  display: grid;
+  place-items: center;
+  gap: 18px;
+  color: #cbd5eb;
+}
+
+.private-call-avatar {
+  display: grid;
+  width: 130px;
+  height: 130px;
+  place-items: center;
+  border-radius: 40px;
+  background: #28365d;
+  color: #d3dcff;
+  font-size: 54px;
+}
+
+.private-call-audio-stage p {
+  font-size: 19px;
+}
+
+.private-call-error {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  right: 15px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #792d40;
+  color: white;
+  text-align: center;
+}
+
+.private-call-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px;
+  border-top: 1px solid #29364d;
+}
+
+.private-call-controls button {
+  min-height: 46px;
+  padding: 12px 19px;
+  border: 1px solid #405071;
+  border-radius: 12px;
+  background: #202d45;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.private-call-controls button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.private-call-controls .private-call-start {
+  background: #4258ad;
+  border-color: #6075d0;
+}
+
+.private-call-controls .private-call-hangup {
+  background: #a8324b;
+  border-color: #c04a61;
+}
+
+.global-call-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.global-call-accept {
+  min-width: 150px;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: #258b58;
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.global-call-accept:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .private-call-backdrop {
+    padding: 0;
+  }
+
+  .private-call-window {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  .private-call-topbar {
+    padding: 16px;
+  }
+
+  .private-call-controls {
+    padding: 14px;
+  }
+
+  .private-call-controls button {
+    flex: 1 1 40%;
+  }
+
+  .private-call-local-video {
+    right: 12px;
+    bottom: 12px;
+    width: 35%;
+  }
+}
