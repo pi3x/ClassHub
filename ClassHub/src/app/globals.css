@@ -2705,3 +2705,167 @@ button {
   .private-voice-bubble { max-width:100%; }
   .private-voice-bubble audio { width:min(220px,48vw); }
 }
+
+
+/* Private chat follows the group chat visual language */
+.private-chat-header {
+  min-height: 72px;
+  flex: 0 0 72px;
+  justify-content: space-between;
+  padding: 0 25px;
+  gap: 15px;
+  background: #0d1119;
+}
+.private-chat-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.private-chat-header h1 {
+  margin: 0;
+  color: #f1f3f9;
+  font-size: 17px;
+  font-weight: 750;
+}
+.private-chat-header p {
+  margin: 4px 0 0;
+  color: #929bad;
+  font-size: 12px;
+}
+.private-chat-status {
+  display: none;
+}
+.private-chat-code {
+  flex: 0 0 auto;
+  padding: 12px 18px;
+  border: 1px solid #30394b;
+  border-radius: 13px;
+  background: #191f2b;
+  color: #aeb8ca;
+  font-size: 13px;
+  letter-spacing: .2px;
+}
+.private-message-list {
+  gap: 20px;
+  padding: 25px;
+  background: #0d1119;
+}
+.private-empty-chat {
+  margin: auto;
+  color: #929bad;
+}
+.private-empty-chat .private-avatar {
+  display: none;
+}
+.private-empty-chat h2 {
+  margin: 0 0 7px;
+  color: #f1f3f9;
+  font-size: 21px;
+}
+.private-empty-chat p {
+  color: #929bad;
+  font-size: 13px;
+}
+.private-composer-area {
+  flex: 0 0 auto;
+  padding: 15px 24px 22px;
+  border-top: 1px solid var(--line);
+  background: #0d1119;
+}
+.private-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid #30394b;
+  border-radius: 22px;
+  background: #191f2b;
+}
+.private-composer textarea {
+  min-height: 54px;
+  max-height: 130px;
+  padding: 15px 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f1f3f9;
+  font-size: 15px;
+  resize: none;
+}
+.private-composer textarea:focus {
+  border: 0;
+}
+.private-composer textarea::placeholder {
+  color: #a2a9b8;
+  opacity: 1;
+}
+.private-composer .private-attach-button,
+.private-composer .private-record-button {
+  display: grid;
+  flex: 0 0 64px;
+  place-items: center;
+  width: 64px;
+  min-width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: #252e45;
+  color: #c5ccff;
+  font-size: 29px;
+}
+.private-composer .private-record-button {
+  font-size: 27px;
+}
+.private-composer .private-send-button {
+  min-width: 64px;
+  min-height: 48px;
+  border-radius: 13px;
+}
+.private-composer-hint {
+  margin: 9px 8px 0;
+  color: #758096;
+  font-size: 11px;
+}
+.private-composer .private-cancel-recording {
+  min-width: auto;
+  min-height: 40px;
+}
+.private-composer .private-record-button:disabled,
+.private-composer .private-attach-button:disabled {
+  opacity: .5;
+}
+@media (max-width: 700px) {
+  .private-chat-header {
+    min-height: 64px;
+    flex-basis: 64px;
+    padding: 9px 13px;
+  }
+  .private-chat-code {
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+  .private-message-list {
+    padding: 14px;
+  }
+  .private-composer-area {
+    padding: 9px 9px 12px;
+  }
+  .private-composer {
+    gap: 6px;
+    border-radius: 18px;
+  }
+  .private-composer .private-attach-button,
+  .private-composer .private-record-button {
+    flex-basis: 48px;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+  .private-composer textarea {
+    min-height: 44px;
+    padding: 11px 6px;
+    font-size: 13px;
+  }
+}
