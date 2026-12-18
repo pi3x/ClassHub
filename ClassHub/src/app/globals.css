@@ -3053,3 +3053,182 @@ button {
     width: 35%;
   }
 }
+
+/* ClassHub – Verbesserte Personenliste und Aktionsbuttons */
+
+.private-sidebar {
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.private-contacts-section {
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+}
+
+.private-contact {
+  box-sizing: border-box;
+  min-height: 56px;
+  flex-shrink: 0;
+  overflow: visible;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  transition: background .18s ease, border-color .18s ease,
+    transform .18s ease;
+}
+
+.private-contact:hover,
+.private-contact.active {
+  background: linear-gradient(135deg, #252f4b, #1b2539);
+  border-color: #3c4b70;
+}
+
+.private-contact:active {
+  transform: scale(.985);
+}
+
+.private-avatar {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.private-contact-name {
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.4;
+}
+
+.private-contact-arrow {
+  flex-shrink: 0;
+}
+
+.private-person {
+  min-width: 0;
+  overflow: visible;
+}
+
+.private-person strong {
+  min-width: 0;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.4;
+}
+
+/* Einheitliches Button-Design */
+.private-code-card button,
+.private-add-section form button,
+.private-request-actions button,
+.private-call-actions button {
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid #5969aa;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #8291ff, #6678e8);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 16px rgba(91, 109, 220, .16);
+  transition: transform .18s ease, filter .18s ease,
+    box-shadow .18s ease;
+}
+
+.private-code-card button:hover:not(:disabled),
+.private-add-section form button:hover:not(:disabled),
+.private-request-actions button:hover:not(:disabled),
+.private-call-actions button:hover:not(:disabled) {
+  filter: brightness(1.12);
+  box-shadow: 0 7px 20px rgba(91, 109, 220, .28);
+  transform: translateY(-1px);
+}
+
+.private-code-card button:active:not(:disabled),
+.private-add-section form button:active:not(:disabled),
+.private-request-actions button:active:not(:disabled),
+.private-call-actions button:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+.private-request-actions button.secondary {
+  border-color: #46516b;
+  background: linear-gradient(135deg, #303b52, #202a3d);
+  color: #e0e6f5;
+}
+
+.private-code-card button:disabled,
+.private-add-section form button:disabled,
+.private-request-actions button:disabled,
+.private-call-actions button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.private-call-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.private-call-actions button {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  min-height: 43px;
+  place-items: center;
+  padding: 0;
+  border-radius: 14px;
+  font-size: 19px;
+}
+
+.private-contact:focus-visible,
+.private-code-card button:focus-visible,
+.private-add-section form button:focus-visible,
+.private-request-actions button:focus-visible,
+.private-call-actions button:focus-visible {
+  outline: 2px solid #aebaff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .private-layout {
+    grid-template-rows: minmax(0, 42dvh) minmax(0, 1fr);
+  }
+
+  .private-sidebar {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .private-contacts-section {
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .private-contact {
+    min-height: 58px;
+  }
+
+  .private-chat-header {
+    min-width: 0;
+  }
+
+  .private-call-actions {
+    gap: 6px;
+  }
+
+  .private-call-actions button {
+    width: 39px;
+    height: 39px;
+    min-height: 39px;
+  }
+}
