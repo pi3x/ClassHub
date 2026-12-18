@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 
 type Contact = {
   conversationId: string;
@@ -22,17 +30,31 @@ type PrivateMessage = {
   sender_id: string;
   body: string;
   created_at: string;
+  message_type: "text" | "image" | "file" | "audio";
+  attachment_path?: string | null;
+  attachment_url?: string | null;
+  attachment_name?: string | null;
+  attachment_type?: string | null;
+  attachment_size?: number | null;
+  optimistic?: boolean;
 };
-
-function formatDisplayName(value: string) {
-  return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
-}
 
 type Overview = {
   privateCode: string;
   incomingRequests: IncomingRequest[];
   contacts: Contact[];
 };
+
+function formatDisplayName(value: string) {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+}
+
+function formatFileSize(size?: number | null) {
+  if (!size) return "";
+  return size < 1024 * 1024
+    ? `${Math.max(1, Math.round(size / 1024))} KB`
+    : `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export default function PrivateMessagesWorkspace({
   currentUserId,
@@ -46,10 +68,23 @@ export default function PrivateMessagesWorkspace({
   const [messages, setMessages] = useState<PrivateMessage[]>([]);
   const [codeInput, setCodeInput] = useState("");
   const [draft, setDraft] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const messageListRef = useRef<HTMLDivElement>(null);
+  const shouldAutoScrollRef = useRef(true);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const cancelRecordingRef = useRef(false);
 
   const selectedContact = useMemo(
     () => overview?.contacts.find((contact) => contact.conversationId === selectedConversationId) ?? null,
@@ -70,7 +105,7 @@ export default function PrivateMessagesWorkspace({
     }
   }, []);
 
-  const loadMessages = useCallback(async (conversationId: string) => {
+  const loadMessages = useCallback(async (conversationId: string, quiet = false) => {
     try {
       const response = await fetch(
         "/api/private/conversations/" + encodeURIComponent(conversationId) + "/messages",
@@ -78,10 +113,23 @@ export default function PrivateMessagesWorkspace({
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Nachrichten konnten nicht geladen werden.");
-      setMessages(data.messages ?? []);
-      setError("");
+      setMessages((current) => {
+        const optimistic = current.filter((message) => message.optimistic);
+        const serverIds = new Set((data.messages as PrivateMessage[]).map((message) => message.id));
+        const remainingOptimistic = optimistic.filter((message) =>
+          !serverIds.has(message.id) && !data.messages.some((server: PrivateMessage) =>
+            server.sender_id === message.sender_id &&
+            server.body === message.body &&
+            server.created_at >= message.created_at,
+          ),
+        );
+        return [...(data.messages as PrivateMessage[]), ...remainingOptimistic].sort(
+          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+        );
+      });
+      if (!quiet) setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Nachrichten konnten nicht geladen werden.");
+      if (!quiet) setError(err instanceof Error ? err.message : "Nachrichten konnten nicht geladen werden.");
     }
   }, []);
 
@@ -93,17 +141,59 @@ export default function PrivateMessagesWorkspace({
 
   useEffect(() => {
     setMessages([]);
+    setDraft("");
+    setSelectedFile(null);
     if (!selectedConversationId) return;
     void loadMessages(selectedConversationId);
-    const interval = window.setInterval(() => void loadMessages(selectedConversationId), 3000);
+    const interval = window.setInterval(() => void loadMessages(selectedConversationId, true), 3000);
     return () => window.clearInterval(interval);
   }, [selectedConversationId, loadMessages]);
+
+  useEffect(() => {
+    if (!selectedFile || !selectedFile.type.startsWith("image/")) {
+      setPreviewUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
+
+  useEffect(() => {
+    if (!draft) {
+      if (textareaRef.current) textareaRef.current.style.height = "40px";
+      return;
+    }
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "40px";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 130)}px`;
+  }, [draft]);
+
+  useEffect(() => {
+    if (!recording) return;
+    const interval = window.setInterval(() => setRecordingSeconds((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(interval);
+  }, [recording]);
+
+  useEffect(() => {
+    if (shouldAutoScrollRef.current) {
+      messageListRef.current?.scrollTo({ top: messageListRef.current.scrollHeight, behavior: "smooth" });
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    return () => {
+      cancelRecordingRef.current = true;
+      if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
 
   async function addContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice("");
     setError("");
-
     try {
       const response = await fetch("/api/private/requests", {
         method: "POST",
@@ -123,7 +213,6 @@ export default function PrivateMessagesWorkspace({
   async function respondToRequest(requestId: string, action: "accept" | "decline") {
     setNotice("");
     setError("");
-
     try {
       const response = await fetch("/api/private/requests", {
         method: "PATCH",
@@ -144,16 +233,65 @@ export default function PrivateMessagesWorkspace({
     }
   }
 
-  async function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const message = draft.trim();
-    if (!message || !selectedConversationId || sending) return;
+  async function uploadFile(file: File, text = "") {
+    if (!selectedConversationId || sending) return;
+    if (file.size > 20 * 1024 * 1024) {
+      setError("Die Datei darf maximal 20 MB groß sein.");
+      return;
+    }
 
     setSending(true);
     setError("");
+    shouldAutoScrollRef.current = true;
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("message", text);
+
     try {
       const response = await fetch(
-        "/api/private/conversations/" + encodeURIComponent(selectedConversationId) + "/messages",
+        `/api/private/conversations/${encodeURIComponent(selectedConversationId)}/messages`,
+        { method: "POST", body: formData },
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Upload fehlgeschlagen.");
+      setDraft("");
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      await loadMessages(selectedConversationId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Datei konnte nicht hochgeladen werden.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = draft.trim();
+    if ((!message && !selectedFile) || !selectedConversationId || sending) return;
+    if (selectedFile) {
+      await uploadFile(selectedFile, message);
+      return;
+    }
+
+    setSending(true);
+    setError("");
+    shouldAutoScrollRef.current = true;
+
+    const optimistic: PrivateMessage = {
+      id: `optimistic-${crypto.randomUUID()}`,
+      sender_id: currentUserId,
+      body: message,
+      created_at: new Date().toISOString(),
+      message_type: "text",
+      optimistic: true,
+    };
+    setMessages((current) => [...current, optimistic]);
+
+    try {
+      const response = await fetch(
+        `/api/private/conversations/${encodeURIComponent(selectedConversationId)}/messages`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -163,11 +301,101 @@ export default function PrivateMessagesWorkspace({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Nachricht konnte nicht gesendet werden.");
       setDraft("");
+      setMessages((current) => {
+        const withoutOptimistic = current.filter((item) => item.id !== optimistic.id);
+        return [...withoutOptimistic, data.message as PrivateMessage].sort(
+          (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+        );
+      });
       await loadMessages(selectedConversationId);
     } catch (err) {
+      setMessages((current) => current.filter((item) => item.id !== optimistic.id));
       setError(err instanceof Error ? err.message : "Nachricht konnte nicht gesendet werden.");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function startRecording() {
+    let stream: MediaStream | null = null;
+    try {
+      setError("");
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        throw new Error("Dein Browser unterstützt keine Audio-Aufnahmen.");
+      }
+      if (!selectedConversationId || sending) return;
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      streamRef.current = stream;
+      chunksRef.current = [];
+      cancelRecordingRef.current = false;
+
+      const options: MediaRecorderOptions = {};
+      if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) options.mimeType = "audio/webm;codecs=opus";
+      else if (MediaRecorder.isTypeSupported("audio/mp4")) options.mimeType = "audio/mp4";
+
+      const recorder = new MediaRecorder(stream, options);
+      recorderRef.current = recorder;
+      let recordingFailed = false;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data?.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onerror = () => {
+        recordingFailed = true;
+        setError("Die Audio-Aufnahme wurde durch einen Fehler unterbrochen.");
+        if (recorder.state !== "inactive") recorder.stop();
+      };
+      recorder.onstop = async () => {
+        stream?.getTracks().forEach((track) => track.stop());
+        if (streamRef.current === stream) streamRef.current = null;
+        if (recorderRef.current === recorder) recorderRef.current = null;
+        setRecording(false);
+        if (cancelRecordingRef.current || recordingFailed) {
+          chunksRef.current = [];
+          return;
+        }
+        const mimeType = recorder.mimeType || "audio/webm";
+        const blob = new Blob(chunksRef.current, { type: mimeType });
+        chunksRef.current = [];
+        if (!blob.size) {
+          setError("Die Aufnahme ist leer. Bitte versuche es erneut.");
+          return;
+        }
+        const extension = mimeType.includes("mp4") ? "mp4" : "webm";
+        const audioFile = new File([blob], `sprachnachricht-${Date.now()}.${extension}`, { type: mimeType });
+        await uploadFile(audioFile);
+      };
+      recorder.start(1000);
+      setRecordingSeconds(0);
+      setRecording(true);
+    } catch (err) {
+      stream?.getTracks().forEach((track) => track.stop());
+      if (streamRef.current === stream) streamRef.current = null;
+      setRecording(false);
+      setError(err instanceof Error ? err.message : "Mikrofon konnte nicht gestartet werden.");
+    }
+  }
+
+  function stopRecording(cancel = false) {
+    const recorder = recorderRef.current;
+    if (!recorder || recorder.state === "inactive") return;
+    cancelRecordingRef.current = cancel;
+    try {
+      recorder.stop();
+    } catch {
+      setError("Die Aufnahme konnte nicht korrekt beendet werden.");
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setRecording(false);
+    }
+  }
+
+  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
     }
   }
 
@@ -186,82 +414,51 @@ export default function PrivateMessagesWorkspace({
       <aside className="private-sidebar">
         <header className="private-brand-row">
           <a href="/hub" className="private-back-link" aria-label="Zurück zum Gruppenchat">←</a>
-          <div>
-            <strong>ClassHub</strong>
-            <span>Private Nachrichten</span>
-          </div>
+          <div><strong>ClassHub</strong><span>Private Nachrichten</span></div>
         </header>
-
         <section className="private-code-card">
           <span className="private-eyebrow">DEIN PERSÖNLICHER CODE</span>
           <strong>{overview?.privateCode ?? (loading ? "Wird erstellt …" : "Nicht verfügbar")}</strong>
-          <button type="button" onClick={copyCode} disabled={!overview?.privateCode}>
-            Code kopieren
-          </button>
+          <button type="button" onClick={copyCode} disabled={!overview?.privateCode}>Code kopieren</button>
           <small>Teile ihn nur mit Personen, die dich hinzufügen dürfen.</small>
         </section>
-
         <section className="private-add-section">
           <h2>Kontakt hinzufügen</h2>
           <form onSubmit={addContact}>
             <label htmlFor="private-contact-code">ClassHub-Code</label>
-            <input
-              id="private-contact-code"
-              value={codeInput}
-              onChange={(event) => setCodeInput(event.target.value.toUpperCase())}
-              placeholder="CH-1234ABCD5678EF90"
-              maxLength={19}
-              autoCapitalize="characters"
-              autoCorrect="off"
-              required
-            />
+            <input id="private-contact-code" value={codeInput} onChange={(event) => setCodeInput(event.target.value.toUpperCase())}
+              placeholder="CH-1234ABCD5678EF90" maxLength={19} autoCapitalize="characters" autoCorrect="off" required />
             <button type="submit" disabled={!codeInput.trim()}>Anfrage senden</button>
           </form>
         </section>
-
         <section className="private-requests-section">
-          <h2>Anfragen {overview?.incomingRequests.length ? "(" + overview.incomingRequests.length + ")" : ""}</h2>
-          {overview?.incomingRequests.length ? (
-            overview.incomingRequests.map((request) => (
-              <div className="private-request" key={request.id}>
-                <div className="private-person">
-                  <span className="private-avatar">{request.username.slice(0, 1).toUpperCase()}</span>
-                  <strong>{formatDisplayName(request.username)}</strong>
-                </div>
-                <div className="private-request-actions">
-                  <button type="button" onClick={() => respondToRequest(request.id, "accept")}>Annehmen</button>
-                  <button type="button" className="secondary" onClick={() => respondToRequest(request.id, "decline")}>Ablehnen</button>
-                </div>
+          <h2>Anfragen {overview?.incomingRequests.length ? `(${overview.incomingRequests.length})` : ""}</h2>
+          {overview?.incomingRequests.length ? overview.incomingRequests.map((request) => (
+            <div className="private-request" key={request.id}>
+              <div className="private-person">
+                <span className="private-avatar">{request.username.slice(0, 1).toUpperCase()}</span>
+                <strong>{formatDisplayName(request.username)}</strong>
               </div>
-            ))
-          ) : (
-            <p className="private-muted">Keine offenen Anfragen.</p>
-          )}
+              <div className="private-request-actions">
+                <button type="button" onClick={() => respondToRequest(request.id, "accept")}>Annehmen</button>
+                <button type="button" className="secondary" onClick={() => respondToRequest(request.id, "decline")}>Ablehnen</button>
+              </div>
+            </div>
+          )) : <p className="private-muted">Keine offenen Anfragen.</p>}
         </section>
-
         <section className="private-contacts-section">
           <h2>Deine Kontakte</h2>
-          {overview?.contacts.length ? (
-            overview.contacts.map((contact) => (
-              <button
-                type="button"
-                key={contact.conversationId}
-                className={"private-contact " + (selectedConversationId === contact.conversationId ? "active" : "")}
-                onClick={() => setSelectedConversationId(contact.conversationId)}
-              >
-                <span className="private-avatar">{contact.username.slice(0, 1).toUpperCase()}</span>
-                <span className="private-contact-name">{formatDisplayName(contact.username)}</span>
-                <span className="private-contact-arrow">›</span>
-              </button>
-            ))
-          ) : (
-            <p className="private-muted">Noch keine Kontakte. Füge jemanden über den persönlichen Code hinzu.</p>
-          )}
+          {overview?.contacts.length ? overview.contacts.map((contact) => (
+            <button type="button" key={contact.conversationId}
+              className={"private-contact " + (selectedConversationId === contact.conversationId ? "active" : "")}
+              onClick={() => setSelectedConversationId(contact.conversationId)}>
+              <span className="private-avatar">{contact.username.slice(0, 1).toUpperCase()}</span>
+              <span className="private-contact-name">{formatDisplayName(contact.username)}</span>
+              <span className="private-contact-arrow">›</span>
+            </button>
+          )) : <p className="private-muted">Noch keine Kontakte. Füge jemanden über den persönlichen Code hinzu.</p>}
         </section>
-
-        <footer className="private-sidebar-footer">
-          Angemeldet als <strong>{username}</strong>
-        </footer>
+        <footer className="private-sidebar-footer">Angemeldet als <strong>{username}</strong></footer>
       </aside>
 
       <section className="private-chat-panel">
@@ -269,26 +466,53 @@ export default function PrivateMessagesWorkspace({
           <>
             <header className="private-chat-header">
               <span className="private-avatar large">{selectedContact.username.slice(0, 1).toUpperCase()}</span>
-              <div>
-                <h1>{formatDisplayName(selectedContact.username)}</h1>
-                <p>Privater Chat</p>
-              </div>
+              <div><h1>{formatDisplayName(selectedContact.username)}</h1><p>Privater Chat</p></div>
             </header>
 
-            <div className="private-message-list" aria-live="polite">
+            <div
+              ref={messageListRef}
+              className="private-message-list"
+              aria-live="polite"
+              onScroll={(event) => {
+                const element = event.currentTarget;
+                shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 120;
+              }}
+            >
               {messages.length ? messages.map((message) => {
                 const ownMessage = message.sender_id === currentUserId;
+                const isImage = message.attachment_type?.startsWith("image/");
+                const isAudio = message.attachment_type?.startsWith("audio/");
                 return (
                   <article className={"private-message " + (ownMessage ? "own" : "")} key={message.id}>
                     <span className="private-message-author">{ownMessage ? formatDisplayName(username) : formatDisplayName(selectedContact.username)}</span>
-                    <p>{message.body}</p>
+                    {message.body && <p>{message.body}</p>}
+                    {message.attachment_url && isImage && (
+                      <a className="private-image-link" href={message.attachment_url} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={message.attachment_url} alt={message.attachment_name || "Bild"} />
+                      </a>
+                    )}
+                    {message.attachment_url && isAudio && (
+                      <audio className="private-audio" controls preload="metadata" src={message.attachment_url}>
+                        Dein Browser unterstützt die Audiowiedergabe nicht.
+                      </audio>
+                    )}
+                    {message.attachment_url && !isImage && !isAudio && (
+                      <a className="private-file-card" href={message.attachment_url} target="_blank" rel="noreferrer">
+                        <span className="file-icon" aria-hidden="true">📄</span>
+                        <span className="file-details">
+                          <strong>{message.attachment_name}</strong>
+                          <small>{formatFileSize(message.attachment_size)}</small>
+                        </span>
+                        <span aria-hidden="true">↓</span>
+                      </a>
+                    )}
+                    {message.attachment_path && !message.attachment_url && (
+                      <span className="private-attachment-unavailable">Anhang ist momentan nicht verfügbar.</span>
+                    )}
                     <time dateTime={message.created_at}>
-                      {new Date(message.created_at).toLocaleString("de-DE", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {new Date(message.created_at).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                      {message.optimistic ? " · Wird gesendet …" : ""}
                     </time>
                   </article>
                 );
@@ -301,24 +525,64 @@ export default function PrivateMessagesWorkspace({
               )}
             </div>
 
-            <form className="private-composer" onSubmit={sendMessage}>
-              <textarea
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder={"Nachricht an " + formatDisplayName(selectedContact.username) + " schreiben …"}
-                maxLength={2000}
-                rows={1}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }}
-              />
-              <button type="submit" disabled={sending || !draft.trim()}>
-                {sending ? "Senden …" : "Senden"}
-              </button>
-            </form>
+            <div className="private-composer-shell">
+              {selectedFile && (
+                <div className="selected-attachment private-selected-attachment">
+                  {previewUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={previewUrl} alt="Bildvorschau" />
+                  ) : (
+                    <span className="file-icon">📄</span>
+                  )}
+                  <div className="file-details">
+                    <strong>{selectedFile.name}</strong>
+                    <small>{formatFileSize(selectedFile.size)}</small>
+                  </div>
+                  <button type="button" className="remove-attachment" onClick={() => {
+                    setSelectedFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }} aria-label="Anhang entfernen">✕</button>
+                </div>
+              )}
+              {recording && (
+                <div className="recording-bar">
+                  <span className="recording-dot" />
+                  Aufnahme läuft · {`${Math.floor(recordingSeconds / 60).toString().padStart(2, "0")}:${(recordingSeconds % 60).toString().padStart(2, "0")}`}
+                  <button type="button" onClick={() => stopRecording(true)} disabled={sending}>Abbrechen</button>
+                  <button type="button" className="recording-send" onClick={() => stopRecording(false)} disabled={sending}>Aufnahme senden</button>
+                </div>
+              )}
+
+              <form className="private-composer" onSubmit={sendMessage}>
+                <input ref={fileInputRef} type="file"
+                  accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,audio/webm,audio/mp4"
+                  hidden onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)} />
+                <button type="button" className="composer-tool" title="Bild oder Datei auswählen"
+                  aria-label="Bild oder Datei auswählen" disabled={sending || recording}
+                  onClick={() => fileInputRef.current?.click()}>
+                  ＋
+                </button>
+                <textarea ref={textareaRef} value={draft} onChange={(event) => setDraft(event.target.value)}
+                  placeholder={`Nachricht an ${formatDisplayName(selectedContact.username)} schreiben …`}
+                  maxLength={2000} rows={1} disabled={recording} onKeyDown={handleComposerKeyDown} />
+                {!recording && !draft.trim() && !selectedFile ? (
+                  <button type="button" className="composer-tool mic-button" title="Sprachnachricht aufnehmen"
+                    aria-label="Sprachnachricht aufnehmen" disabled={sending} onClick={startRecording}>
+                    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8"
+                      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="9" y="2" width="6" height="13" rx="3" />
+                      <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6" />
+                    </svg>
+                  </button>
+                ) : (
+                  <button type="submit" className="private-send-button"
+                    disabled={sending || recording || (!draft.trim() && !selectedFile)}>
+                    {sending ? "Lädt …" : "Senden"}
+                  </button>
+                )}
+              </form>
+              <div className="composer-hint">＋ Dateien anhängen · Sprachnachrichten aufnehmen · Enter zum Senden</div>
+            </div>
           </>
         ) : (
           <div className="private-welcome">
@@ -328,7 +592,6 @@ export default function PrivateMessagesWorkspace({
             <a href="/hub">Zurück zu deinen Gruppen</a>
           </div>
         )}
-
         {(error || notice) && (
           <div className={"private-feedback " + (error ? "error" : "")} role="status">
             {error || notice}
