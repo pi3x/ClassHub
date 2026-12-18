@@ -16,7 +16,6 @@ const ALLOWED_TYPES = new Set([
   "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav",
 ]);
-const ALLOWED_EMOJIS = new Set(["👍", "❤️", "😂", "😮", "😢", "🔥"]);
 
 async function getAuthorizedConversation(conversationId: string, userId: string) {
   if (!UUID.test(conversationId)) return null;
@@ -27,7 +26,9 @@ async function getAuthorizedConversation(conversationId: string, userId: string)
   return data;
 }
 
-async function signAttachment(message: Record<string, any>) {
+type AttachmentMessage = { attachment_path?: string | null; [key: string]: unknown };
+
+async function signAttachment(message: AttachmentMessage) {
   if (!message.attachment_path) return { ...message, attachment_url: null };
   const { data, error } = await supabaseAdmin.storage.from(BUCKET)
     .createSignedUrl(message.attachment_path, SIGNED_URL_SECONDS);
