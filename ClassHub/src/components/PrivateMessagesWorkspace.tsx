@@ -61,7 +61,7 @@ export default function PrivateMessagesWorkspace({currentUserId,username}:{curre
   async function addContact(event:FormEvent<HTMLFormElement>){event.preventDefault();setNotice("");setError("");try{const response=await fetch("/api/private/requests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:codeInput})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Anfrage konnte nicht gesendet werden.");setCodeInput("");setNotice("Kontaktanfrage wurde gesendet.");await loadOverview();}catch(err){setError(err instanceof Error?err.message:"Anfrage konnte nicht gesendet werden.");}}
   async function respondToRequest(requestId:string,action:"accept"|"decline"){setNotice("");setError("");try{const response=await fetch("/api/private/requests",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId,action})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Anfrage konnte nicht bearbeitet werden.");if(action==="accept"&&data.conversationId){setSelectedConversationId(data.conversationId);setNotice("Kontakt hinzugefügt. Dein privater Chat ist bereit.");}else setNotice("Kontaktanfrage abgelehnt.");await loadOverview();}catch(err){setError(err instanceof Error?err.message:"Anfrage konnte nicht bearbeitet werden.");}}
 
-  async function sendContent(file:File|null=null,voice=false){
+  async function sendContent(file:File|null=null){
     if(!selectedConversationId||sending||(!draft.trim()&&!file))return;
     if(file&&file.size>MAX_FILE_SIZE){setError("Dateien dürfen maximal 20 MB groß sein.");return;}
     setSending(true);setError("");
