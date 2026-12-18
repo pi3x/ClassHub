@@ -18,6 +18,170 @@ function formatDisplayName(value:string){return value?value.charAt(0).toUpperCas
 function formatSize(size?:number|null){if(!size)return "";return size<1024*1024?Math.round(size/1024)+" KB":(size/(1024*1024)).toFixed(1)+" MB";}
 function formatTime(value:string){return new Date(value).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
 
+function AudioMessagePlayer({ src }: { src: string }) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const waveformRef = useRef<HTMLDivElement>(null);
+  const animationRef = useRef<number | null>(null);
+
+  const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [audioError, setAudioError] = useState("");
+
+  const [waveform, setWaveform] = useState<number[]>(Array.from({ length: 48 }, () => 10));
+
+  const progress = duration > 0 ? Math.min(currentTime / duration, 1) : 0;
+
+  useEffect(() => {
+    let cancelled = false;
+    let audioContext: AudioContext | null = null;
+
+    async function loadWaveform() {
+      try {
+        const response = await fetch(src, { cache: "force-cache" });
+
+        if (!response.ok) {
+          throw new Error("Audioanalyse nicht möglich.");
+        }
+
+        const buffer = await response.arrayBuffer();
+
+        if (cancelled) return;
+
+        const AudioContextClass =
+          window.AudioContext ||
+          (
+            window as typeof window & {
+              webkitAudioContext?: typeof AudioContext;
+            }
+          ).webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        audioContext = new AudioContextClass();
+
+        const decoded = await audioContext.decodeAudioData(buffer);
+
+        if (!cancelled) {
+          setWaveform(createWaveform(decoded));
+        }
+      } catch {
+        // Player bleibt auch ohne Analyse bedienbar.
+      } finally {
+        if (audioContext && audioContext.state !== "closed") {
+          await audioContext.close().catch(() => {});
+        }
+      }
+    }
+
+    loadWaveform();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  useEffect(() => {
+    if (!playing) {
+      if (animationRef.current !== null) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = null;
+      }
+
+      return;
+    }
+
+    const update = () => {
+      const audio = audioRef.current;
+
+      if (!audio) return;
+
+      setCurrentTime(audio.currentTime);
+
+      if (!audio.paused && !audio.ended) {
+        animationRef.current = requestAnimationFrame(update);
+      }
+    };
+
+    animationRef.current = requestAnimationFrame(update);
+
+    return () => {
+      if (animationRef.current !== null) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = null;
+      }
+    };
+  }, [playing]);
+
+  async function togglePlayback() {
+    const audio = audioRef.current;
+
+    if (!audio) return;
+
+    if (audio.paused) {
+      setAudioError("");
+
+      try {
+        await audio.play();
+      } catch (error) {
+        console.error("Audio playback error:", error);
+        setPlaying(false);
+        setAudioError("Audio konnte nicht abgespielt werden.");
+      }
+    } else {
+      audio.pause();
+    }
+  }
+
+  function seekTo(position: number) {
+    const audio = audioRef.current;
+
+    if (!audio || !Number.isFinite(audio.duration)) return;
+
+    const clamped = Math.max(0, Math.min(1, position));
+
+    audio.currentTime = clamped * audio.duration;
+    setCurrentTime(audio.currentTime);
+  }
+
+  function handleWaveformClick(event: React.MouseEvent<HTMLDivElement>) {
+    const element = waveformRef.current;
+
+    if (!element || !duration) return;
+
+    const rect = element.getBoundingClientRect();
+
+    if (rect.width <= 0) return;
+
+    seekTo((event.clientX - rect.left) / rect.width);
+  }
+
+  function handleWaveformKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (!duration) return;
+
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      seekTo((currentTime + 2) / duration);
+    }
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      seekTo((currentTime - 2) / duration);
+    }
+
+    if (event.key === "Home") {
+      event.preventDefault();
+      seekTo(0);
+    }
+
+    if (event.key === "End") {
+      event.preventDefault();
+      seekTo(1);
+    }
+  }
+
+  return (
+
 export default function PrivateMessagesWorkspace({currentUserId,username}:{currentUserId:string;username:string}) {
   const [overview,setOverview]=useState<Overview|null>(null);
   const [selectedConversationId,setSelectedConversationId]=useState("");
@@ -127,7 +291,7 @@ export default function PrivateMessagesWorkspace({currentUserId,username}:{curre
                 {message.reply_to&&<button type="button" className="private-reply-preview" onClick={()=>document.getElementById("private-message-"+message.reply_to!.id)?.scrollIntoView({behavior:"smooth",block:"center"})}><strong>↳ {message.reply_to.sender_id===currentUserId?formatDisplayName(username):formatDisplayName(selectedContact.username)}</strong><span>{message.reply_to.body||"Anhang"}</span></button>}
                 {message.body&&<p className="private-message-body">{message.body}</p>}
                 {message.attachment_url&&message.attachment_type?.startsWith("image/")&&<a href={message.attachment_url} target="_blank" rel="noreferrer"><img className="private-attachment-image" src={message.attachment_url} alt={message.attachment_name||"Bildanhang"}/></a>}
-                {message.attachment_url&&message.attachment_type?.startsWith("audio/")&&<div className="private-voice-bubble"><span>🎙️</span><audio controls preload="metadata" src={message.attachment_url}/><small>{message.attachment_name||"Sprachnachricht"}</small></div>}
+                {message.attachment_url&&message.attachment_type?.startsWith("audio/")&&<AudioMessagePlayer src={message.attachment_url}/>}
                 {message.attachment_url&&!message.attachment_type?.startsWith("image/")&&!message.attachment_type?.startsWith("audio/")&&<a className="private-file-attachment" href={message.attachment_url} target="_blank" rel="noreferrer"><span>📎</span><span><strong>{message.attachment_name||"Datei"}</strong><small>{formatSize(message.attachment_size)}</small></span><span>↗</span></a>}
                 <div className="private-message-footer"><span>{own?formatDisplayName(username):formatDisplayName(selectedContact.username)} · {formatTime(message.created_at)}</span><button type="button" onClick={()=>{setReplyTo(message);setOpenReactionId(null);}} aria-label="Auf Nachricht antworten">↩</button><button type="button" onClick={()=>setOpenReactionId(openReactionId===message.id?null:message.id)} aria-label="Mit Emoji reagieren">☺</button></div>
                 {openReactionId===message.id&&<div className="private-reaction-picker">{EMOJIS.map(emoji=><button type="button" key={emoji} onClick={()=>{void toggleReaction(message,emoji);setOpenReactionId(null);}}>{emoji}</button>)}</div>}
