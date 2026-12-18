@@ -18,8 +18,6 @@ function formatDisplayName(value:string){return value?value.charAt(0).toUpperCas
 function formatSize(size?:number|null){if(!size)return "";return size<1024*1024?Math.round(size/1024)+" KB":(size/(1024*1024)).toFixed(1)+" MB";}
 function formatTime(value:string){return new Date(value).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
 
-}
-
 function formatAudioTime(seconds: number) {
   if (!Number.isFinite(seconds)) return "0:00";
 
