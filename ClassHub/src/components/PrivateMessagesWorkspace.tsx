@@ -119,7 +119,7 @@ export default function PrivateMessagesWorkspace({currentUserId,username}:{curre
       </aside>
       <section className="private-chat-panel">
         {selectedContact?<>
-          <header className="private-chat-header"><span className="private-avatar large">{selectedContact.username.slice(0,1).toUpperCase()}</span><div><h1>{formatDisplayName(selectedContact.username)}</h1><p>Privater Chat</p></div></header>
+          <header className="private-chat-header"><div className="private-chat-heading"><div><h1>{formatDisplayName(selectedContact.username)}</h1><p>Privater Chat · Nur ihr beide</p></div><span className="private-chat-status" aria-label="Privater Einzelchat">1:1</span></div><span className="private-chat-code">PRIVAT</span></header>
           <div className="private-message-list" aria-live="polite">
             {messages.length?messages.map(message=>{
               const own=message.sender_id===currentUserId;
@@ -138,12 +138,15 @@ export default function PrivateMessagesWorkspace({currentUserId,username}:{curre
           </div>
           {replyTo&&<div className="private-replying"><span><strong>Antwort an {replyTo.sender_id===currentUserId?formatDisplayName(username):formatDisplayName(selectedContact.username)}</strong><small>{replyTo.body||replyTo.attachment_name||"Anhang"}</small></span><button type="button" onClick={()=>setReplyTo(null)} aria-label="Antwort abbrechen">×</button></div>}
           {selectedFile&&<div className="private-selected-file"><span>📎 {selectedFile.name} · {formatSize(selectedFile.size)}</span><button type="button" onClick={()=>setSelectedFile(null)}>Entfernen</button></div>}
-          <form className="private-composer" onSubmit={sendMessage}>
-            <input ref={fileInputRef} type="file" className="private-file-input" accept="image/*,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,audio/*" onChange={e=>setSelectedFile(e.target.files?.[0]??null)}/>
-            <button type="button" className="private-attach-button" onClick={()=>fileInputRef.current?.click()} disabled={sending||recording} aria-label="Datei anhängen">＋</button>
-            <textarea value={draft} onChange={e=>setDraft(e.target.value)} placeholder={"Nachricht an "+formatDisplayName(selectedContact.username)+" schreiben …"} maxLength={2000} rows={1} disabled={recording} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
-            {recording?<><span className="private-recording-time">● {Math.floor(recordingSeconds/60)}:{String(recordingSeconds%60).padStart(2,"0")}</span><button type="button" className="private-cancel-recording" onClick={cancelRecording}>Abbrechen</button><button type="button" onClick={stopRecording}>Aufnahme senden</button></>:draft.trim()||selectedFile?<button type="submit" disabled={sending}>{sending?"Senden …":"Senden"}</button>:<button type="button" className="private-record-button" onClick={()=>void startRecording()} disabled={sending} aria-label="Sprachnachricht aufnehmen">🎙</button>}
-          </form>
+          <div className="private-composer-area">
+            <form className="private-composer" onSubmit={sendMessage}>
+              <input ref={fileInputRef} type="file" className="private-file-input" accept="image/*,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,audio/*" onChange={e=>setSelectedFile(e.target.files?.[0]??null)}/>
+              <button type="button" className="private-attach-button" onClick={()=>fileInputRef.current?.click()} disabled={sending||recording} aria-label="Datei anhängen">＋</button>
+              <textarea value={draft} onChange={e=>setDraft(e.target.value)} placeholder={"Nachricht an "+formatDisplayName(selectedContact.username)+" schreiben …"} maxLength={2000} rows={1} disabled={recording} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
+              {recording?<><span className="private-recording-time">● {Math.floor(recordingSeconds/60)}:{String(recordingSeconds%60).padStart(2,"0")}</span><button type="button" className="private-cancel-recording" onClick={cancelRecording}>Abbrechen</button><button type="button" className="private-record-button" onClick={stopRecording}>Aufnahme senden</button></>:draft.trim()||selectedFile?<button type="submit" className="private-send-button" disabled={sending}>{sending?"Senden …":"Senden"}</button>:<button type="button" className="private-record-button" onClick={()=>void startRecording()} disabled={sending} aria-label="Sprachnachricht aufnehmen">♩</button>}
+            </form>
+            <p className="private-composer-hint">＋ Dateien anhängen · Sprachnachrichten aufnehmen · Enter zum Senden</p>
+          </div>
         </>:<div className="private-welcome"><div className="private-welcome-icon">✉</div><h1>Deine privaten Chats</h1><p>Wähle einen Kontakt aus oder füge jemanden mit seinem ClassHub-Code hinzu.</p><a href="/hub">Zurück zu deinen Gruppen</a></div>}
         {(error||notice)&&<div className={"private-feedback "+(error?"error":"")} role="status">{error||notice}<button type="button" onClick={()=>{setError("");setNotice("");}} aria-label="Meldung schließen">×</button></div>}
       </section>
