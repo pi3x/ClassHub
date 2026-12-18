@@ -21,6 +21,12 @@ create table if not exists public.private_contact_requests (
 create index if not exists private_contact_requests_recipient_status_idx
   on public.private_contact_requests (recipient_id, status, created_at desc);
 
+create unique index if not exists private_contact_requests_undirected_pair_unique
+  on public.private_contact_requests (
+    least(requester_id, recipient_id),
+    greatest(requester_id, recipient_id)
+  );
+
 create table if not exists public.private_conversations (
   id uuid primary key default gen_random_uuid(),
   user_one_id uuid not null references public.profiles(id) on delete cascade,
