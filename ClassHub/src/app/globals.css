@@ -3232,3 +3232,178 @@ button {
     min-height: 39px;
   }
 }
+
+/* ClassHub – Discord-inspirierte Anrufsteuerung */
+.private-call-discord-controls {
+  flex: 0 0 auto;
+  min-height: 82px;
+  gap: 16px;
+  padding: 16px 22px;
+  background: #111827;
+  border-top: 1px solid #29364d;
+}
+
+.private-call-control-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.private-call-icon-button {
+  display: inline-flex;
+  width: 54px;
+  height: 54px;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #46577a;
+  border-radius: 50%;
+  background: #263650;
+  color: #ffffff;
+  font-size: 21px;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease,
+    border-color .18s ease, box-shadow .18s ease;
+}
+
+.private-call-icon-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #354b70;
+  border-color: #8297c8;
+  box-shadow: 0 5px 18px rgba(80, 110, 190, .22);
+}
+
+.private-call-icon-button.is-active {
+  background: #414b65;
+  border-color: #7383a7;
+}
+
+.private-call-icon-button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.private-call-discord-controls .private-call-hangup-button {
+  background: #c43d55;
+  border-color: #e05a70;
+  color: #ffffff;
+  font-size: 25px;
+  transform: rotate(135deg);
+}
+
+.private-call-discord-controls .private-call-hangup-button:hover {
+  background: #e04760;
+  box-shadow: 0 5px 20px rgba(224, 71, 96, .3);
+}
+
+.private-call-discord-controls .private-call-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid #7185e8;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #5865f2, #4752c4);
+  color: #ffffff;
+  font-weight: 750;
+  box-shadow: 0 5px 18px rgba(88, 101, 242, .2);
+}
+
+.private-call-discord-controls .private-call-start:hover {
+  filter: brightness(1.12);
+}
+
+/* Video vollständig innerhalb der verfügbaren Anruffläche halten */
+.private-call-window {
+  min-width: 0;
+  min-height: 0;
+}
+
+.private-call-stage {
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.private-call-remote-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.private-call-local-video {
+  max-width: min(240px, 35%);
+}
+
+@media (max-width: 1024px) and (hover: none) and (pointer: coarse) {
+  .private-call-backdrop {
+    padding: 0;
+  }
+
+  .private-call-window {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .private-call-topbar {
+    flex: 0 0 auto;
+    padding-top: calc(14px + env(safe-area-inset-top));
+    padding-right: calc(16px + env(safe-area-inset-right));
+    padding-left: calc(16px + env(safe-area-inset-left));
+  }
+
+  .private-call-stage {
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .private-call-remote-video {
+    object-fit: contain;
+  }
+
+  .private-call-discord-controls {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .private-call-local-video {
+    right: 14px;
+    bottom: 14px;
+    width: min(30%, 190px);
+  }
+}
+
+@media (max-width: 600px) {
+  .private-call-discord-controls {
+    min-height: 76px;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .private-call-control-group {
+    gap: 12px;
+  }
+
+  .private-call-icon-button {
+    width: 49px;
+    height: 49px;
+    min-height: 49px;
+  }
+
+  .private-call-discord-controls .private-call-start {
+    flex: 1;
+  }
+}

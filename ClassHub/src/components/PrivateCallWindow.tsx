@@ -479,43 +479,52 @@ export default function PrivateCallWindow({
           {error && <p className="private-call-error">{error}</p>}
         </div>
 
-        <footer className="private-call-controls">
+        <footer className="private-call-controls private-call-discord-controls">
           {!started ? (
             <button
               type="button"
               className="private-call-start"
               onClick={() => void startMedia()}
             >
+              <span aria-hidden="true">▶</span>
               {role === "caller" ? "Anruf starten" : "Anruf annehmen"}
             </button>
           ) : (
-            <>
+            <div className="private-call-control-group">
               <button
                 type="button"
+                className={`private-call-icon-button${muted ? " is-active" : ""}`}
                 onClick={toggleMicrophone}
                 disabled={!localStreamRef.current}
+                aria-label={muted ? "Mikrofon einschalten" : "Mikrofon stummschalten"}
+                title={muted ? "Mikrofon einschalten" : "Mikrofon stummschalten"}
               >
-                {muted ? "Mikrofon einschalten" : "Mikrofon stummschalten"}
+                <span aria-hidden="true">{muted ? "🔇" : "🎙️"}</span>
               </button>
 
               {callType === "video" && (
                 <button
                   type="button"
+                  className={`private-call-icon-button${!cameraEnabled ? " is-active" : ""}`}
                   onClick={toggleCamera}
                   disabled={!localStreamRef.current}
+                  aria-label={cameraEnabled ? "Kamera ausschalten" : "Kamera einschalten"}
+                  title={cameraEnabled ? "Kamera ausschalten" : "Kamera einschalten"}
                 >
-                  {cameraEnabled ? "Kamera ausschalten" : "Kamera einschalten"}
+                  <span aria-hidden="true">{cameraEnabled ? "📹" : "🚫"}</span>
                 </button>
               )}
-            </>
+            </div>
           )}
 
           <button
             type="button"
-            className="private-call-hangup"
+            className="private-call-hangup private-call-icon-button private-call-hangup-button"
             onClick={() => void endCall()}
+            aria-label="Anruf beenden"
+            title="Anruf beenden"
           >
-            Auflegen
+            <span aria-hidden="true">☎</span>
           </button>
         </footer>
       </section>
