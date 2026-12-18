@@ -24,6 +24,10 @@ type PrivateMessage = {
   created_at: string;
 };
 
+function formatDisplayName(value: string) {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+}
+
 type Overview = {
   privateCode: string;
   incomingRequests: IncomingRequest[];
@@ -222,7 +226,7 @@ export default function PrivateMessagesWorkspace({
               <div className="private-request" key={request.id}>
                 <div className="private-person">
                   <span className="private-avatar">{request.username.slice(0, 1).toUpperCase()}</span>
-                  <strong>{request.username}</strong>
+                  <strong>{formatDisplayName(request.username)}</strong>
                 </div>
                 <div className="private-request-actions">
                   <button type="button" onClick={() => respondToRequest(request.id, "accept")}>Annehmen</button>
@@ -246,7 +250,7 @@ export default function PrivateMessagesWorkspace({
                 onClick={() => setSelectedConversationId(contact.conversationId)}
               >
                 <span className="private-avatar">{contact.username.slice(0, 1).toUpperCase()}</span>
-                <span className="private-contact-name">{contact.username}</span>
+                <span className="private-contact-name">{formatDisplayName(contact.username)}</span>
                 <span className="private-contact-arrow">›</span>
               </button>
             ))
@@ -266,7 +270,7 @@ export default function PrivateMessagesWorkspace({
             <header className="private-chat-header">
               <span className="private-avatar large">{selectedContact.username.slice(0, 1).toUpperCase()}</span>
               <div>
-                <h1>{selectedContact.username}</h1>
+                <h1>{formatDisplayName(selectedContact.username)}</h1>
                 <p>Privater Chat</p>
               </div>
             </header>
@@ -276,7 +280,7 @@ export default function PrivateMessagesWorkspace({
                 const ownMessage = message.sender_id === currentUserId;
                 return (
                   <article className={"private-message " + (ownMessage ? "own" : "")} key={message.id}>
-                    <span className="private-message-author">{ownMessage ? username : selectedContact.username}</span>
+                    <span className="private-message-author">{ownMessage ? formatDisplayName(username) : formatDisplayName(selectedContact.username)}</span>
                     <p>{message.body}</p>
                     <time dateTime={message.created_at}>
                       {new Date(message.created_at).toLocaleString("de-DE", {
@@ -291,7 +295,7 @@ export default function PrivateMessagesWorkspace({
               }) : (
                 <div className="private-empty-chat">
                   <span className="private-avatar large">{selectedContact.username.slice(0, 1).toUpperCase()}</span>
-                  <h2>Schreib {selectedContact.username} eine Nachricht.</h2>
+                  <h2>Schreib {formatDisplayName(selectedContact.username)} eine Nachricht.</h2>
                   <p>Dieser Chat ist nur für euch beide sichtbar.</p>
                 </div>
               )}
@@ -301,7 +305,7 @@ export default function PrivateMessagesWorkspace({
               <textarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder={"Nachricht an " + selectedContact.username + " schreiben …"}
+                placeholder={"Nachricht an " + formatDisplayName(selectedContact.username) + " schreiben …"}
                 maxLength={2000}
                 rows={1}
                 onKeyDown={(event) => {

@@ -39,13 +39,13 @@ export async function GET(_request: Request, context: Context) {
       .from("private_messages")
       .select("id, conversation_id, sender_id, body, created_at")
       .eq("conversation_id", conversation.id)
-      .order("created_at", { ascending: false })
+      .order("created_at", { ascending: true })
       .limit(100);
 
     if (error) throw error;
 
     return NextResponse.json(
-      { messages: (data ?? []).reverse() },
+      { messages: data ?? [] },
       { headers: { "Cache-Control": "no-store, max-age=0" } },
     );
   } catch (error) {
