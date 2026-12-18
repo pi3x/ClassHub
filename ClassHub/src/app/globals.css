@@ -2869,3 +2869,60 @@ button {
     font-size: 13px;
   }
 }
+
+
+/* Private chats: reuse the exact group-chat voice-message presentation */
+.private-message .voice-player {
+  width: min(100%, 360px);
+  min-width: 230px;
+  margin: 8px 0 4px;
+}
+.private-message .voice-player-content { min-width: 0; }
+.private-recording-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 11px 14px;
+  border: 1px solid rgba(227, 107, 121, .28);
+  border-radius: 12px;
+  background: rgba(227, 107, 121, .08);
+  color: #e8c3c8;
+  font-size: 13px;
+}
+.private-recording-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #e36b79;
+  box-shadow: 0 0 0 4px rgba(227, 107, 121, .12);
+  animation: private-recording-pulse 1.2s ease-in-out infinite;
+}
+.private-recording-bar button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid #394357;
+  border-radius: 9px;
+  background: #1b2230;
+  color: #d7dceb;
+  cursor: pointer;
+}
+.private-recording-bar .private-recording-send {
+  margin-left: auto;
+  border-color: #6879ed;
+  background: #6879ed;
+  color: white;
+  font-weight: 700;
+}
+.private-recording-bar button:disabled { opacity: .5; cursor: not-allowed; }
+.private-recording-indicator { color: #e7a4ad; font-size: 12px; }
+@keyframes private-recording-pulse {
+  50% { opacity: .45; box-shadow: 0 0 0 7px rgba(227, 107, 121, .04); }
+}
+@media (max-width: 600px) {
+  .private-message .voice-player { min-width: 0; width: min(100%, 310px); }
+  .private-recording-bar { gap: 7px; padding: 9px; }
+  .private-recording-bar .private-recording-send { margin-left: 0; }
+}
