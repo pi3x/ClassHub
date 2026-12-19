@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState, type ChangeEvent } from "react";
+import { Pencil, X } from "lucide-react";
 
 type ProfileModalProps = {
   username: string;
@@ -163,7 +164,7 @@ export default function ProfileModal({
           />
         )}
 
-        {isOwnProfile && <span className="profile-trigger-icon">✎</span>}
+        {isOwnProfile && <span className="profile-trigger-icon"><Pencil size={14} aria-hidden="true" /></span>}
       </button>
 
       {isOpen && (
@@ -194,7 +195,7 @@ export default function ProfileModal({
                 disabled={saving}
                 aria-label="Profil schließen"
               >
-                ×
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
@@ -213,7 +214,7 @@ export default function ProfileModal({
                     <span>{username.slice(0, 1).toUpperCase()}</span>
                   )}
 
-                  <span className="profile-avatar-edit">✎</span>
+                  <span className="profile-avatar-edit"><Pencil size={16} aria-hidden="true" /></span>
 
                   <input
                     type="file"

@@ -6,6 +6,24 @@ import LogoutButton from "@/components/LogoutButton";
 import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
+import {
+  CornerUpLeft,
+  FileText,
+  Mic,
+  Pause,
+  Play,
+  Plus,
+  Smile,
+  ThumbsUp,
+  Heart,
+  Laugh,
+  CircleAlert,
+  Frown,
+  Flame,
+  X,
+  MessagesSquare,
+  Download,
+} from "lucide-react";
 
 type Group = {
   id: string;
@@ -95,6 +113,16 @@ function formatAudioTime(seconds: number) {
   const remainingSeconds = Math.floor(seconds % 60);
 
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
+function ReactionIcon({ emoji, size = 18 }: { emoji: string; size?: number }) {
+  const props = { size, strokeWidth: 2, "aria-hidden": true as const };
+  if (emoji === "❤️") return <Heart {...props} fill="currentColor" />;
+  if (emoji === "😂") return <Laugh {...props} />;
+  if (emoji === "😮") return <CircleAlert {...props} />;
+  if (emoji === "😢") return <Frown {...props} />;
+  if (emoji === "🔥") return <Flame {...props} />;
+  return <ThumbsUp {...props} />;
 }
 
 /* =========================================
@@ -371,14 +399,9 @@ function AudioMessagePlayer({ src }: { src: string }) {
         aria-label={playing ? "Pausieren" : "Abspielen"}
       >
         {playing ? (
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="6" y="4" width="4" height="16" rx="1.5" />
-            <rect x="14" y="4" width="4" height="16" rx="1.5" />
-          </svg>
+          <Pause size={20} fill="currentColor" aria-hidden="true" />
         ) : (
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5.8c0-.8.9-1.3 1.6-.9l10 6.1a1.2 1.2 0 0 1 0 2l-10 6.1c-.7.4-1.6-.1-1.6-.9V5.8Z" />
-          </svg>
+          <Play size={20} fill="currentColor" aria-hidden="true" />
         )}
       </button>
 
@@ -974,7 +997,8 @@ export default function ChatWorkspace({
       <aside className="chat-sidebar">
         <div className="chat-logo">
           <div className="brand">
-            <span className="brand-mark">C</span> ClassHub
+            <Image className="brand-mark brand-logo" src="/brand/logo.svg" alt="" width={38} height={38} />
+            <span>ClassHub</span>
           </div>
         </div>
 
@@ -1002,7 +1026,7 @@ export default function ChatWorkspace({
         </div>
 
         <a href="/private" className="group-item private-messages-link" title="Private Nachrichten">
-          <span className="group-avatar">DM</span>
+          <span className="group-avatar"><MessagesSquare size={18} aria-hidden="true" /></span>
           <span>Private Nachrichten</span>
         </a>
 
@@ -1010,7 +1034,7 @@ export default function ChatWorkspace({
 
         <form action={createGroup} className="sidebar-form">
           <input name="name" placeholder="Gruppenname" minLength={2} maxLength={40} required />
-          <button type="submit">＋ Erstellen</button>
+          <button type="submit"><Plus size={18} aria-hidden="true" /> Erstellen</button>
         </form>
 
         <div className="sidebar-heading">CODE BEITRETEN</div>
@@ -1093,10 +1117,10 @@ export default function ChatWorkspace({
                                   type="button"
                                   key={reaction.emoji}
                                   className={`message-reaction-bubble ${reaction.reacted_by_me ? "is-selected" : ""}`}
-                                  title={`${reaction.emoji} · ${reaction.count}`}
+                                  title={`Reaktion · ${reaction.count}`}
                                   onClick={() => toggleReaction(message, reaction.emoji)}
                                 >
-                                  <span>{reaction.emoji}</span>
+                                  <ReactionIcon emoji={reaction.emoji} />
                                   <small>{reaction.count}</small>
                                 </button>
                               ))}
@@ -1114,7 +1138,7 @@ export default function ChatWorkspace({
 
                         {message.reply_to && (
                           <div className="message-reply-preview">
-                            <strong>↳ {getUsername(message.reply_to.profiles)}</strong>
+                            <strong><CornerUpLeft size={14} aria-hidden="true" /> {getUsername(message.reply_to.profiles)}</strong>
                             <span>{message.reply_to.body || "Anhang"}</span>
                           </div>
                         )}
@@ -1157,12 +1181,12 @@ export default function ChatWorkspace({
                             target="_blank"
                             rel="noreferrer"
                           >
-                            <span className="file-icon">📄</span>
+                            <span className="file-icon"><FileText size={20} aria-hidden="true" /></span>
                             <span className="file-details">
                               <strong>{message.attachment_name}</strong>
                               <small>{formatFileSize(message.attachment_size)}</small>
                             </span>
-                            <span>↗</span>
+                            <Download size={18} aria-hidden="true" />
                           </a>
                         )}
 
@@ -1178,15 +1202,15 @@ export default function ChatWorkspace({
                             className="message-reply-button"
                             onClick={() => setReplyToMessage(message)}
                           >
-                            ↩ Antworten
+                            <CornerUpLeft size={16} aria-hidden="true" /> Antworten
                           </button>
 
                           <div className="message-reaction-picker">
                             <button
                               type="button"
                               className="message-reaction-trigger"
-                              title="Mit Emoji reagieren"
-                              aria-label="Mit Emoji reagieren"
+                              title="Mit Reaktion reagieren"
+                              aria-label="Mit Reaktion reagieren"
                               aria-expanded={openReactionMessageId === message.id}
                               onClick={() =>
                                 setOpenReactionMessageId(
@@ -1194,7 +1218,7 @@ export default function ChatWorkspace({
                                 )
                               }
                             >
-                              ☺
+                              <Smile size={19} aria-hidden="true" />
                             </button>
 
                             {openReactionMessageId === message.id && (
@@ -1203,13 +1227,13 @@ export default function ChatWorkspace({
                                   <button
                                     type="button"
                                     key={emoji}
-                                    title={`${emoji} reagieren`}
+                                    title="Mit Reaktion antworten"
                                     onClick={() => {
                                       setOpenReactionMessageId(null);
                                       toggleReaction(message, emoji);
                                     }}
                                   >
-                                    {emoji}
+                                    <ReactionIcon emoji={emoji} size={20} />
                                   </button>
                                 ))}
                               </div>
@@ -1225,7 +1249,11 @@ export default function ChatWorkspace({
               {typingText && (
                 <div className="typing-indicator">
                   <span>{typingText}</span>
-                  <span className="typing-dots"> ···</span>
+                  <span className="typing-dots" aria-label="Schreibt">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
                 </div>
               )}
 
@@ -1246,7 +1274,7 @@ export default function ChatWorkspace({
                     onClick={() => setReplyToMessage(null)}
                     aria-label="Antwort abbrechen"
                   >
-                    ✕
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -1280,7 +1308,7 @@ export default function ChatWorkspace({
                       unoptimized
                     />
                   ) : (
-                    <span className="file-icon">📄</span>
+                    <span className="file-icon"><FileText size={20} aria-hidden="true" /></span>
                   )}
 
                   <div className="file-details">
@@ -1297,7 +1325,7 @@ export default function ChatWorkspace({
                     }}
                     aria-label="Anhang entfernen"
                   >
-                    ✕
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -1343,7 +1371,7 @@ export default function ChatWorkspace({
                   disabled={sending || recording}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  ＋
+                  <Plus size={20} aria-hidden="true" />
                 </button>
 
                 <textarea
@@ -1373,21 +1401,7 @@ export default function ChatWorkspace({
                     disabled={sending}
                     onClick={startRecording}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="21"
-                      height="21"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="9" y="2" width="6" height="13" rx="3" />
-                      <path d="M5 10v2a7 7 0 0 0 14 0v-2" />
-                      <path d="M12 19v3M9 22h6" />
-                    </svg>
+                    <Mic size={21} aria-hidden="true" />
                   </button>
                 ) : (
                   <button
@@ -1400,7 +1414,7 @@ export default function ChatWorkspace({
               </form>
 
               <div className="composer-hint">
-                ＋ Dateien anhängen · Sprachnachrichten aufnehmen · Enter zum Senden
+                Dateien anhängen · Sprachnachrichten aufnehmen · Enter zum Senden
               </div>
             </div>
           </>

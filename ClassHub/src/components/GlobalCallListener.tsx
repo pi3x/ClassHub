@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PrivateCallWindow from "@/components/PrivateCallWindow";
+import { Phone, Video } from "lucide-react";
 
 type IncomingCall = {
   id: string;
@@ -127,7 +128,7 @@ export default function GlobalCallListener() {
             aria-labelledby="incoming-call-title"
           >
             <div className="global-call-icon">
-              {incomingCall.call_type === "video" ? "▣" : "☎"}
+              {incomingCall.call_type === "video" ? <Video size={28} /> : <Phone size={28} />}
             </div>
 
             <p className="global-call-eyebrow">EINGEHENDER ANRUF</p>

@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff, Play } from "lucide-react";
 
 type PrivateCallWindowProps = {
   conversationId: string;
@@ -444,7 +445,8 @@ export default function PrivateCallWindow({
             </span>
           </div>
           <span className="private-call-status">
-            {connected ? "● Verbunden" : "● Nicht verbunden"}
+            <span className={connected ? "status-dot connected" : "status-dot"} aria-hidden="true" />
+            {connected ? "Verbunden" : "Nicht verbunden"}
           </span>
         </header>
 
@@ -467,7 +469,7 @@ export default function PrivateCallWindow({
             </>
           ) : (
             <div className="private-call-audio-stage">
-              <div className="private-call-avatar">☎</div>
+              <div className="private-call-avatar"><Phone size={32} aria-hidden="true" /></div>
               <p>ClassHub-Sprachanruf</p>
               <audio
                 ref={remoteAudioRef}
@@ -486,7 +488,7 @@ export default function PrivateCallWindow({
               className="private-call-start"
               onClick={() => void startMedia()}
             >
-              <span aria-hidden="true">▶</span>
+              <Play size={18} fill="currentColor" aria-hidden="true" />
               {role === "caller" ? "Anruf starten" : "Anruf annehmen"}
             </button>
           ) : (
@@ -499,7 +501,7 @@ export default function PrivateCallWindow({
                 aria-label={muted ? "Mikrofon einschalten" : "Mikrofon stummschalten"}
                 title={muted ? "Mikrofon einschalten" : "Mikrofon stummschalten"}
               >
-                <span aria-hidden="true">{muted ? "🔇" : "🎙️"}</span>
+                {muted ? <MicOff size={22} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
               </button>
 
               {callType === "video" && (
@@ -511,7 +513,7 @@ export default function PrivateCallWindow({
                   aria-label={cameraEnabled ? "Kamera ausschalten" : "Kamera einschalten"}
                   title={cameraEnabled ? "Kamera ausschalten" : "Kamera einschalten"}
                 >
-                  <span aria-hidden="true">{cameraEnabled ? "📹" : "🚫"}</span>
+                  {cameraEnabled ? <Video size={22} aria-hidden="true" /> : <VideoOff size={22} aria-hidden="true" />}
                 </button>
               )}
             </div>
@@ -524,7 +526,7 @@ export default function PrivateCallWindow({
             aria-label="Anruf beenden"
             title="Anruf beenden"
           >
-            <span aria-hidden="true">☎</span>
+            <PhoneOff size={22} aria-hidden="true" />
           </button>
         </footer>
       </section>

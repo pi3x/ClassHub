@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Bell, BellOff } from "lucide-react";
 
 function decodeBase64Url(value: string) {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
@@ -127,10 +128,7 @@ export default function PushNotificationToggle() {
           aria-label="Push-Benachrichtigungen werden von diesem Browser nicht unterstützt"
           title="Push wird von diesem Browser nicht unterstützt"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-            <path d="M10 21h4" />
-          </svg>
+          <BellOff size={20} aria-hidden="true" />
         </button>
       </div>
     );
@@ -151,11 +149,7 @@ export default function PushNotificationToggle() {
           enabled ? "Push-Benachrichtigungen ausschalten" : "Push-Benachrichtigungen einschalten"
         }
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-          <path d="M10 21h4" />
-          {!enabled && <path className="push-toggle-muted-slash" d="M19 5L5 19" />}
-        </svg>
+        {enabled ? <Bell size={20} aria-hidden="true" /> : <BellOff size={20} aria-hidden="true" />}
         {enabled && <span className="push-toggle-indicator" />}
       </button>
       {message && (

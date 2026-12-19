@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 
 export default function Auth() {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -33,7 +34,8 @@ export default function Auth() {
     <main className="auth-shell">
       <section className="hero">
         <div className="brand">
-          <span className="brand-mark">C</span> ClassHub
+          <Image className="brand-mark brand-logo" src="/brand/logo.svg" alt="" width={38} height={38} />
+          <span>ClassHub</span>
         </div>
         <div>
           <h1>

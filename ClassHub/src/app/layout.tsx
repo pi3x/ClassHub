@@ -6,6 +6,13 @@ export const metadata: Metadata = {
   title: "ClassHub — Your class. Your space.",
   description: "Ein gemeinsamer Ort für Gruppen, Chats und Zusammenarbeit.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     title: "ClassHub",
@@ -21,6 +28,12 @@ export default function RootLayout({
       <body>
         {children}
         <GlobalCallListener />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'if ("serviceWorker" in navigator) window.addEventListener("load", function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});',
+          }}
+        />
       </body>
     </html>
   );

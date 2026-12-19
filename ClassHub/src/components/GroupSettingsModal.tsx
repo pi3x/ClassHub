@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Settings, X } from "lucide-react";
 
 type Props = {
   groupId: string;
@@ -70,20 +71,7 @@ export default function GroupSettingsModal({ groupId, groupName, role }: Props) 
         title="Gruppen-Einstellungen"
         aria-label="Gruppen-Einstellungen öffnen"
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="19"
-          height="19"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="3" />
-          <path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .8v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.8l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.8-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .8-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.8v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .8l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .8 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.8 3Z" />
-        </svg>
+        <Settings size={19} aria-hidden="true" />
       </button>
 
       {isOpen && (
@@ -110,7 +98,7 @@ export default function GroupSettingsModal({ groupId, groupName, role }: Props) 
                 disabled={loading}
                 aria-label="Schließen"
               >
-                ×
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
