@@ -997,7 +997,13 @@ export default function ChatWorkspace({
       <aside className="chat-sidebar">
         <div className="chat-logo">
           <div className="brand">
-            <Image className="brand-mark brand-logo" src="/brand/logo.svg" alt="" width={38} height={38} />
+            <Image
+              className="brand-mark brand-logo"
+              src="/brand/logo.svg"
+              alt=""
+              width={38}
+              height={38}
+            />
             <span>ClassHub</span>
           </div>
         </div>
@@ -1026,7 +1032,9 @@ export default function ChatWorkspace({
         </div>
 
         <a href="/private" className="group-item private-messages-link" title="Private Nachrichten">
-          <span className="group-avatar"><MessagesSquare size={18} aria-hidden="true" /></span>
+          <span className="group-avatar">
+            <MessagesSquare size={18} aria-hidden="true" />
+          </span>
           <span>Private Nachrichten</span>
         </a>
 
@@ -1034,7 +1042,9 @@ export default function ChatWorkspace({
 
         <form action={createGroup} className="sidebar-form">
           <input name="name" placeholder="Gruppenname" minLength={2} maxLength={40} required />
-          <button type="submit"><Plus size={18} aria-hidden="true" /> Erstellen</button>
+          <button type="submit">
+            <Plus size={18} aria-hidden="true" /> Erstellen
+          </button>
         </form>
 
         <div className="sidebar-heading">CODE BEITRETEN</div>
@@ -1138,7 +1148,10 @@ export default function ChatWorkspace({
 
                         {message.reply_to && (
                           <div className="message-reply-preview">
-                            <strong><CornerUpLeft size={14} aria-hidden="true" /> {getUsername(message.reply_to.profiles)}</strong>
+                            <strong>
+                              <CornerUpLeft size={14} aria-hidden="true" />{" "}
+                              {getUsername(message.reply_to.profiles)}
+                            </strong>
                             <span>{message.reply_to.body || "Anhang"}</span>
                           </div>
                         )}
@@ -1181,7 +1194,9 @@ export default function ChatWorkspace({
                             target="_blank"
                             rel="noreferrer"
                           >
-                            <span className="file-icon"><FileText size={20} aria-hidden="true" /></span>
+                            <span className="file-icon">
+                              <FileText size={20} aria-hidden="true" />
+                            </span>
                             <span className="file-details">
                               <strong>{message.attachment_name}</strong>
                               <small>{formatFileSize(message.attachment_size)}</small>
@@ -1308,7 +1323,9 @@ export default function ChatWorkspace({
                       unoptimized
                     />
                   ) : (
-                    <span className="file-icon"><FileText size={20} aria-hidden="true" /></span>
+                    <span className="file-icon">
+                      <FileText size={20} aria-hidden="true" />
+                    </span>
                   )}
 
                   <div className="file-details">

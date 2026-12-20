@@ -164,7 +164,11 @@ export default function ProfileModal({
           />
         )}
 
-        {isOwnProfile && <span className="profile-trigger-icon"><Pencil size={14} aria-hidden="true" /></span>}
+        {isOwnProfile && (
+          <span className="profile-trigger-icon">
+            <Pencil size={14} aria-hidden="true" />
+          </span>
+        )}
       </button>
 
       {isOpen && (
@@ -214,7 +218,9 @@ export default function ProfileModal({
                     <span>{username.slice(0, 1).toUpperCase()}</span>
                   )}
 
-                  <span className="profile-avatar-edit"><Pencil size={16} aria-hidden="true" /></span>
+                  <span className="profile-avatar-edit">
+                    <Pencil size={16} aria-hidden="true" />
+                  </span>
 
                   <input
                     type="file"

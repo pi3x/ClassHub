@@ -39,7 +39,9 @@ async function hasMatchingFileSignature(file: File, mimeType: string): Promise<b
 
   if (mimeType === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   if (mimeType === "image/png")
-    return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, index) => bytes[index] === byte);
+    return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every(
+      (byte, index) => bytes[index] === byte,
+    );
   if (mimeType === "image/gif") return text.startsWith("GIF87a") || text.startsWith("GIF89a");
   if (mimeType === "image/webp") return text.startsWith("RIFF") && text.slice(8, 12) === "WEBP";
   if (mimeType === "application/pdf") return text.startsWith("%PDF-");
@@ -61,14 +63,20 @@ async function hasMatchingFileSignature(file: File, mimeType: string): Promise<b
       "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     ].includes(mimeType)
   ) {
-    const zip = bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05) && (bytes[3] === 0x04 || bytes[3] === 0x06);
+    const zip =
+      bytes[0] === 0x50 &&
+      bytes[1] === 0x4b &&
+      (bytes[2] === 0x03 || bytes[2] === 0x05) &&
+      (bytes[3] === 0x04 || bytes[3] === 0x06);
     const ole = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
     return zip || ole;
   }
-  if (mimeType === "audio/webm") return bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  if (mimeType === "audio/webm")
+    return bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
   if (mimeType === "audio/ogg") return text.startsWith("OggS");
   if (mimeType === "audio/mp4") return text.slice(4, 8) === "ftyp";
-  if (mimeType === "audio/mpeg") return text.startsWith("ID3") || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+  if (mimeType === "audio/mpeg")
+    return text.startsWith("ID3") || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
   if (mimeType === "audio/wav") return text.startsWith("RIFF") && text.slice(8, 12) === "WAVE";
   return false;
 }
@@ -87,16 +95,18 @@ type PrivateMessageRecord = {
 };
 
 async function addSignedUrls(messages: PrivateMessageRecord[]) {
-  return Promise.all(messages.map(async (message) => {
-    if (!message.attachment_path) return { ...message, attachment_url: null };
-    const { data, error } = await supabaseAdmin.storage
-      .from(BUCKET)
-      .createSignedUrl(message.attachment_path, SIGNED_URL_SECONDS);
-    return {
-      ...message,
-      attachment_url: error || !data?.signedUrl ? null : data.signedUrl,
-    };
-  }));
+  return Promise.all(
+    messages.map(async (message) => {
+      if (!message.attachment_path) return { ...message, attachment_url: null };
+      const { data, error } = await supabaseAdmin.storage
+        .from(BUCKET)
+        .createSignedUrl(message.attachment_path, SIGNED_URL_SECONDS);
+      return {
+        ...message,
+        attachment_url: error || !data?.signedUrl ? null : data.signedUrl,
+      };
+    }),
+  );
 }
 
 async function getAuthorizedConversation(conversationId: string, userId: string) {
@@ -126,7 +136,9 @@ export async function GET(_request: Request, context: Context) {
 
     const { data, error } = await supabaseAdmin
       .from("private_messages")
-      .select("id, conversation_id, sender_id, body, created_at, message_type, attachment_path, attachment_name, attachment_type, attachment_size")
+      .select(
+        "id, conversation_id, sender_id, body, created_at, message_type, attachment_path, attachment_name, attachment_type, attachment_size",
+      )
       .eq("conversation_id", conversation.id)
       .order("created_at", { ascending: false })
       .limit(100);
@@ -139,7 +151,10 @@ export async function GET(_request: Request, context: Context) {
     );
   } catch (error) {
     console.error("Private messages GET:", error);
-    return NextResponse.json({ error: "Nachrichten konnten nicht geladen werden." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Nachrichten konnten nicht geladen werden." },
+      { status: 500 },
+    );
   }
 }
 
@@ -181,7 +196,10 @@ export async function POST(request: Request, context: Context) {
     }
 
     if (!message && !file) {
-      return NextResponse.json({ error: "Bitte gib eine Nachricht ein oder wähle eine Datei aus." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Bitte gib eine Nachricht ein oder wähle eine Datei aus." },
+        { status: 400 },
+      );
     }
 
     let attachment = {
@@ -195,13 +213,22 @@ export async function POST(request: Request, context: Context) {
     if (file) {
       const mimeType = file.type.split(";")[0].trim().toLowerCase();
       if (!ALLOWED_TYPES.has(mimeType)) {
-        return NextResponse.json({ error: "Dieser Dateityp wird nicht unterstützt." }, { status: 400 });
+        return NextResponse.json(
+          { error: "Dieser Dateityp wird nicht unterstützt." },
+          { status: 400 },
+        );
       }
       if (file.size > MAX_FILE_SIZE) {
-        return NextResponse.json({ error: "Dateien dürfen maximal 20 MB groß sein." }, { status: 400 });
+        return NextResponse.json(
+          { error: "Dateien dürfen maximal 20 MB groß sein." },
+          { status: 400 },
+        );
       }
       if (!(await hasMatchingFileSignature(file, mimeType))) {
-        return NextResponse.json({ error: "Der Dateityp konnte nicht verifiziert werden." }, { status: 400 });
+        return NextResponse.json(
+          { error: "Der Dateityp konnte nicht verifiziert werden." },
+          { status: 400 },
+        );
       }
 
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "datei";
@@ -236,7 +263,9 @@ export async function POST(request: Request, context: Context) {
         body: message,
         ...attachment,
       })
-      .select("id, conversation_id, sender_id, body, created_at, message_type, attachment_path, attachment_name, attachment_type, attachment_size")
+      .select(
+        "id, conversation_id, sender_id, body, created_at, message_type, attachment_path, attachment_name, attachment_type, attachment_size",
+      )
       .single();
 
     if (error) throw error;

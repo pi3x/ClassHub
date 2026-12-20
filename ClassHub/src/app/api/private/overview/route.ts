@@ -67,9 +67,13 @@ export async function GET() {
     if (conversationsResult.error) throw conversationsResult.error;
 
     const requesterIds = [...new Set((requestsResult.data ?? []).map((item) => item.requester_id))];
-    const peerIds = [...new Set((conversationsResult.data ?? []).map((item) =>
-      item.user_one_id === userId ? item.user_two_id : item.user_one_id
-    ))];
+    const peerIds = [
+      ...new Set(
+        (conversationsResult.data ?? []).map((item) =>
+          item.user_one_id === userId ? item.user_two_id : item.user_one_id,
+        ),
+      ),
+    ];
     const profileIds = [...new Set([...requesterIds, ...peerIds])];
 
     const profilesResult = profileIds.length
@@ -82,7 +86,9 @@ export async function GET() {
 
     if (profilesResult.error) throw profilesResult.error;
 
-    const profilesById = new Map((profilesResult.data ?? []).map((profile) => [profile.id, profile]));
+    const profilesById = new Map(
+      (profilesResult.data ?? []).map((profile) => [profile.id, profile]),
+    );
 
     const incomingRequests = (requestsResult.data ?? [])
       .map((request) => {
@@ -122,7 +128,10 @@ export async function GET() {
   } catch (error) {
     console.error("Private overview:", error);
     return NextResponse.json(
-      { error: "Private Nachrichten konnten nicht geladen werden. Wurde die Datenbankmigration ausgeführt?" },
+      {
+        error:
+          "Private Nachrichten konnten nicht geladen werden. Wurde die Datenbankmigration ausgeführt?",
+      },
       { status: 500 },
     );
   }

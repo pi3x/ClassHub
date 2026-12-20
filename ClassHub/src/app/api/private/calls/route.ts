@@ -9,10 +9,7 @@ export async function GET() {
     const userId = await getApprovedSessionUserId();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Nicht angemeldet." },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     }
 
     const now = new Date().toISOString();
@@ -54,9 +51,6 @@ export async function GET() {
   } catch (error) {
     console.error("Private calls overview:", error);
 
-    return NextResponse.json(
-      { error: "Anrufe konnten nicht geladen werden." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Anrufe konnten nicht geladen werden." }, { status: 500 });
   }
 }

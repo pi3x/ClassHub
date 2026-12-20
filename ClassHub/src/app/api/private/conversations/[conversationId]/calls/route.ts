@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  getApprovedSessionUserId,
-  isSameOriginRequest,
-} from "@/lib/session";
+import { getApprovedSessionUserId, isSameOriginRequest } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -11,49 +8,35 @@ type Context = {
   params: Promise<{ conversationId: string }>;
 };
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request, context: Context) {
   try {
     if (!isSameOriginRequest(request)) {
-      return NextResponse.json(
-        { error: "Ungültige Anfragequelle." },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Ungültige Anfragequelle." }, { status: 403 });
     }
 
     const userId = await getApprovedSessionUserId();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Nicht angemeldet." },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     }
 
     const { conversationId } = await context.params;
 
     if (!UUID.test(conversationId)) {
-      return NextResponse.json(
-        { error: "Ungültige Chat-ID." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Ungültige Chat-ID." }, { status: 400 });
     }
 
-    const { data: conversation, error: conversationError } =
-      await supabaseAdmin
-        .from("private_conversations")
-        .select("id, user_one_id, user_two_id")
-        .eq("id", conversationId)
-        .or(`user_one_id.eq.${userId},user_two_id.eq.${userId}`)
-        .maybeSingle();
+    const { data: conversation, error: conversationError } = await supabaseAdmin
+      .from("private_conversations")
+      .select("id, user_one_id, user_two_id")
+      .eq("id", conversationId)
+      .or(`user_one_id.eq.${userId},user_two_id.eq.${userId}`)
+      .maybeSingle();
 
     if (conversationError || !conversation) {
-      return NextResponse.json(
-        { error: "Kein Zugriff auf diesen Chat." },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Kein Zugriff auf diesen Chat." }, { status: 403 });
     }
 
     let body: unknown;
@@ -61,28 +44,18 @@ export async function POST(request: Request, context: Context) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json(
-        { error: "Ungültige Anfrage." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 400 });
     }
 
     const callType =
-      typeof body === "object" && body !== null && "callType" in body
-        ? body.callType
-        : null;
+      typeof body === "object" && body !== null && "callType" in body ? body.callType : null;
 
     if (callType !== "audio" && callType !== "video") {
-      return NextResponse.json(
-        { error: "Ungültige Anrufart." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Ungültige Anrufart." }, { status: 400 });
     }
 
     const calleeId =
-      conversation.user_one_id === userId
-        ? conversation.user_two_id
-        : conversation.user_one_id;
+      conversation.user_one_id === userId ? conversation.user_two_id : conversation.user_one_id;
 
     // Abgelaufene, noch klingelnde Anrufe schließen.
     const { error: expireError } = await supabaseAdmin

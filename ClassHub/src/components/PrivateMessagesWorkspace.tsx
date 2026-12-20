@@ -1,7 +1,20 @@
 "use client";
 
 import PrivateCallWindow from "@/components/PrivateCallWindow";
-import { ChevronLeft, ChevronRight, Copy, Download, FileText, Mic, Phone, Send, Video, X, Plus, Mail } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  FileText,
+  Mic,
+  Phone,
+  Send,
+  Video,
+  X,
+  Plus,
+  Mail,
+} from "lucide-react";
 
 import {
   useCallback,
@@ -488,9 +501,7 @@ export default function PrivateMessagesWorkspace({
         call_type: data.call.call_type,
       });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Der Anruf konnte nicht gestartet werden.",
-      );
+      setError(err instanceof Error ? err.message : "Der Anruf konnte nicht gestartet werden.");
     } finally {
       setStartingCall(null);
     }
@@ -584,7 +595,9 @@ export default function PrivateMessagesWorkspace({
               >
                 <span className="private-avatar">{contact.username.slice(0, 1).toUpperCase()}</span>
                 <span className="private-contact-name">{formatDisplayName(contact.username)}</span>
-                <span className="private-contact-arrow"><ChevronRight size={18} aria-hidden="true" /></span>
+                <span className="private-contact-arrow">
+                  <ChevronRight size={18} aria-hidden="true" />
+                </span>
               </button>
             ))
           ) : (
@@ -733,7 +746,9 @@ export default function PrivateMessagesWorkspace({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={previewUrl} alt="Bildvorschau" />
                   ) : (
-                    <span className="file-icon"><FileText size={20} aria-hidden="true" /></span>
+                    <span className="file-icon">
+                      <FileText size={20} aria-hidden="true" />
+                    </span>
                   )}
                   <div className="file-details">
                     <strong>{selectedFile.name}</strong>
@@ -818,7 +833,13 @@ export default function PrivateMessagesWorkspace({
                     className="private-send-button"
                     disabled={sending || recording || (!draft.trim() && !selectedFile)}
                   >
-                    {sending ? "Lädt …" : <><Send size={18} aria-hidden="true" /> Senden</>}
+                    {sending ? (
+                      "Lädt …"
+                    ) : (
+                      <>
+                        <Send size={18} aria-hidden="true" /> Senden
+                      </>
+                    )}
                   </button>
                 )}
               </form>
@@ -829,7 +850,9 @@ export default function PrivateMessagesWorkspace({
           </>
         ) : (
           <div className="private-welcome">
-            <div className="private-welcome-icon"><Mail size={28} aria-hidden="true" /></div>
+            <div className="private-welcome-icon">
+              <Mail size={28} aria-hidden="true" />
+            </div>
             <h1>Deine privaten Chats</h1>
             <p>Wähle einen Kontakt aus oder füge jemanden mit seinem ClassHub-Code hinzu.</p>
             <a href="/hub">Zurück zu deinen Gruppen</a>

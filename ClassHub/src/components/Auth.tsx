@@ -34,7 +34,13 @@ export default function Auth() {
     <main className="auth-shell">
       <section className="hero">
         <div className="brand">
-          <Image className="brand-mark brand-logo" src="/brand/logo.svg" alt="" width={38} height={38} />
+          <Image
+            className="brand-mark brand-logo"
+            src="/brand/logo.svg"
+            alt=""
+            width={38}
+            height={38}
+          />
           <span>ClassHub</span>
         </div>
         <div>

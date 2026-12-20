@@ -32,8 +32,7 @@ export default function GlobalCallListener() {
 
       const call = (data.calls ?? []).find(
         (item: IncomingCall) =>
-          item.status === "ringing" &&
-          new Date(item.expires_at).getTime() > Date.now(),
+          item.status === "ringing" && new Date(item.expires_at).getTime() > Date.now(),
       );
 
       setIncomingCall((current) => {
@@ -134,14 +133,10 @@ export default function GlobalCallListener() {
             <p className="global-call-eyebrow">EINGEHENDER ANRUF</p>
 
             <h2 id="incoming-call-title">
-              {incomingCall.call_type === "video"
-                ? "Videoanruf"
-                : "Sprachanruf"}
+              {incomingCall.call_type === "video" ? "Videoanruf" : "Sprachanruf"}
             </h2>
 
-            <p className="global-call-description">
-              Jemand ruft dich über ClassHub an.
-            </p>
+            <p className="global-call-description">Jemand ruft dich über ClassHub an.</p>
 
             <div className="global-call-actions">
               <button
