@@ -26,9 +26,14 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const code = String(body.code ?? "").trim().toUpperCase();
+    const code = String(body.code ?? "")
+      .trim()
+      .toUpperCase();
     if (!CODE_PATTERN.test(code)) {
-      return NextResponse.json({ error: "Bitte gib einen gültigen ClassHub-Code ein." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Bitte gib einen gültigen ClassHub-Code ein." },
+        { status: 400 },
+      );
     }
 
     const { data: target, error: targetError } = await supabaseAdmin
@@ -42,7 +47,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Dieser Code wurde nicht gefunden." }, { status: 404 });
     }
     if (target.id === userId) {
-      return NextResponse.json({ error: "Du kannst dich nicht selbst hinzufügen." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Du kannst dich nicht selbst hinzufügen." },
+        { status: 400 },
+      );
     }
 
     const firstUser = userId < target.id ? userId : target.id;
@@ -101,7 +109,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true }, { status: 201 });
   } catch (error) {
     console.error("Private contact request POST:", error);
-    return NextResponse.json({ error: "Die Kontaktanfrage konnte nicht gesendet werden." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Die Kontaktanfrage konnte nicht gesendet werden." },
+      { status: 500 },
+    );
   }
 }
 
@@ -134,7 +145,9 @@ export async function PATCH(request: Request) {
     if (error) {
       console.error("Private request response RPC:", error);
       return NextResponse.json(
-        { error: "Die Kontaktanfrage ist nicht mehr verfügbar oder konnte nicht bearbeitet werden." },
+        {
+          error: "Die Kontaktanfrage ist nicht mehr verfügbar oder konnte nicht bearbeitet werden.",
+        },
         { status: 409 },
       );
     }
@@ -142,6 +155,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: true, conversationId: data ?? null });
   } catch (error) {
     console.error("Private contact request PATCH:", error);
-    return NextResponse.json({ error: "Die Kontaktanfrage konnte nicht bearbeitet werden." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Die Kontaktanfrage konnte nicht bearbeitet werden." },
+      { status: 500 },
+    );
   }
 }

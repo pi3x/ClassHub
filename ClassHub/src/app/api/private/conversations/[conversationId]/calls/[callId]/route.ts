@@ -1,8 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  getApprovedSessionUserId,
-  isSameOriginRequest,
-} from "@/lib/session";
+import { getApprovedSessionUserId, isSameOriginRequest } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -14,42 +11,31 @@ type Context = {
   }>;
 };
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function GET(request: Request, context: Context) {
   try {
     const userId = await getApprovedSessionUserId();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Nicht angemeldet." },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     }
 
     const { conversationId, callId } = await context.params;
 
     if (!UUID.test(conversationId) || !UUID.test(callId)) {
-      return NextResponse.json(
-        { error: "Ungültige ID." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Ungültige ID." }, { status: 400 });
     }
 
-    const { data: conversation, error: conversationError } =
-      await supabaseAdmin
-        .from("private_conversations")
-        .select("id")
-        .eq("id", conversationId)
-        .or(`user_one_id.eq.${userId},user_two_id.eq.${userId}`)
-        .maybeSingle();
+    const { data: conversation, error: conversationError } = await supabaseAdmin
+      .from("private_conversations")
+      .select("id")
+      .eq("id", conversationId)
+      .or(`user_one_id.eq.${userId},user_two_id.eq.${userId}`)
+      .maybeSingle();
 
     if (conversationError || !conversation) {
-      return NextResponse.json(
-        { error: "Kein Zugriff auf diesen Chat." },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Kein Zugriff auf diesen Chat." }, { status: 403 });
     }
 
     const { data: call, error: callError } = await supabaseAdmin
@@ -62,23 +48,14 @@ export async function GET(request: Request, context: Context) {
       .maybeSingle();
 
     if (callError || !call) {
-      return NextResponse.json(
-        { error: "Anruf nicht gefunden." },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Anruf nicht gefunden." }, { status: 404 });
     }
 
     if (call.caller_id !== userId && call.callee_id !== userId) {
-      return NextResponse.json(
-        { error: "Kein Zugriff auf diesen Anruf." },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Kein Zugriff auf diesen Anruf." }, { status: 403 });
     }
 
-    if (
-      call.status === "ringing" &&
-      new Date(call.expires_at).getTime() <= Date.now()
-    ) {
+    if (call.status === "ringing" && new Date(call.expires_at).getTime() <= Date.now()) {
       const { data: expiredCall, error: expireError } = await supabaseAdmin
         .from("private_calls")
         .update({
@@ -102,10 +79,7 @@ export async function GET(request: Request, context: Context) {
       }
     }
 
-    return NextResponse.json(
-      { call },
-      { headers: { "Cache-Control": "no-store, max-age=0" } },
-    );
+    return NextResponse.json({ call }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("Private call status GET:", error);
 
@@ -119,43 +93,30 @@ export async function GET(request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   try {
     if (!isSameOriginRequest(request)) {
-      return NextResponse.json(
-        { error: "Ungültige Anfragequelle." },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Ungültige Anfragequelle." }, { status: 403 });
     }
 
     const userId = await getApprovedSessionUserId();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Nicht angemeldet." },
-        { status: 401 },
-      );
+      return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     }
 
     const { conversationId, callId } = await context.params;
 
     if (!UUID.test(conversationId) || !UUID.test(callId)) {
-      return NextResponse.json(
-        { error: "Ungültige ID." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Ungültige ID." }, { status: 400 });
     }
 
-    const { data: conversation, error: conversationError } =
-      await supabaseAdmin
-        .from("private_conversations")
-        .select("id, user_one_id, user_two_id")
-        .eq("id", conversationId)
-        .or(`user_one_id.eq.${userId},user_two_id.eq.${userId}`)
-        .maybeSingle();
+    const { data: conversation, error: conversationError } = await supabaseAdmin
+      .from("private_conversations")
+      .select("id, user_one_id, user_two_id")
+      .eq("id", conversationId)
+      .or(`user_one_id.eq.${userId},user_two_id.eq.${userId}`)
+      .maybeSingle();
 
     if (conversationError || !conversation) {
-      return NextResponse.json(
-        { error: "Kein Zugriff auf diesen Chat." },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Kein Zugriff auf diesen Chat." }, { status: 403 });
     }
 
     let body: unknown;
@@ -163,26 +124,14 @@ export async function POST(request: Request, context: Context) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json(
-        { error: "Ungültige Anfrage." },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 400 });
     }
 
     const action =
-      typeof body === "object" && body !== null && "action" in body
-        ? body.action
-        : null;
+      typeof body === "object" && body !== null && "action" in body ? body.action : null;
 
-    if (
-      action !== "accept" &&
-      action !== "reject" &&
-      action !== "end"
-    ) {
-      return NextResponse.json(
-        { error: "Ungültige Anrufaktion." },
-        { status: 400 },
-      );
+    if (action !== "accept" && action !== "reject" && action !== "end") {
+      return NextResponse.json({ error: "Ungültige Anrufaktion." }, { status: 400 });
     }
 
     const { data: call, error: callError } = await supabaseAdmin
@@ -193,20 +142,14 @@ export async function POST(request: Request, context: Context) {
       .maybeSingle();
 
     if (callError || !call) {
-      return NextResponse.json(
-        { error: "Anruf nicht gefunden." },
-        { status: 404 },
-      );
+      return NextResponse.json({ error: "Anruf nicht gefunden." }, { status: 404 });
     }
 
     const isCaller = call.caller_id === userId;
     const isCallee = call.callee_id === userId;
 
     if (!isCaller && !isCallee) {
-      return NextResponse.json(
-        { error: "Kein Zugriff auf diesen Anruf." },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: "Kein Zugriff auf diesen Anruf." }, { status: 403 });
     }
 
     const now = new Date().toISOString();
@@ -221,10 +164,7 @@ export async function POST(request: Request, context: Context) {
         .eq("id", call.id)
         .eq("status", "ringing");
 
-      return NextResponse.json(
-        { error: "Dieser Anruf ist bereits abgelaufen." },
-        { status: 410 },
-      );
+      return NextResponse.json({ error: "Dieser Anruf ist bereits abgelaufen." }, { status: 410 });
     }
 
     if (action === "accept" || action === "reject") {
@@ -253,15 +193,14 @@ export async function POST(request: Request, context: Context) {
               ended_at: now,
             };
 
-      const { data: updatedCall, error: updateError } =
-        await supabaseAdmin
-          .from("private_calls")
-          .update(update)
-          .eq("id", call.id)
-          .eq("status", "ringing")
-          .gt("expires_at", now)
-          .select("id, status, accepted_at, ended_at")
-          .maybeSingle();
+      const { data: updatedCall, error: updateError } = await supabaseAdmin
+        .from("private_calls")
+        .update(update)
+        .eq("id", call.id)
+        .eq("status", "ringing")
+        .gt("expires_at", now)
+        .select("id, status, accepted_at, ended_at")
+        .maybeSingle();
 
       if (updateError) throw updateError;
 
@@ -287,10 +226,7 @@ export async function POST(request: Request, context: Context) {
     }
 
     if (call.status !== "ringing" && call.status !== "accepted") {
-      return NextResponse.json(
-        { error: "Dieser Anruf wurde bereits beendet." },
-        { status: 409 },
-      );
+      return NextResponse.json({ error: "Dieser Anruf wurde bereits beendet." }, { status: 409 });
     }
 
     const endStatus = call.status === "ringing" ? "cancelled" : "ended";

@@ -1,6 +1,20 @@
 "use client";
 
 import PrivateCallWindow from "@/components/PrivateCallWindow";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  FileText,
+  Mic,
+  Phone,
+  Send,
+  Video,
+  X,
+  Plus,
+  Mail,
+} from "lucide-react";
 
 import {
   useCallback,
@@ -487,9 +501,7 @@ export default function PrivateMessagesWorkspace({
         call_type: data.call.call_type,
       });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Der Anruf konnte nicht gestartet werden.",
-      );
+      setError(err instanceof Error ? err.message : "Der Anruf konnte nicht gestartet werden.");
     } finally {
       setStartingCall(null);
     }
@@ -500,7 +512,7 @@ export default function PrivateMessagesWorkspace({
       <aside className="private-sidebar">
         <header className="private-brand-row">
           <a href="/hub" className="private-back-link" aria-label="Zurück zum Gruppenchat">
-            ←
+            <ChevronLeft size={20} aria-hidden="true" />
           </a>
           <div>
             <strong>ClassHub</strong>
@@ -513,7 +525,7 @@ export default function PrivateMessagesWorkspace({
             {overview?.privateCode ?? (loading ? "Wird erstellt …" : "Nicht verfügbar")}
           </strong>
           <button type="button" onClick={copyCode} disabled={!overview?.privateCode}>
-            Code kopieren
+            <Copy size={16} aria-hidden="true" /> Code kopieren
           </button>
           <small>Teile ihn nur mit Personen, die dich hinzufügen dürfen.</small>
         </section>
@@ -583,7 +595,9 @@ export default function PrivateMessagesWorkspace({
               >
                 <span className="private-avatar">{contact.username.slice(0, 1).toUpperCase()}</span>
                 <span className="private-contact-name">{formatDisplayName(contact.username)}</span>
-                <span className="private-contact-arrow">›</span>
+                <span className="private-contact-arrow">
+                  <ChevronRight size={18} aria-hidden="true" />
+                </span>
               </button>
             ))
           ) : (
@@ -616,7 +630,7 @@ export default function PrivateMessagesWorkspace({
                   disabled={!!startingCall || !!activeCall}
                   onClick={() => void startPrivateCall("audio")}
                 >
-                  {startingCall === "audio" ? "..." : "☎"}
+                  {startingCall === "audio" ? "..." : <Phone size={20} aria-hidden="true" />}
                 </button>
                 <button
                   type="button"
@@ -625,7 +639,7 @@ export default function PrivateMessagesWorkspace({
                   disabled={!!startingCall || !!activeCall}
                   onClick={() => void startPrivateCall("video")}
                 >
-                  {startingCall === "video" ? "..." : "▣"}
+                  {startingCall === "video" ? "..." : <Video size={20} aria-hidden="true" />}
                 </button>
               </div>
             </header>
@@ -688,13 +702,13 @@ export default function PrivateMessagesWorkspace({
                           rel="noreferrer"
                         >
                           <span className="file-icon" aria-hidden="true">
-                            📄
+                            <FileText size={20} aria-hidden="true" />
                           </span>
                           <span className="file-details">
                             <strong>{message.attachment_name}</strong>
                             <small>{formatFileSize(message.attachment_size)}</small>
                           </span>
-                          <span aria-hidden="true">↓</span>
+                          <Download size={18} aria-hidden="true" />
                         </a>
                       )}
                       {message.attachment_path && !message.attachment_url && (
@@ -732,7 +746,9 @@ export default function PrivateMessagesWorkspace({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={previewUrl} alt="Bildvorschau" />
                   ) : (
-                    <span className="file-icon">📄</span>
+                    <span className="file-icon">
+                      <FileText size={20} aria-hidden="true" />
+                    </span>
                   )}
                   <div className="file-details">
                     <strong>{selectedFile.name}</strong>
@@ -747,7 +763,7 @@ export default function PrivateMessagesWorkspace({
                     }}
                     aria-label="Anhang entfernen"
                   >
-                    ✕
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -788,7 +804,7 @@ export default function PrivateMessagesWorkspace({
                   disabled={sending || recording}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  ＋
+                  <Plus size={20} aria-hidden="true" />
                 </button>
                 <textarea
                   ref={textareaRef}
@@ -809,20 +825,7 @@ export default function PrivateMessagesWorkspace({
                     disabled={sending}
                     onClick={startRecording}
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="21"
-                      height="21"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="9" y="2" width="6" height="13" rx="3" />
-                      <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6" />
-                    </svg>
+                    <Mic size={21} aria-hidden="true" />
                   </button>
                 ) : (
                   <button
@@ -830,18 +833,26 @@ export default function PrivateMessagesWorkspace({
                     className="private-send-button"
                     disabled={sending || recording || (!draft.trim() && !selectedFile)}
                   >
-                    {sending ? "Lädt …" : "Senden"}
+                    {sending ? (
+                      "Lädt …"
+                    ) : (
+                      <>
+                        <Send size={18} aria-hidden="true" /> Senden
+                      </>
+                    )}
                   </button>
                 )}
               </form>
               <div className="composer-hint">
-                ＋ Dateien anhängen · Sprachnachrichten aufnehmen · Enter zum Senden
+                Dateien anhängen · Sprachnachrichten aufnehmen · Enter zum Senden
               </div>
             </div>
           </>
         ) : (
           <div className="private-welcome">
-            <div className="private-welcome-icon">✉</div>
+            <div className="private-welcome-icon">
+              <Mail size={28} aria-hidden="true" />
+            </div>
             <h1>Deine privaten Chats</h1>
             <p>Wähle einen Kontakt aus oder füge jemanden mit seinem ClassHub-Code hinzu.</p>
             <a href="/hub">Zurück zu deinen Gruppen</a>
@@ -867,7 +878,7 @@ export default function PrivateMessagesWorkspace({
               }}
               aria-label="Meldung schließen"
             >
-              ×
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         )}

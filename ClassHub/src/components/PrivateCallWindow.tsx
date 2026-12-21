@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff, Play } from "lucide-react";
 
 type PrivateCallWindowProps = {
   conversationId: string;
@@ -140,17 +136,11 @@ export default function PrivateCallWindow({
 
         if (incomingStream) {
           incomingStream.getTracks().forEach((track) => {
-            if (
-              !remoteStream.getTracks().some((item) => item.id === track.id)
-            ) {
+            if (!remoteStream.getTracks().some((item) => item.id === track.id)) {
               remoteStream.addTrack(track);
             }
           });
-        } else if (
-          !remoteStream.getTracks().some(
-            (item) => item.id === event.track.id,
-          )
-        ) {
+        } else if (!remoteStream.getTracks().some((item) => item.id === event.track.id)) {
           remoteStream.addTrack(event.track);
         }
 
@@ -163,11 +153,9 @@ export default function PrivateCallWindow({
 
       peer.onicecandidate = (event) => {
         if (event.candidate) {
-          void sendSignal("ice_candidate", event.candidate.toJSON()).catch(
-            (signalError) => {
-              console.error("ICE candidate:", signalError);
-            },
-          );
+          void sendSignal("ice_candidate", event.candidate.toJSON()).catch((signalError) => {
+            console.error("ICE candidate:", signalError);
+          });
         }
       };
 
@@ -175,10 +163,7 @@ export default function PrivateCallWindow({
         if (peer.connectionState === "connected") {
           setConnected(true);
           setConnecting(false);
-        } else if (
-          peer.connectionState === "failed" ||
-          peer.connectionState === "disconnected"
-        ) {
+        } else if (peer.connectionState === "failed" || peer.connectionState === "disconnected") {
           setConnected(false);
           setError("Die Verbindung wurde unterbrochen.");
         }
@@ -192,8 +177,7 @@ export default function PrivateCallWindow({
       stopMedia();
 
       const message =
-        mediaError instanceof DOMException &&
-        mediaError.name === "NotAllowedError"
+        mediaError instanceof DOMException && mediaError.name === "NotAllowedError"
           ? "Kamera- oder Mikrofonzugriff wurde verweigert."
           : mediaError instanceof Error
             ? mediaError.message
@@ -232,10 +216,9 @@ export default function PrivateCallWindow({
           params.set("afterId", cursor.id);
         }
 
-        const response = await fetch(
-          `${apiUrl}/signals?${params.toString()}`,
-          { cache: "no-store" },
-        );
+        const response = await fetch(`${apiUrl}/signals?${params.toString()}`, {
+          cache: "no-store",
+        });
 
         if (!response.ok) {
           if (response.status === 409) return;
@@ -257,9 +240,7 @@ export default function PrivateCallWindow({
 
           if (signal.signal_type === "offer" && role === "callee") {
             if (!peer.remoteDescription) {
-              await peer.setRemoteDescription(
-                new RTCSessionDescription(signal.payload),
-              );
+              await peer.setRemoteDescription(new RTCSessionDescription(signal.payload));
 
               await flushCandidates();
 
@@ -268,14 +249,9 @@ export default function PrivateCallWindow({
 
               await sendSignal("answer", answer);
             }
-          } else if (
-            signal.signal_type === "answer" &&
-            role === "caller"
-          ) {
+          } else if (signal.signal_type === "answer" && role === "caller") {
             if (!peer.remoteDescription) {
-              await peer.setRemoteDescription(
-                new RTCSessionDescription(signal.payload),
-              );
+              await peer.setRemoteDescription(new RTCSessionDescription(signal.payload));
 
               await flushCandidates();
             }
@@ -283,9 +259,7 @@ export default function PrivateCallWindow({
             const candidate = signal.payload as RTCIceCandidateInit;
 
             if (peer.remoteDescription) {
-              await peer.addIceCandidate(
-                new RTCIceCandidate(candidate),
-              );
+              await peer.addIceCandidate(new RTCIceCandidate(candidate));
             } else {
               pendingCandidatesRef.current.push(candidate);
             }
@@ -308,13 +282,7 @@ export default function PrivateCallWindow({
       active = false;
       window.clearInterval(interval);
     };
-  }, [
-    started,
-    apiUrl,
-    role,
-    flushCandidates,
-    sendSignal,
-  ]);
+  }, [started, apiUrl, role, flushCandidates, sendSignal]);
 
   useEffect(() => {
     if (!started || closedRef.current) return;
@@ -332,9 +300,7 @@ export default function PrivateCallWindow({
         const data = await response.json();
         const status = data.call?.status;
 
-        if (
-          ["rejected", "cancelled", "missed", "ended"].includes(status)
-        ) {
+        if (["rejected", "cancelled", "missed", "ended"].includes(status)) {
           closedRef.current = true;
           stopMedia();
           setConnecting(false);
@@ -343,11 +309,7 @@ export default function PrivateCallWindow({
           return;
         }
 
-        if (
-          role === "caller" &&
-          status === "accepted" &&
-          !peerRef.current?.localDescription
-        ) {
+        if (role === "caller" && status === "accepted" && !peerRef.current?.localDescription) {
           creatingOffer = true;
 
           const peer = peerRef.current;
@@ -377,8 +339,7 @@ export default function PrivateCallWindow({
   }, [started, role, apiUrl, sendSignal, stopMedia, onClose]);
 
   const toggleMicrophone = () => {
-    const track = localStreamRef.current
-      ?.getAudioTracks()[0];
+    const track = localStreamRef.current?.getAudioTracks()[0];
 
     if (!track) return;
 
@@ -387,8 +348,7 @@ export default function PrivateCallWindow({
   };
 
   const toggleCamera = () => {
-    const track = localStreamRef.current
-      ?.getVideoTracks()[0];
+    const track = localStreamRef.current?.getVideoTracks()[0];
 
     if (!track) return;
 
@@ -432,19 +392,17 @@ export default function PrivateCallWindow({
       >
         <header className="private-call-topbar">
           <div>
-            <strong>
-              {callType === "video" ? "Videoanruf" : "Sprachanruf"}
-            </strong>
+            <strong>{callType === "video" ? "Videoanruf" : "Sprachanruf"}</strong>
             <span>
-              {connected
-                ? "Verbunden"
-                : connecting
-                  ? "Verbindung wird aufgebaut ..."
-                  : "Bereit"}
+              {connected ? "Verbunden" : connecting ? "Verbindung wird aufgebaut ..." : "Bereit"}
             </span>
           </div>
           <span className="private-call-status">
-            {connected ? "● Verbunden" : "● Nicht verbunden"}
+            <span
+              className={connected ? "status-dot connected" : "status-dot"}
+              aria-hidden="true"
+            />
+            {connected ? "Verbunden" : "Nicht verbunden"}
           </span>
         </header>
 
@@ -467,12 +425,11 @@ export default function PrivateCallWindow({
             </>
           ) : (
             <div className="private-call-audio-stage">
-              <div className="private-call-avatar">☎</div>
+              <div className="private-call-avatar">
+                <Phone size={32} aria-hidden="true" />
+              </div>
               <p>ClassHub-Sprachanruf</p>
-              <audio
-                ref={remoteAudioRef}
-                autoPlay
-              />
+              <audio ref={remoteAudioRef} autoPlay />
             </div>
           )}
 
@@ -481,12 +438,8 @@ export default function PrivateCallWindow({
 
         <footer className="private-call-controls private-call-discord-controls">
           {!started ? (
-            <button
-              type="button"
-              className="private-call-start"
-              onClick={() => void startMedia()}
-            >
-              <span aria-hidden="true">▶</span>
+            <button type="button" className="private-call-start" onClick={() => void startMedia()}>
+              <Play size={18} fill="currentColor" aria-hidden="true" />
               {role === "caller" ? "Anruf starten" : "Anruf annehmen"}
             </button>
           ) : (
@@ -499,7 +452,11 @@ export default function PrivateCallWindow({
                 aria-label={muted ? "Mikrofon einschalten" : "Mikrofon stummschalten"}
                 title={muted ? "Mikrofon einschalten" : "Mikrofon stummschalten"}
               >
-                <span aria-hidden="true">{muted ? "🔇" : "🎙️"}</span>
+                {muted ? (
+                  <MicOff size={22} aria-hidden="true" />
+                ) : (
+                  <Mic size={22} aria-hidden="true" />
+                )}
               </button>
 
               {callType === "video" && (
@@ -511,7 +468,11 @@ export default function PrivateCallWindow({
                   aria-label={cameraEnabled ? "Kamera ausschalten" : "Kamera einschalten"}
                   title={cameraEnabled ? "Kamera ausschalten" : "Kamera einschalten"}
                 >
-                  <span aria-hidden="true">{cameraEnabled ? "📹" : "🚫"}</span>
+                  {cameraEnabled ? (
+                    <Video size={22} aria-hidden="true" />
+                  ) : (
+                    <VideoOff size={22} aria-hidden="true" />
+                  )}
                 </button>
               )}
             </div>
@@ -524,7 +485,7 @@ export default function PrivateCallWindow({
             aria-label="Anruf beenden"
             title="Anruf beenden"
           >
-            <span aria-hidden="true">☎</span>
+            <PhoneOff size={22} aria-hidden="true" />
           </button>
         </footer>
       </section>
