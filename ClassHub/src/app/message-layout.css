@@ -8,7 +8,10 @@
   border-radius: 14px;
 }
 
-.chat-message:hover, .chat-message:focus-within { background: #a8adff09; }
+.chat-message:hover,
+.chat-message:focus-within {
+  background: #a8adff09;
+}
 
 .chat-message .message-avatar {
   width: 38px;
@@ -33,8 +36,13 @@
   min-height: 20px;
 }
 
-.chat-message .message-body { margin: 5px 0 0; }
-.chat-message .message-reply-preview { margin: 6px 0 0; max-width: 100%; }
+.chat-message .message-body {
+  margin: 5px 0 0;
+}
+.chat-message .message-reply-preview {
+  margin: 6px 0 0;
+  max-width: 100%;
+}
 
 .chat-message .message-reaction-bubbles {
   justify-content: flex-start;
@@ -62,10 +70,13 @@
   align-items: center;
   gap: 5px;
   margin: 4px 0 0;
-  opacity: .7;
+  opacity: 0.7;
 }
 
-.chat-message:hover .message-actions, .chat-message:focus-within .message-actions { opacity: 1; }
+.chat-message:hover .message-actions,
+.chat-message:focus-within .message-actions {
+  opacity: 1;
+}
 
 .message-actions .message-reply-button,
 .message-actions .message-reaction-trigger {
@@ -92,8 +103,14 @@
   color: #ecebff;
 }
 
-.message-actions svg { width: 15px; height: 15px; }
-.message-reaction-menu { z-index: 5; border-radius: 12px; }
+.message-actions svg {
+  width: 15px;
+  height: 15px;
+}
+.message-reaction-menu {
+  z-index: 5;
+  border-radius: 12px;
+}
 
 .private-reply-action {
   display: inline-flex;
@@ -123,7 +140,9 @@
   overflow-wrap: anywhere;
 }
 
-.chat-mute-control { position: relative; }
+.chat-mute-control {
+  position: relative;
+}
 .chat-mute-button {
   display: grid;
   place-items: center;
@@ -134,7 +153,10 @@
   color: #d7d9ff;
   background: #252b42;
 }
-.chat-mute-button.is-muted { color: #e8ba86; background: #3b302b; }
+.chat-mute-button.is-muted {
+  color: #e8ba86;
+  background: #3b302b;
+}
 .chat-mute-control [role="status"] {
   position: absolute;
   z-index: 4;
@@ -159,7 +181,9 @@
 @media (pointer: coarse) {
   .message-actions .message-reply-button,
   .message-actions .message-reaction-trigger,
-  .private-reply-action { min-height: 36px; }
+  .private-reply-action {
+    min-height: 36px;
+  }
 }
 /* Der Chat bleibt im sichtbaren Fenster. Nur seine Bereiche scrollen. */
 html:has(.chat-layout),
@@ -192,4 +216,3 @@ body:has(.chat-layout) {
 .chat-layout .chat-messages > * {
   flex-shrink: 0;
 }
-

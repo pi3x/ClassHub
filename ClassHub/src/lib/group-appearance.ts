@@ -20,9 +20,11 @@ export type GroupAppearance = {
 
 export function appearanceStyle(appearance?: GroupAppearance): CSSProperties {
   const palette = appearance && groupPalettes[appearance.color];
-  return palette ? {
-    "--tone": palette.tone,
-    "--tone-deep": palette.deep,
-    "--tone-soft": palette.soft,
-  } as CSSProperties : {};
+  return palette
+    ? ({
+        "--tone": palette.tone,
+        "--tone-deep": palette.deep,
+        "--tone-soft": palette.soft,
+      } as CSSProperties)
+    : {};
 }

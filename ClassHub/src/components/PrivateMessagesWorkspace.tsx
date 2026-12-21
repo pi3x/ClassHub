@@ -115,7 +115,9 @@ export default function PrivateMessagesWorkspace({
   onRestore?: () => void;
 }) {
   const [overview, setOverview] = useState<PrivateOverview | null>(null);
-  const [selectedConversationId, setSelectedConversationId] = useState(embeddedContact?.conversationId ?? "");
+  const [selectedConversationId, setSelectedConversationId] = useState(
+    embeddedContact?.conversationId ?? "",
+  );
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [messages, setMessages] = useState<PrivateMessage[]>([]);
   const visibleMessages = messages.filter((message) => isAfterClear(message.created_at, clearedAt));
@@ -124,7 +126,8 @@ export default function PrivateMessagesWorkspace({
 
   function updateDraft(value: string) {
     setDraft(value);
-    if (selectedConversationId) writeLocal(`private-draft:${currentUserId}:${selectedConversationId}`, value);
+    if (selectedConversationId)
+      writeLocal(`private-draft:${currentUserId}:${selectedConversationId}`, value);
   }
   const [replyTarget, setReplyTarget] = useState<PrivateMessage | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -149,7 +152,8 @@ export default function PrivateMessagesWorkspace({
 
   const selectedContact = useMemo(
     () =>
-      embeddedContact ?? overview?.contacts.find((contact) => contact.conversationId === selectedConversationId) ??
+      embeddedContact ??
+      overview?.contacts.find((contact) => contact.conversationId === selectedConversationId) ??
       null,
     [embeddedContact, overview, selectedConversationId],
   );
@@ -205,7 +209,9 @@ export default function PrivateMessagesWorkspace({
 
   useEffect(() => {
     if (embeddedContact) return;
-    const requestedConversationId = new URLSearchParams(window.location.search).get("conversationId");
+    const requestedConversationId = new URLSearchParams(window.location.search).get(
+      "conversationId",
+    );
     if (requestedConversationId) {
       setSelectedConversationId(requestedConversationId);
       setMobileShowChat(true);
@@ -223,7 +229,11 @@ export default function PrivateMessagesWorkspace({
     streamRef.current?.getTracks().forEach((track) => track.stop());
     setRecording(false);
     setMessages([]);
-    setDraft(selectedConversationId ? readLocal(`private-draft:${currentUserId}:${selectedConversationId}`, "") : "");
+    setDraft(
+      selectedConversationId
+        ? readLocal(`private-draft:${currentUserId}:${selectedConversationId}`, "")
+        : "",
+    );
     setReplyTarget(null);
     setSelectedFile(null);
 
@@ -257,7 +267,10 @@ export default function PrivateMessagesWorkspace({
   }, [selectedConversationId, loadMessages, currentUserId]);
 
   useEffect(() => {
-    if (!selectedFile || !(selectedFile.type.startsWith("image/") || selectedFile.type.startsWith("audio/"))) {
+    if (
+      !selectedFile ||
+      !(selectedFile.type.startsWith("image/") || selectedFile.type.startsWith("audio/"))
+    ) {
       setPreviewUrl("");
       return;
     }
@@ -380,7 +393,8 @@ export default function PrivateMessagesWorkspace({
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const replyName = replyTarget?.sender_id === currentUserId ? username : selectedContact?.username ?? "";
+    const replyName =
+      replyTarget?.sender_id === currentUserId ? username : (selectedContact?.username ?? "");
     const quote = replyTarget
       ? `> ${replyName}: ${(splitQuotedReply(replyTarget.body).text || replyTarget.attachment_name || "Anhang").replace(/\s+/g, " ").slice(0, 140)}\n\n`
       : "";
@@ -569,113 +583,132 @@ export default function PrivateMessagesWorkspace({
 
   const Layout = embeddedContact ? "div" : "main";
   return (
-    <Layout className={embeddedContact ? "embedded-private-layout" : "private-layout"} data-mobile-chat={mobileShowChat ? "open" : "closed"}>
-      {!embeddedContact && <><MobileNavigation active="private" onPrivate={() => setMobileShowChat(false)} />
-      <aside className="private-sidebar">
-        <header className="private-brand-row">
-          <Link href="/hub" prefetch={false} className="private-back-link" aria-label="Zurück zum Gruppenchat">
-            <ChevronLeft size={20} aria-hidden="true" />
-          </Link>
-          <div>
-            <strong>ClassHub</strong>
-            <span>Private Nachrichten</span>
-          </div>
-        </header>
-        <section className="private-code-card">
-          <span className="private-eyebrow">DEIN PERSÖNLICHER CODE</span>
-          <strong>
-            {overview?.privateCode ?? (loading ? "Wird erstellt …" : "Nicht verfügbar")}
-          </strong>
-          <button type="button" onClick={copyCode} disabled={!overview?.privateCode}>
-            <Copy size={16} aria-hidden="true" /> Code kopieren
-          </button>
-          <small>Teile ihn nur mit Personen, die dich hinzufügen dürfen.</small>
-        </section>
-        <section className="private-add-section">
-          <h2>Kontakt hinzufügen</h2>
-          <form onSubmit={addContact}>
-            <label htmlFor="private-contact-code">ClassHub-Code</label>
-            <input
-              id="private-contact-code"
-              value={codeInput}
-              onChange={(event) => setCodeInput(event.target.value.toUpperCase())}
-              placeholder="CH-1234ABCD5678EF90"
-              maxLength={19}
-              autoCapitalize="characters"
-              autoCorrect="off"
-              required
-            />
-            <button type="submit" disabled={!codeInput.trim()}>
-              Anfrage senden
-            </button>
-          </form>
-        </section>
-        <section className="private-requests-section">
-          <h2>
-            Anfragen{" "}
-            {overview?.incomingRequests.length ? `(${overview.incomingRequests.length})` : ""}
-          </h2>
-          {overview?.incomingRequests.length ? (
-            overview.incomingRequests.map((request) => (
-              <div className="private-request" key={request.id}>
-                <div className="private-person">
-                  <span className="private-avatar">
-                    {request.username.slice(0, 1).toUpperCase()}
-                  </span>
-                  <strong>{formatDisplayName(request.username)}</strong>
-                </div>
-                <div className="private-request-actions">
-                  <button type="button" onClick={() => respondToRequest(request.id, "accept")}>
-                    Annehmen
-                  </button>
+    <Layout
+      className={embeddedContact ? "embedded-private-layout" : "private-layout"}
+      data-mobile-chat={mobileShowChat ? "open" : "closed"}
+    >
+      {!embeddedContact && (
+        <>
+          <MobileNavigation active="private" onPrivate={() => setMobileShowChat(false)} />
+          <aside className="private-sidebar">
+            <header className="private-brand-row">
+              <Link
+                href="/hub"
+                prefetch={false}
+                className="private-back-link"
+                aria-label="Zurück zum Gruppenchat"
+              >
+                <ChevronLeft size={20} aria-hidden="true" />
+              </Link>
+              <div>
+                <strong>ClassHub</strong>
+                <span>Private Nachrichten</span>
+              </div>
+            </header>
+            <section className="private-code-card">
+              <span className="private-eyebrow">DEIN PERSÖNLICHER CODE</span>
+              <strong>
+                {overview?.privateCode ?? (loading ? "Wird erstellt …" : "Nicht verfügbar")}
+              </strong>
+              <button type="button" onClick={copyCode} disabled={!overview?.privateCode}>
+                <Copy size={16} aria-hidden="true" /> Code kopieren
+              </button>
+              <small>Teile ihn nur mit Personen, die dich hinzufügen dürfen.</small>
+            </section>
+            <section className="private-add-section">
+              <h2>Kontakt hinzufügen</h2>
+              <form onSubmit={addContact}>
+                <label htmlFor="private-contact-code">ClassHub-Code</label>
+                <input
+                  id="private-contact-code"
+                  value={codeInput}
+                  onChange={(event) => setCodeInput(event.target.value.toUpperCase())}
+                  placeholder="CH-1234ABCD5678EF90"
+                  maxLength={19}
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  required
+                />
+                <button type="submit" disabled={!codeInput.trim()}>
+                  Anfrage senden
+                </button>
+              </form>
+            </section>
+            <section className="private-requests-section">
+              <h2>
+                Anfragen{" "}
+                {overview?.incomingRequests.length ? `(${overview.incomingRequests.length})` : ""}
+              </h2>
+              {overview?.incomingRequests.length ? (
+                overview.incomingRequests.map((request) => (
+                  <div className="private-request" key={request.id}>
+                    <div className="private-person">
+                      <span className="private-avatar">
+                        {request.username.slice(0, 1).toUpperCase()}
+                      </span>
+                      <strong>{formatDisplayName(request.username)}</strong>
+                    </div>
+                    <div className="private-request-actions">
+                      <button type="button" onClick={() => respondToRequest(request.id, "accept")}>
+                        Annehmen
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => respondToRequest(request.id, "decline")}
+                      >
+                        Ablehnen
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="private-muted">Keine offenen Anfragen.</p>
+              )}
+            </section>
+            <section className="private-contacts-section">
+              <h2>Deine Kontakte</h2>
+              {overview?.contacts.length ? (
+                overview.contacts.map((contact) => (
                   <button
                     type="button"
-                    className="secondary"
-                    onClick={() => respondToRequest(request.id, "decline")}
+                    key={contact.conversationId}
+                    className={
+                      "private-contact " +
+                      (selectedConversationId === contact.conversationId ? "active" : "")
+                    }
+                    onClick={() => {
+                      setSelectedConversationId(contact.conversationId);
+                      setMobileShowChat(true);
+                    }}
                   >
-                    Ablehnen
+                    <span className="private-avatar">
+                      {contact.username.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="private-contact-name">
+                      {formatDisplayName(contact.username)}
+                    </span>
+                    <span className="private-contact-arrow">
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </span>
                   </button>
-                </div>
+                ))
+              ) : (
+                <p className="private-muted">
+                  Noch keine Kontakte. Füge jemanden über den persönlichen Code hinzu.
+                </p>
+              )}
+            </section>
+            <footer className="private-sidebar-footer">
+              Angemeldet als <strong>{username}</strong>
+              <div className="device-push-setting">
+                <span>Push auf diesem Gerät</span>
+                <PushNotificationToggle />
               </div>
-            ))
-          ) : (
-            <p className="private-muted">Keine offenen Anfragen.</p>
-          )}
-        </section>
-        <section className="private-contacts-section">
-          <h2>Deine Kontakte</h2>
-          {overview?.contacts.length ? (
-            overview.contacts.map((contact) => (
-              <button
-                type="button"
-                key={contact.conversationId}
-                className={
-                  "private-contact " +
-                  (selectedConversationId === contact.conversationId ? "active" : "")
-                }
-                onClick={() => {
-                  setSelectedConversationId(contact.conversationId);
-                  setMobileShowChat(true);
-                }}
-              >
-                <span className="private-avatar">{contact.username.slice(0, 1).toUpperCase()}</span>
-                <span className="private-contact-name">{formatDisplayName(contact.username)}</span>
-                <span className="private-contact-arrow">
-                  <ChevronRight size={18} aria-hidden="true" />
-                </span>
-              </button>
-            ))
-          ) : (
-            <p className="private-muted">
-              Noch keine Kontakte. Füge jemanden über den persönlichen Code hinzu.
-            </p>
-          )}
-        </section>
-        <footer className="private-sidebar-footer">
-          Angemeldet als <strong>{username}</strong>
-          <div className="device-push-setting"><span>Push auf diesem Gerät</span><PushNotificationToggle /></div>
-        </footer>
-      </aside></>}
+            </footer>
+          </aside>
+        </>
+      )}
 
       <section className="private-chat-panel">
         {selectedContact ? (
@@ -684,13 +717,23 @@ export default function PrivateMessagesWorkspace({
               <button
                 type="button"
                 className="private-mobile-back"
-                onClick={() => onBack ? onBack() : setMobileShowChat(false)}
+                onClick={() => (onBack ? onBack() : setMobileShowChat(false))}
                 aria-label="Zurück zu den Kontakten"
               >
                 <ChevronLeft size={20} aria-hidden="true" />
               </button>
               <span className="private-avatar large">
-                {selectedContact.avatarUrl ? <Image src={selectedContact.avatarUrl} alt="" width={48} height={48} unoptimized /> : selectedContact.username.slice(0, 1).toUpperCase()}
+                {selectedContact.avatarUrl ? (
+                  <Image
+                    src={selectedContact.avatarUrl}
+                    alt=""
+                    width={48}
+                    height={48}
+                    unoptimized
+                  />
+                ) : (
+                  selectedContact.username.slice(0, 1).toUpperCase()
+                )}
               </span>
               <div className="private-chat-heading">
                 <h1>{formatDisplayName(selectedContact.username)}</h1>
@@ -698,7 +741,9 @@ export default function PrivateMessagesWorkspace({
               </div>
               <div className="private-call-actions">
                 <ChatMuteButton tag={`classhub-private-${selectedContact.conversationId}`} />
-                {onClear && onRestore && <ClearChatControl clearedAt={clearedAt} onClear={onClear} onRestore={onRestore} />}
+                {onClear && onRestore && (
+                  <ClearChatControl clearedAt={clearedAt} onClear={onClear} onRestore={onRestore} />
+                )}
                 <button
                   type="button"
                   title="Sprachanruf starten"
@@ -746,7 +791,11 @@ export default function PrivateMessagesWorkspace({
                           ? formatDisplayName(username)
                           : formatDisplayName(selectedContact.username)}
                       </span>
-                      {quoted.quote && <div className="private-reply-quote"><CornerUpLeft size={14} aria-hidden="true" /> {quoted.quote}</div>}
+                      {quoted.quote && (
+                        <div className="private-reply-quote">
+                          <CornerUpLeft size={14} aria-hidden="true" /> {quoted.quote}
+                        </div>
+                      )}
                       {quoted.text && <FormattedMessage text={quoted.text} />}
                       {message.attachment_url && isImage && (
                         <a
@@ -797,8 +846,15 @@ export default function PrivateMessagesWorkspace({
                         {message.optimistic ? " · Wird gesendet …" : ""}
                       </time>
                       {!message.optimistic && (
-                        <button type="button" className="private-reply-action" aria-label="Auf Nachricht antworten"
-                          onClick={() => { setReplyTarget(message); textareaRef.current?.focus(); }}>
+                        <button
+                          type="button"
+                          className="private-reply-action"
+                          aria-label="Auf Nachricht antworten"
+                          onClick={() => {
+                            setReplyTarget(message);
+                            textareaRef.current?.focus();
+                          }}
+                        >
                           <CornerUpLeft size={14} aria-hidden="true" /> Antworten
                         </button>
                       )}
@@ -810,8 +866,16 @@ export default function PrivateMessagesWorkspace({
                   <span className="private-avatar large">
                     {selectedContact.username.slice(0, 1).toUpperCase()}
                   </span>
-                  <h2>{clearedAt ? "Chatverlauf ausgeblendet" : `Schreib ${formatDisplayName(selectedContact.username)} eine Nachricht.`}</h2>
-                  <p>{clearedAt ? "Neue Nachrichten erscheinen hier." : "Dieser Chat ist nur für euch beide sichtbar."}</p>
+                  <h2>
+                    {clearedAt
+                      ? "Chatverlauf ausgeblendet"
+                      : `Schreib ${formatDisplayName(selectedContact.username)} eine Nachricht.`}
+                  </h2>
+                  <p>
+                    {clearedAt
+                      ? "Neue Nachrichten erscheinen hier."
+                      : "Dieser Chat ist nur für euch beide sichtbar."}
+                  </p>
                 </div>
               )}
             </div>
@@ -820,9 +884,26 @@ export default function PrivateMessagesWorkspace({
               <OfflineDraftNotice />
               {replyTarget && (
                 <div className="composer-reply-preview">
-                  <div><strong>Antwort an {replyTarget.sender_id === currentUserId ? username : selectedContact.username}</strong>
-                    <span>{splitQuotedReply(replyTarget.body).text || replyTarget.attachment_name || "Anhang"}</span></div>
-                  <button type="button" onClick={() => setReplyTarget(null)} aria-label="Antwort abbrechen"><X size={18} aria-hidden="true" /></button>
+                  <div>
+                    <strong>
+                      Antwort an{" "}
+                      {replyTarget.sender_id === currentUserId
+                        ? username
+                        : selectedContact.username}
+                    </strong>
+                    <span>
+                      {splitQuotedReply(replyTarget.body).text ||
+                        replyTarget.attachment_name ||
+                        "Anhang"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyTarget(null)}
+                    aria-label="Antwort abbrechen"
+                  >
+                    <X size={18} aria-hidden="true" />
+                  </button>
                 </div>
               )}
               {selectedFile && (
@@ -838,8 +919,16 @@ export default function PrivateMessagesWorkspace({
                     </span>
                   )}
                   <div className="file-details">
-                    <strong>{selectedFile.type.startsWith("audio/") ? "Sprachnachricht" : selectedFile.name}</strong>
-                    <small>{selectedFile.type.startsWith("audio/") ? "Anhören vor dem Senden" : formatFileSize(selectedFile.size)}</small>
+                    <strong>
+                      {selectedFile.type.startsWith("audio/")
+                        ? "Sprachnachricht"
+                        : selectedFile.name}
+                    </strong>
+                    <small>
+                      {selectedFile.type.startsWith("audio/")
+                        ? "Anhören vor dem Senden"
+                        : formatFileSize(selectedFile.size)}
+                    </small>
                   </div>
                   <button
                     type="button"
@@ -875,7 +964,12 @@ export default function PrivateMessagesWorkspace({
                 </div>
               )}
 
-              <ComposerFormatting inputRef={textareaRef} value={draft} onChange={updateDraft} disabled={recording} />
+              <ComposerFormatting
+                inputRef={textareaRef}
+                value={draft}
+                onChange={updateDraft}
+                disabled={recording}
+              />
               <form className="private-composer" onSubmit={sendMessage}>
                 <input
                   ref={fileInputRef}

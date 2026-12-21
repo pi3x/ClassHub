@@ -18,7 +18,10 @@ export async function isChatMuted(tag: string): Promise<boolean> {
     request.onsuccess = () => resolve(request.result === true);
     request.onerror = () => reject(request.error);
     transaction.oncomplete = () => db.close();
-    transaction.onabort = () => { db.close(); reject(transaction.error); };
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error);
+    };
   });
 }
 
@@ -29,7 +32,13 @@ export async function setChatMuted(tag: string, muted: boolean): Promise<void> {
     const store = transaction.objectStore(storeName);
     if (muted) store.put(true, tag);
     else store.delete(tag);
-    transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onabort = () => { db.close(); reject(transaction.error); };
+    transaction.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    transaction.onabort = () => {
+      db.close();
+      reject(transaction.error);
+    };
   });
 }

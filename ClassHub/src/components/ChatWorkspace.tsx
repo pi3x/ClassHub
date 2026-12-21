@@ -2,16 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import LogoutButton from "@/components/LogoutButton";
+import WorkspaceSidebar from "@/components/WorkspaceSidebar";
 import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
-import PushNotificationToggle from "@/components/PushNotificationToggle";
 import GroupCallWindow from "@/components/GroupCallWindow";
 import CopyGroupCode from "@/components/CopyGroupCode";
 import GroupMark, { groupTone } from "@/components/GroupMark";
 import WorkspaceOverview from "@/components/WorkspaceOverview";
-import PrivateMessagesWorkspace, { type PrivateOverview } from "@/components/PrivateMessagesWorkspace";
-import UnifiedContactsManager from "@/components/UnifiedContactsManager";
+import PrivateMessagesWorkspace, {
+  type PrivateOverview,
+} from "@/components/PrivateMessagesWorkspace";
 import ClearChatControl, { isAfterClear } from "@/components/ClearChatControl";
 import ChatPreferences, { accentStyle, useChatPreferences } from "@/components/ChatPreferences";
 import ChatMuteButton from "@/components/ChatMuteButton";
@@ -38,7 +38,12 @@ import {
   MessagesSquare,
   Download,
   Hash,
-  LayoutGrid, Send, Pin, MessagesSquare as ThreadIcon, PanelsTopLeft, Star, Users,
+  Send,
+  Pin,
+  MessagesSquare as ThreadIcon,
+  PanelsTopLeft,
+  Star,
+  Users,
 } from "lucide-react";
 
 type Group = {
@@ -164,19 +169,30 @@ export default function ChatWorkspace({
       if (!response.ok) throw new Error("Kontakte konnten nicht geladen werden.");
       setPrivateOverview(await response.json());
       setContactsError(false);
-    } catch { setContactsError(true); }
+    } catch {
+      setContactsError(true);
+    }
   }, []);
   useEffect(() => pollWhileVisible(refreshContacts, 15000), [refreshContacts]);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [threadRoot, setThreadRoot] = useState<Message | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [seen, setSeen] = useState<Record<string, string>>({});
-  const [summaries, setSummaries] = useState<Record<string, { id: string; user_id: string; body: string; created_at: string; reply_to_me?: boolean }[]>>({});
+  const [summaries, setSummaries] = useState<
+    Record<
+      string,
+      { id: string; user_id: string; body: string; created_at: string; reply_to_me?: boolean }[]
+    >
+  >({});
   const [workspaceRecords, setWorkspaceRecords] = useState<WorkspaceRecord[]>([]);
   const [appearances, setAppearances] = useState<Record<string, GroupAppearance>>({});
   const [focusMessage, setFocusMessage] = useState("");
   const messageRevision = useRef<{ key: string; value: string } | null>(null);
-  const { preferences, update: updatePreferences, reset: resetPreferences } = useChatPreferences(currentUserId, selectedId);
+  const {
+    preferences,
+    update: updatePreferences,
+    reset: resetPreferences,
+  } = useChatPreferences(currentUserId, selectedId);
   const [mobilePanel, setMobilePanel] = useState<"groups" | "members" | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -187,10 +203,14 @@ export default function ChatWorkspace({
       if (window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
       window.setTimeout(() => {
         const details = document.querySelector<HTMLDetailsElement>(".unified-contact-manager");
-        if (details) { details.open = true; details.scrollIntoView({ block: "nearest" }); }
+        if (details) {
+          details.open = true;
+          details.scrollIntoView({ block: "nearest" });
+        }
       }, 100);
     }
-    if (panel === "groups" && window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
+    if (panel === "groups" && window.matchMedia("(max-width: 700px)").matches)
+      setMobilePanel("groups");
   }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
@@ -198,8 +218,20 @@ export default function ChatWorkspace({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [activeGroupCall, setActiveGroupCall] = useState<{ groupId: string; callId: string; callType: "audio" | "video"; role: "caller" | "callee" } | null>(null);
-  const [availableGroupCall, setAvailableGroupCall] = useState<{ id: string; group_id: string; caller_id: string; call_type: "audio" | "video"; status: "ringing" | "active"; participants: { user_id: string; status: string }[] } | null>(null);
+  const [activeGroupCall, setActiveGroupCall] = useState<{
+    groupId: string;
+    callId: string;
+    callType: "audio" | "video";
+    role: "caller" | "callee";
+  } | null>(null);
+  const [availableGroupCall, setAvailableGroupCall] = useState<{
+    id: string;
+    group_id: string;
+    caller_id: string;
+    call_type: "audio" | "video";
+    status: "ringing" | "active";
+    participants: { user_id: string; status: string }[];
+  } | null>(null);
   const [joiningGroupCall, setJoiningGroupCall] = useState(false);
   const [startingGroupCall, setStartingGroupCall] = useState<"audio" | "video" | null>(null);
 
@@ -235,10 +267,20 @@ export default function ChatWorkspace({
         body: JSON.stringify({ callType }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Gruppenanruf konnte nicht gestartet werden.");
-      setActiveGroupCall({ groupId: selectedGroup.id, callId: data.call.id, callType, role: "caller" });
+      if (!response.ok)
+        throw new Error(data.error || "Gruppenanruf konnte nicht gestartet werden.");
+      setActiveGroupCall({
+        groupId: selectedGroup.id,
+        callId: data.call.id,
+        callType,
+        role: "caller",
+      });
     } catch (callError) {
-      setError(callError instanceof Error ? callError.message : "Gruppenanruf konnte nicht gestartet werden.");
+      setError(
+        callError instanceof Error
+          ? callError.message
+          : "Gruppenanruf konnte nicht gestartet werden.",
+      );
     } finally {
       setStartingGroupCall(null);
     }
@@ -256,15 +298,21 @@ export default function ChatWorkspace({
         const response = await fetch(`/api/groups/${selectedId}/calls`, { cache: "no-store" });
         if (!response.ok) return;
         const data = await response.json();
-        const call = (data.calls ?? []).find((item: {
-          id: string;
-          group_id: string;
-          caller_id: string;
-          call_type: "audio" | "video";
-          status: "ringing" | "active";
-          participants: { user_id: string; status: string }[];
-        }) => ["ringing", "active"].includes(item.status) &&
-          item.participants?.some((participant) => participant.user_id === currentUserId && participant.status === "invited"));
+        const call = (data.calls ?? []).find(
+          (item: {
+            id: string;
+            group_id: string;
+            caller_id: string;
+            call_type: "audio" | "video";
+            status: "ringing" | "active";
+            participants: { user_id: string; status: string }[];
+          }) =>
+            ["ringing", "active"].includes(item.status) &&
+            item.participants?.some(
+              (participant) =>
+                participant.user_id === currentUserId && participant.status === "invited",
+            ),
+        );
         if (alive) setAvailableGroupCall(call ?? null);
       } catch {
         // Beim nächsten Poll erneut versuchen.
@@ -284,11 +332,14 @@ export default function ChatWorkspace({
     setJoiningGroupCall(true);
     setError("");
     try {
-      const response = await fetch(`/api/groups/${selectedGroup.id}/calls/${availableGroupCall.id}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "accept" }),
-      });
+      const response = await fetch(
+        `/api/groups/${selectedGroup.id}/calls/${availableGroupCall.id}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "accept" }),
+        },
+      );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Beitritt zum Gruppenanruf fehlgeschlagen.");
       setActiveGroupCall({
@@ -299,7 +350,11 @@ export default function ChatWorkspace({
       });
       setAvailableGroupCall(null);
     } catch (joinError) {
-      setError(joinError instanceof Error ? joinError.message : "Beitritt zum Gruppenanruf fehlgeschlagen.");
+      setError(
+        joinError instanceof Error
+          ? joinError.message
+          : "Beitritt zum Gruppenanruf fehlgeschlagen.",
+      );
     } finally {
       setJoiningGroupCall(false);
     }
@@ -315,22 +370,31 @@ export default function ChatWorkspace({
     const controller = new AbortController();
     const stop = pollWhileVisible(async () => {
       try {
-        const response = await fetch("/api/group-appearances", { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/group-appearances", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!response.ok) return;
         const data = await response.json();
-        if (!controller.signal.aborted) setAppearances((old) => {
-          const incoming = data.appearances as Record<string, GroupAppearance> ?? {};
-          const next: Record<string, GroupAppearance> = {};
-          let changed = Object.keys(old).length !== Object.keys(incoming).length;
-          for (const [id, value] of Object.entries(incoming)) {
-            next[id] = JSON.stringify(old[id]) === JSON.stringify(value) ? old[id] : value;
-            if (next[id] !== old[id]) changed = true;
-          }
-          return changed ? next : old;
-        });
-      } catch { /* Beim nächsten Aufruf erneut laden. */ }
+        if (!controller.signal.aborted)
+          setAppearances((old) => {
+            const incoming = (data.appearances as Record<string, GroupAppearance>) ?? {};
+            const next: Record<string, GroupAppearance> = {};
+            let changed = Object.keys(old).length !== Object.keys(incoming).length;
+            for (const [id, value] of Object.entries(incoming)) {
+              next[id] = JSON.stringify(old[id]) === JSON.stringify(value) ? old[id] : value;
+              if (next[id] !== old[id]) changed = true;
+            }
+            return changed ? next : old;
+          });
+      } catch {
+        /* Beim nächsten Aufruf erneut laden. */
+      }
     }, 120000);
-    return () => { controller.abort(); stop(); };
+    return () => {
+      controller.abort();
+      stop();
+    };
   }, []);
 
   useEffect(() => {
@@ -341,14 +405,22 @@ export default function ChatWorkspace({
     const controller = new AbortController();
     async function refreshSummaries() {
       try {
-        const response = await fetch("/api/workspace-summary", { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/workspace-summary", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!response.ok) return;
         const data = await response.json();
         if (!controller.signal.aborted) setSummaries(data.summaries ?? {});
-      } catch { /* Beim nächsten Aufruf erneut laden. */ }
+      } catch {
+        /* Beim nächsten Aufruf erneut laden. */
+      }
     }
     const stop = pollWhileVisible(refreshSummaries, 60000);
-    return () => { controller.abort(); stop(); };
+    return () => {
+      controller.abort();
+      stop();
+    };
   }, [groups]);
 
   useEffect(() => {
@@ -364,10 +436,14 @@ export default function ChatWorkspace({
           do {
             const params = new URLSearchParams({ workspace: "1" });
             if (before) params.set("before", before);
-            const response = await fetch(`/api/groups/${selectedId}/messages?${params}`, { cache: "no-store", signal: controller.signal });
+            const response = await fetch(`/api/groups/${selectedId}/messages?${params}`, {
+              cache: "no-store",
+              signal: controller.signal,
+            });
             if (!response.ok) return;
             const data = await response.json();
-            pages.unshift(data.records ?? []); before = data.next ?? null;
+            pages.unshift(data.records ?? []);
+            before = data.next ?? null;
           } while (before);
           const records = pages.flat();
           if (!controller.signal.aborted) {
@@ -379,32 +455,54 @@ export default function ChatWorkspace({
         const incoming: WorkspaceRecord[] = [];
         let offset: number | null = 0;
         while (offset !== null) {
-          const params: URLSearchParams = new URLSearchParams({ workspace: "1", after: cursor, offset: String(offset) });
-          const response = await fetch(`/api/groups/${selectedId}/messages?${params}`, { cache: "no-store", signal: controller.signal });
+          const params: URLSearchParams = new URLSearchParams({
+            workspace: "1",
+            after: cursor,
+            offset: String(offset),
+          });
+          const response = await fetch(`/api/groups/${selectedId}/messages?${params}`, {
+            cache: "no-store",
+            signal: controller.signal,
+          });
           if (!response.ok) return;
           const data = await response.json();
-          incoming.push(...(data.records ?? [])); offset = data.nextOffset ?? null;
+          incoming.push(...(data.records ?? []));
+          offset = data.nextOffset ?? null;
         }
         if (!controller.signal.aborted && incoming.length) {
           cursor = incoming.at(-1)?.created_at ?? cursor;
           setWorkspaceRecords((old) => {
             const byId = new Map([...old, ...incoming].map((record) => [record.id, record]));
-            return [...byId.values()].sort((a,b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+            return [...byId.values()].sort(
+              (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id),
+            );
           });
         }
-      } catch { /* Beim nächsten Intervall erneut laden. */ }
+      } catch {
+        /* Beim nächsten Intervall erneut laden. */
+      }
     }
     const stop = pollWhileVisible(refreshWorkspace, 30000);
-    return () => { controller.abort(); stop(); };
+    return () => {
+      controller.abort();
+      stop();
+    };
   }, [selectedId]);
 
   const workspace = workspaceSnapshot(workspaceRecords);
   const selectedGroup = groups.find((group) => group.id === selectedId);
-  const selectedContact = privateOverview?.contacts.find((contact) => contact.conversationId === selectedPrivateId);
-  const visibleMessages = messages.filter((message) => isAfterClear(message.created_at, clearedChats[`group:${selectedId}`]));
-  const visibleSummaries = Object.fromEntries(Object.entries(summaries).map(([id, items]) =>
-    [id, items.filter((message) => isAfterClear(message.created_at, clearedChats[`group:${id}`]))]
-  ));
+  const selectedContact = privateOverview?.contacts.find(
+    (contact) => contact.conversationId === selectedPrivateId,
+  );
+  const visibleMessages = messages.filter((message) =>
+    isAfterClear(message.created_at, clearedChats[`group:${selectedId}`]),
+  );
+  const visibleSummaries = Object.fromEntries(
+    Object.entries(summaries).map(([id, items]) => [
+      id,
+      items.filter((message) => isAfterClear(message.created_at, clearedChats[`group:${id}`])),
+    ]),
+  );
   const selectedLastCreatedAt = selectedContact?.lastMessage?.createdAt;
   useEffect(() => {
     if (!selectedPrivateId || !selectedLastCreatedAt) return;
@@ -432,7 +530,10 @@ export default function ChatWorkspace({
     : [];
 
   useEffect(() => {
-    if (!selectedFile || !(selectedFile.type.startsWith("image/") || selectedFile.type.startsWith("audio/"))) {
+    if (
+      !selectedFile ||
+      !(selectedFile.type.startsWith("image/") || selectedFile.type.startsWith("audio/"))
+    ) {
       setPreviewUrl("");
       return;
     }
@@ -582,7 +683,10 @@ export default function ChatWorkspace({
     if (!selectedId) return false;
 
     try {
-      const response = await fetch(`/api/groups/${selectedId}/messages${focusMessage ? "?around=" + encodeURIComponent(focusMessage) : ""}`, { cache: "no-store" });
+      const response = await fetch(
+        `/api/groups/${selectedId}/messages${focusMessage ? "?around=" + encodeURIComponent(focusMessage) : ""}`,
+        { cache: "no-store" },
+      );
 
       const data = await response.json();
 
@@ -629,12 +733,20 @@ export default function ChatWorkspace({
     // Gruppen-Anhänge erhalten regelmäßig frische Wiedergabe-URLs.
     const key = selectedId + ":" + focusMessage + ":" + Math.floor(Date.now() / (45 * 60 * 1000));
     try {
-      const response = await fetch(`/api/groups/${selectedId}/messages?revision=1`, { cache: "no-store" });
-      if (!response.ok) { await loadMessages(); return; }
+      const response = await fetch(`/api/groups/${selectedId}/messages?revision=1`, {
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        await loadMessages();
+        return;
+      }
       const data = await response.json();
-      if (messageRevision.current?.key === key && messageRevision.current.value === data.revision) return;
+      if (messageRevision.current?.key === key && messageRevision.current.value === data.revision)
+        return;
       if (await loadMessages()) messageRevision.current = { key, value: data.revision };
-    } catch { await loadMessages(); }
+    } catch {
+      await loadMessages();
+    }
   }, [selectedId, focusMessage, loadMessages]);
 
   useEffect(() => {
@@ -915,16 +1027,26 @@ export default function ChatWorkspace({
 
   function showGroupList() {
     if (window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
-    window.setTimeout(() => document.getElementById("unified-groups-heading")?.scrollIntoView({ block: "nearest" }), 50);
+    window.setTimeout(
+      () => document.getElementById("unified-groups-heading")?.scrollIntoView({ block: "nearest" }),
+      50,
+    );
   }
 
   function showContactList() {
     if (window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
-    window.setTimeout(() => document.getElementById("unified-contacts-heading")?.scrollIntoView({ block: "nearest" }), 50);
+    window.setTimeout(
+      () =>
+        document.getElementById("unified-contacts-heading")?.scrollIntoView({ block: "nearest" }),
+      50,
+    );
   }
 
   function selectGroup(id: string) {
-    if (new URLSearchParams(window.location.search).has("conversationId") || new URLSearchParams(window.location.search).has("panel")) {
+    if (
+      new URLSearchParams(window.location.search).has("conversationId") ||
+      new URLSearchParams(window.location.search).has("panel")
+    ) {
       window.history.replaceState(null, "", "/hub");
     }
     setSelectedPrivateId("");
@@ -934,10 +1056,16 @@ export default function ChatWorkspace({
     setSelectedFile(null);
     setReplyToMessage(null);
     setFocusMessage("");
-    setThreadRoot(null); setToolsOpen(false);
+    setThreadRoot(null);
+    setToolsOpen(false);
     if (id || selectedId) {
-      const nextSeen = { ...seen, ...(selectedId ? { [selectedId]: new Date().toISOString() } : {}), ...(id ? { [id]: new Date().toISOString() } : {}) };
-      setSeen(nextSeen); writeLocal(`seen:${currentUserId}`, nextSeen);
+      const nextSeen = {
+        ...seen,
+        ...(selectedId ? { [selectedId]: new Date().toISOString() } : {}),
+        ...(id ? { [id]: new Date().toISOString() } : {}),
+      };
+      setSeen(nextSeen);
+      writeLocal(`seen:${currentUserId}`, nextSeen);
     }
     setSelectedId(id);
     setMobilePanel(null);
@@ -950,183 +1078,270 @@ export default function ChatWorkspace({
 
   function toggleFavorite(id: string) {
     const next = favorites.includes(id) ? favorites.filter((v) => v !== id) : [...favorites, id];
-    setFavorites(next); writeLocal(`favorites:${currentUserId}`, next);
+    setFavorites(next);
+    writeLocal(`favorites:${currentUserId}`, next);
   }
 
   async function addWorkspaceEvent(event: Parameters<typeof publishWorkspaceEvent>[1]) {
     try {
       const record = await publishWorkspaceEvent(selectedId, event);
       setWorkspaceRecords((old) => [...old, record]);
-    } catch (err) { setError(err instanceof Error ? err.message : "Änderung fehlgeschlagen."); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Änderung fehlgeschlagen.");
+    }
   }
 
   function unreadCount(id: string) {
     if (id === selectedId) return 0;
-    return (visibleSummaries[id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[id] || "")).length;
+    return (visibleSummaries[id] ?? []).filter(
+      (m) => m.user_id !== currentUserId && m.created_at > (seen[id] || ""),
+    ).length;
   }
 
   return (
-    <main className="chat-layout" style={{ ...appearanceStyle(preferences.accent === "auto" && selectedGroup ? appearances[selectedGroup.id] : undefined), ...accentStyle(preferences) }} data-view={selectedPrivateId ? "private" : selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-banner={preferences.banner} data-mobile-panel={mobilePanel ?? undefined}>
-      {selectedId && <GroupWorkspaceTools groupId={selectedId} userId={currentUserId} messages={messages} memberNames={Object.fromEntries(groupMembers.map((m) => [m.user_id, getUsername(m.profiles)]))} refresh={0} open={toolsOpen} onClose={() => setToolsOpen(false)} />}
-      <MobileNavigation active={selectedPrivateId ? "private" : selectedGroup ? "groups" : "overview"}
+    <main
+      className="chat-layout"
+      style={{
+        ...appearanceStyle(
+          preferences.accent === "auto" && selectedGroup
+            ? appearances[selectedGroup.id]
+            : undefined,
+        ),
+        ...accentStyle(preferences),
+      }}
+      data-view={selectedPrivateId ? "private" : selectedGroup ? "group" : "overview"}
+      data-tone={
+        preferences.accent === "auto"
+          ? selectedGroup
+            ? groupTone(selectedGroup.id)
+            : 0
+          : preferences.accent
+      }
+      data-density={preferences.density}
+      data-text-size={preferences.textSize}
+      data-wallpaper={preferences.wallpaper}
+      data-bubbles={preferences.bubbles ? "on" : "off"}
+      data-timestamps={preferences.timestamps ? "on" : "off"}
+      data-banner={preferences.banner}
+      data-mobile-panel={mobilePanel ?? undefined}
+    >
+      {selectedId && (
+        <GroupWorkspaceTools
+          groupId={selectedId}
+          userId={currentUserId}
+          messages={messages}
+          memberNames={Object.fromEntries(
+            groupMembers.map((m) => [m.user_id, getUsername(m.profiles)]),
+          )}
+          refresh={0}
+          open={toolsOpen}
+          onClose={() => setToolsOpen(false)}
+        />
+      )}
+      <MobileNavigation
+        active={selectedPrivateId ? "private" : selectedGroup ? "groups" : "overview"}
         onOverview={() => selectGroup("")}
         onGroups={showGroupList}
-        onPrivate={showContactList} />
-      {threadRoot && selectedId && <MessageThread groupId={selectedId} root={threadRoot} messages={messages} onClose={() => setThreadRoot(null)} onRefresh={async () => { await loadMessages(); }} />}
-      {mobilePanel && (
-        <button className="chat-panel-backdrop" aria-label="Seitenleiste schließen" onClick={() => setMobilePanel(null)} />
+        onPrivate={showContactList}
+      />
+      {threadRoot && selectedId && (
+        <MessageThread
+          groupId={selectedId}
+          root={threadRoot}
+          messages={messages}
+          onClose={() => setThreadRoot(null)}
+          onRefresh={async () => {
+            await loadMessages();
+          }}
+        />
       )}
-      <aside className="chat-sidebar" aria-label="Chats und Kontakte">
-        <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>Schließen</button>
-        <div className="chat-logo">
-          <div className="brand">
-            <Image
-              className="brand-lockup"
-              src="/brand/lockup-dark.svg"
-              alt="ClassHub"
-              width={167}
-              height={41}
-              priority
-            />
-          </div>
-        </div>
-
-        <button type="button" className={`group-item overview-nav ${!selectedGroup && !selectedPrivateId ? "active" : ""}`} onClick={() => selectGroup("")} aria-current={!selectedGroup && !selectedPrivateId ? "page" : undefined}>
-          <span className="group-avatar"><LayoutGrid size={18} aria-hidden="true" /></span>
-          <span>Übersicht</span>
-        </button>
-        <div id="unified-groups-heading" className="sidebar-heading">GRUPPEN</div>
-
-        <div className="group-list">
-          {groups.map((group) => (
-            <button
-              key={group.id}
-              className={`group-item ${selectedId === group.id ? "active" : ""}`}
-              onClick={() => selectGroup(group.id)}
-              title={group.name}
-            >
-              <GroupMark id={group.id} appearance={appearances[group.id]} />
-              <span>{group.name}</span>
-              {favorites.includes(group.id) && <Star size={13} aria-label="Favorit" fill="currentColor" />}
-              {unreadCount(group.id) > 0 && <span className="workspace-badge">{unreadCount(group.id)}</span>}
-            </button>
-          ))}
-        </div>
-
-        <div id="unified-contacts-heading" className="sidebar-heading unified-contacts-heading">KONTAKTE <span>{privateOverview?.contacts.length ?? 0}</span></div>
-        <div className="group-list unified-contact-list">
-          {privateOverview?.contacts
-            .sort((a, b) => (b.lastMessage?.createdAt ?? "").localeCompare(a.lastMessage?.createdAt ?? "") || a.username.localeCompare(b.username))
-            .map((contact) => {
-              const last = contact.lastMessage && isAfterClear(contact.lastMessage.createdAt, clearedChats[`private:${contact.conversationId}`]) ? contact.lastMessage : null;
-              const unread = !!last && last.senderId !== currentUserId && last.createdAt > (privateSeen[contact.conversationId] ?? "") && selectedPrivateId !== contact.conversationId;
-              const preview = last ? (last.type === "audio" ? "Sprachnachricht" : last.body || "Anhang") : "Chat starten";
-              return <button type="button" key={contact.conversationId}
-                className={`group-item unified-contact-row ${selectedPrivateId === contact.conversationId ? "active" : ""}`}
-                onClick={() => selectContact(contact.conversationId)} aria-current={selectedPrivateId === contact.conversationId ? "page" : undefined}>
-                <span className="unified-avatar">{contact.avatarUrl ? <Image src={contact.avatarUrl} alt="" width={36} height={36} unoptimized /> : contact.username.slice(0, 1).toUpperCase()}</span>
-                <span className="unified-row-copy"><strong>{contact.username}</strong><small>{preview}</small></span>
-                {unread && <span className="unified-unread-dot" aria-label="Ungelesene Nachricht" />}
-              </button>;
-            })}
-          {contactsError && <p className="unified-sidebar-note">Kontakte konnten gerade nicht geladen werden.</p>}
-          {!contactsError && privateOverview && !privateOverview.contacts.length && <p className="unified-sidebar-note">Noch keine Kontakte.</p>}
-        </div>
-        <UnifiedContactsManager code={privateOverview?.privateCode ?? ""} requests={privateOverview?.incomingRequests ?? []} onChanged={refreshContacts} onOpen={selectContact} />
-
-        <details className="group-actions-disclosure">
-          <summary><Plus size={17} aria-hidden="true" /> Gruppe hinzufügen</summary>
-        <div className="sidebar-heading">GRUPPE ERSTELLEN</div>
-
-        <form action={createGroup} className="sidebar-form">
-          <input name="name" placeholder="Gruppenname" minLength={2} maxLength={40} required />
-          <button type="submit">
-            <Plus size={18} aria-hidden="true" /> Erstellen
-          </button>
-        </form>
-
-        <div className="sidebar-heading">CODE BEITRETEN</div>
-
-        <form action={joinGroup} className="sidebar-form">
-          <input
-            name="code"
-            placeholder="6-stelliger Code"
-            minLength={6}
-            maxLength={6}
-            pattern="[0-9]{6}"
-            inputMode="numeric"
-            required
-          />
-          <button type="submit">Beitreten</button>
-        </form>
-        </details>
-
-        <div className="sidebar-bottom">
-          <ProfileModal
-            username={username}
-            initialDescription={initialDescription}
-            initialAvatarUrl={initialAvatarUrl}
-            role={selectedGroup?.role ?? null}
-          />
-          <div className="device-push-setting"><span>Push auf diesem Gerät</span><PushNotificationToggle /></div>
-          <LogoutButton />
-        </div>
-      </aside>
+      {mobilePanel && (
+        <button
+          className="chat-panel-backdrop"
+          aria-label="Seitenleiste schließen"
+          onClick={() => setMobilePanel(null)}
+        />
+      )}
+      <WorkspaceSidebar
+        groups={groups}
+        selectedGroup={selectedGroup}
+        selectedId={selectedId}
+        selectedPrivateId={selectedPrivateId}
+        selectGroup={selectGroup}
+        selectContact={selectContact}
+        onClose={() => setMobilePanel(null)}
+        favorites={favorites}
+        appearances={appearances}
+        unreadCount={unreadCount}
+        privateOverview={privateOverview}
+        privateSeen={privateSeen}
+        clearedChats={clearedChats}
+        currentUserId={currentUserId}
+        contactsError={contactsError}
+        refreshContacts={refreshContacts}
+        createGroup={createGroup}
+        joinGroup={joinGroup}
+        username={username}
+        initialDescription={initialDescription}
+        initialAvatarUrl={initialAvatarUrl}
+      />
 
       <section className="chat-main">
         <nav className="chat-mobile-nav" aria-label="Chat-Navigation">
-          <button type="button" onClick={() => setMobilePanel("groups")}>Gruppen</button>
-          {selectedGroup && <button type="button" onClick={() => setMobilePanel("members")}>Mitglieder &amp; Einstellungen</button>}
+          <button type="button" onClick={() => setMobilePanel("groups")}>
+            Gruppen
+          </button>
+          {selectedGroup && (
+            <button type="button" onClick={() => setMobilePanel("members")}>
+              Mitglieder &amp; Einstellungen
+            </button>
+          )}
         </nav>
         {selectedPrivateId ? (
-          selectedContact ? <PrivateMessagesWorkspace key={selectedPrivateId} currentUserId={currentUserId} username={username} embeddedContact={selectedContact} onBack={showContactList}
+          selectedContact ? (
+            <PrivateMessagesWorkspace
+              key={selectedPrivateId}
+              currentUserId={currentUserId}
+              username={username}
+              embeddedContact={selectedContact}
+              onBack={showContactList}
               clearedAt={clearedChats[`private:${selectedPrivateId}`]}
               onClear={() => updateClearMarker(`private:${selectedPrivateId}`, true)}
-              onRestore={() => updateClearMarker(`private:${selectedPrivateId}`, false)} />
-            : <div className="unified-loading">{contactsError ? "Kontakte konnten nicht geladen werden." : privateOverview ? "Dieser Kontakt ist nicht verfügbar." : "Kontakt wird geladen …"} <button type="button" onClick={() => selectGroup("")}>Zur Übersicht</button></div>
+              onRestore={() => updateClearMarker(`private:${selectedPrivateId}`, false)}
+            />
+          ) : (
+            <div className="unified-loading">
+              {contactsError
+                ? "Kontakte konnten nicht geladen werden."
+                : privateOverview
+                  ? "Dieser Kontakt ist nicht verfügbar."
+                  : "Kontakt wird geladen …"}{" "}
+              <button type="button" onClick={() => selectGroup("")}>
+                Zur Übersicht
+              </button>
+            </div>
+          )
         ) : selectedGroup ? (
           <>
             <header key={selectedGroup.id} className="chat-header workspace-group-banner">
-              <BannerArtwork seed={selectedGroup.id} pattern={appearances[selectedGroup.id]?.pattern} />
+              <BannerArtwork
+                seed={selectedGroup.id}
+                pattern={appearances[selectedGroup.id]?.pattern}
+              />
               <div className="chat-header-info">
-                <div className="header-group-mark"><GroupMark id={selectedGroup.id} appearance={appearances[selectedGroup.id]} /></div>
+                <div className="header-group-mark">
+                  <GroupMark id={selectedGroup.id} appearance={appearances[selectedGroup.id]} />
+                </div>
                 <div className="header-group-copy">
-                  <div className="chat-context"><Hash size={14} aria-hidden="true" /> Gruppenraum</div>
+                  <div className="chat-context">
+                    <Hash size={14} aria-hidden="true" /> Gruppenraum
+                  </div>
                   <h1>{selectedGroup.name}</h1>
                   <p>Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder</p>
                 </div>
                 <div className="group-call-actions">
-                  <button type="button" className="group-call-button" title="Gruppen-Sprachanruf starten" aria-label="Gruppen-Sprachanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || !!availableGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("audio")}>
+                  <button
+                    type="button"
+                    className="group-call-button"
+                    title="Gruppen-Sprachanruf starten"
+                    aria-label="Gruppen-Sprachanruf starten"
+                    disabled={
+                      !!startingGroupCall ||
+                      !!activeGroupCall ||
+                      !!availableGroupCall ||
+                      groupMembers.length < 2
+                    }
+                    onClick={() => void startGroupCall("audio")}
+                  >
                     <Phone size={18} aria-hidden="true" />
                   </button>
-                  <button type="button" className="group-call-button" title="Gruppen-Videoanruf starten" aria-label="Gruppen-Videoanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("video")}>
+                  <button
+                    type="button"
+                    className="group-call-button"
+                    title="Gruppen-Videoanruf starten"
+                    aria-label="Gruppen-Videoanruf starten"
+                    disabled={!!startingGroupCall || !!activeGroupCall || groupMembers.length < 2}
+                    onClick={() => void startGroupCall("video")}
+                  >
                     <Video size={18} aria-hidden="true" />
                   </button>
-                  <button type="button" className="group-call-button" title="Gruppenwerkzeuge" aria-label="Gruppenwerkzeuge" onClick={() => setToolsOpen(true)}><PanelsTopLeft size={18} /></button>
-                  <button type="button" className="group-call-button" title="Favorit umschalten" aria-label="Favorit umschalten" aria-pressed={favorites.includes(selectedGroup.id)} onClick={() => toggleFavorite(selectedGroup.id)}><Star size={18} fill={favorites.includes(selectedGroup.id) ? "currentColor" : "none"} /></button>
+                  <button
+                    type="button"
+                    className="group-call-button"
+                    title="Gruppenwerkzeuge"
+                    aria-label="Gruppenwerkzeuge"
+                    onClick={() => setToolsOpen(true)}
+                  >
+                    <PanelsTopLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="group-call-button"
+                    title="Favorit umschalten"
+                    aria-label="Favorit umschalten"
+                    aria-pressed={favorites.includes(selectedGroup.id)}
+                    onClick={() => toggleFavorite(selectedGroup.id)}
+                  >
+                    <Star
+                      size={18}
+                      fill={favorites.includes(selectedGroup.id) ? "currentColor" : "none"}
+                    />
+                  </button>
                   <ChatMuteButton tag={`classhub-group-${selectedGroup.id}`} />
-                  <ClearChatControl className="group-call-button" clearedAt={clearedChats[`group:${selectedGroup.id}`]}
+                  <ClearChatControl
+                    className="group-call-button"
+                    clearedAt={clearedChats[`group:${selectedGroup.id}`]}
                     onClear={() => updateClearMarker(`group:${selectedGroup.id}`, true)}
-                    onRestore={() => updateClearMarker(`group:${selectedGroup.id}`, false)} />
-                  <button type="button" className="group-call-button mobile-members-trigger" title="Mitglieder und Einstellungen" aria-label="Mitglieder und Einstellungen" onClick={() => setMobilePanel("members")}><Users size={18} /></button>
+                    onRestore={() => updateClearMarker(`group:${selectedGroup.id}`, false)}
+                  />
+                  <button
+                    type="button"
+                    className="group-call-button mobile-members-trigger"
+                    title="Mitglieder und Einstellungen"
+                    aria-label="Mitglieder und Einstellungen"
+                    onClick={() => setMobilePanel("members")}
+                  >
+                    <Users size={18} />
+                  </button>
                 </div>
               </div>
 
               <CopyGroupCode code={selectedGroup.join_code} />
             </header>
 
-            {focusMessage && <button type="button" className="workspace-latest" onClick={() => setFocusMessage("")}>Zu den neuesten Nachrichten</button>}
+            {focusMessage && (
+              <button
+                type="button"
+                className="workspace-latest"
+                onClick={() => setFocusMessage("")}
+              >
+                Zu den neuesten Nachrichten
+              </button>
+            )}
             {availableGroupCall && (
               <div className="active-group-call-banner" role="status">
                 <div className="active-group-call-copy">
-                  <strong>{availableGroupCall.call_type === "video" ? "Videoanruf läuft" : "Sprachanruf läuft"}</strong>
+                  <strong>
+                    {availableGroupCall.call_type === "video"
+                      ? "Videoanruf läuft"
+                      : "Sprachanruf läuft"}
+                  </strong>
                   <span>
                     {groupMembers.find((member) => member.user_id === availableGroupCall.caller_id)
-                      ? getUsername(groupMembers.find((member) => member.user_id === availableGroupCall.caller_id)?.profiles ?? null)
-                      : "Ein Gruppenmitglied"} hat den Anruf gestartet.
+                      ? getUsername(
+                          groupMembers.find(
+                            (member) => member.user_id === availableGroupCall.caller_id,
+                          )?.profiles ?? null,
+                        )
+                      : "Ein Gruppenmitglied"}{" "}
+                    hat den Anruf gestartet.
                   </span>
                 </div>
-                <button type="button" onClick={() => void joinActiveGroupCall()} disabled={joiningGroupCall}>
+                <button
+                  type="button"
+                  onClick={() => void joinActiveGroupCall()}
+                  disabled={joiningGroupCall}
+                >
                   {joiningGroupCall ? "Verbinde …" : "Beitreten"}
                 </button>
               </div>
@@ -1145,9 +1360,19 @@ export default function ChatWorkspace({
                 <div className="empty-chat">Nachrichten werden geladen …</div>
               ) : visibleMessages.length === 0 ? (
                 <div className="empty-chat">
-                  <span className="empty-chat-symbol"><MessagesSquare size={26} aria-hidden="true" /></span>
-                  <h2>{clearedChats[`group:${selectedGroup.id}`] ? "Chatverlauf ausgeblendet" : `Willkommen in ${selectedGroup.name}!`}</h2>
-                  <p>{clearedChats[`group:${selectedGroup.id}`] ? "Neue Nachrichten erscheinen hier." : "Hier ist noch nichts los. Schreib die erste Nachricht."}</p>
+                  <span className="empty-chat-symbol">
+                    <MessagesSquare size={26} aria-hidden="true" />
+                  </span>
+                  <h2>
+                    {clearedChats[`group:${selectedGroup.id}`]
+                      ? "Chatverlauf ausgeblendet"
+                      : `Willkommen in ${selectedGroup.name}!`}
+                  </h2>
+                  <p>
+                    {clearedChats[`group:${selectedGroup.id}`]
+                      ? "Neue Nachrichten erscheinen hier."
+                      : "Hier ist noch nichts los. Schreib die erste Nachricht."}
+                  </p>
                 </div>
               ) : (
                 visibleMessages.map((message) => {
@@ -1155,7 +1380,11 @@ export default function ChatWorkspace({
                   const isAudio = message.attachment_type?.startsWith("audio/");
 
                   return (
-                    <article data-message-id={message.id} className={`chat-message ${message.user_id === currentUserId ? "is-own" : ""}`} key={message.id}>
+                    <article
+                      data-message-id={message.id}
+                      className={`chat-message ${message.user_id === currentUserId ? "is-own" : ""}`}
+                      key={message.id}
+                    >
                       <div className="message-avatar" data-tone={groupTone(message.user_id)}>
                         {getUsername(message.profiles).slice(0, 1).toUpperCase()}
                       </div>
@@ -1197,7 +1426,11 @@ export default function ChatWorkspace({
                         )}
 
                         {message.attachment_url && isAudio && (
-                          <AudioMessagePlayer key={message.id} src={message.attachment_url} sourceKey={message.id} />
+                          <AudioMessagePlayer
+                            key={message.id}
+                            src={message.attachment_url}
+                            sourceKey={message.id}
+                          />
                         )}
 
                         {message.attachment_url && !isImage && !isAudio && (
@@ -1233,8 +1466,36 @@ export default function ChatWorkspace({
                             <CornerUpLeft size={16} aria-hidden="true" /> Antworten
                           </button>
 
-                          <button type="button" className="message-reply-button" title="Antwortverlauf öffnen" aria-label="Antwortverlauf öffnen" onClick={() => setThreadRoot(message)}><ThreadIcon size={16} /></button>
-                          <button type="button" className="message-reply-button" title="Nachricht anheften" aria-label="Nachricht anheften" onClick={() => void addWorkspaceEvent({ kind: "pin", id: message.id, active: true, excerpt: (message.body || message.attachment_name || "Anhang").slice(0, 1000), author: getUsername(message.profiles) })}><Pin size={16} /></button>
+                          <button
+                            type="button"
+                            className="message-reply-button"
+                            title="Antwortverlauf öffnen"
+                            aria-label="Antwortverlauf öffnen"
+                            onClick={() => setThreadRoot(message)}
+                          >
+                            <ThreadIcon size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="message-reply-button"
+                            title="Nachricht anheften"
+                            aria-label="Nachricht anheften"
+                            onClick={() =>
+                              void addWorkspaceEvent({
+                                kind: "pin",
+                                id: message.id,
+                                active: true,
+                                excerpt: (
+                                  message.body ||
+                                  message.attachment_name ||
+                                  "Anhang"
+                                ).slice(0, 1000),
+                                author: getUsername(message.profiles),
+                              })
+                            }
+                          >
+                            <Pin size={16} />
+                          </button>
                         </div>
                       </div>
                     </article>
@@ -1252,7 +1513,6 @@ export default function ChatWorkspace({
                   </span>
                 </div>
               )}
-
             </div>
 
             <div className="chat-composer">
@@ -1312,8 +1572,16 @@ export default function ChatWorkspace({
                   )}
 
                   <div className="file-details">
-                    <strong>{selectedFile.type.startsWith("audio/") ? "Sprachnachricht" : selectedFile.name}</strong>
-                    <small>{selectedFile.type.startsWith("audio/") ? "Anhören vor dem Senden" : formatFileSize(selectedFile.size)}</small>
+                    <strong>
+                      {selectedFile.type.startsWith("audio/")
+                        ? "Sprachnachricht"
+                        : selectedFile.name}
+                    </strong>
+                    <small>
+                      {selectedFile.type.startsWith("audio/")
+                        ? "Anhören vor dem Senden"
+                        : formatFileSize(selectedFile.size)}
+                    </small>
                   </div>
 
                   <button
@@ -1352,7 +1620,12 @@ export default function ChatWorkspace({
                 </div>
               )}
 
-              <ComposerFormatting inputRef={composerRef} value={messageText} onChange={setMessageText} disabled={recording} />
+              <ComposerFormatting
+                inputRef={composerRef}
+                value={messageText}
+                onChange={setMessageText}
+                disabled={recording}
+              />
               <form className="composer-inner" onSubmit={sendMessage}>
                 <input
                   ref={fileInputRef}
@@ -1410,7 +1683,13 @@ export default function ChatWorkspace({
                     type="submit"
                     disabled={sending || recording || (!messageText.trim() && !selectedFile)}
                   >
-                    {sending ? "Lädt …" : <><Send size={17} aria-hidden="true" /> Senden</>}
+                    {sending ? (
+                      "Lädt …"
+                    ) : (
+                      <>
+                        <Send size={17} aria-hidden="true" /> Senden
+                      </>
+                    )}
                   </button>
                 )}
               </form>
@@ -1421,85 +1700,158 @@ export default function ChatWorkspace({
             </div>
           </>
         ) : (
-          <WorkspaceOverview contacts={privateOverview?.contacts ?? []} contactsError={contactsError} onSelectContact={selectContact} onOpenContacts={showContactList} appearances={appearances} username={username} summaries={visibleSummaries} seen={seen} currentUserId={currentUserId} onSelectMessage={selectResult} groups={groups.slice().sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(summaries[a.id]?.[0]?.created_at ?? ""))} onSelectGroup={selectGroup} />
+          <WorkspaceOverview
+            contacts={privateOverview?.contacts ?? []}
+            contactsError={contactsError}
+            onSelectContact={selectContact}
+            onOpenContacts={showContactList}
+            appearances={appearances}
+            username={username}
+            summaries={visibleSummaries}
+            seen={seen}
+            currentUserId={currentUserId}
+            onSelectMessage={selectResult}
+            groups={groups
+              .slice()
+              .sort(
+                (a, b) =>
+                  Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) ||
+                  (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(
+                    summaries[a.id]?.[0]?.created_at ?? "",
+                  ),
+              )}
+            onSelectGroup={selectGroup}
+          />
         )}
       </section>
 
       {/* RECHTE MITGLIEDERLISTE MIT ANKLICKBARER PROFILANSICHT */}
 
-      <aside className="chat-sidebar right" aria-label="Mitglieder und Gruppeneinstellungen" tabIndex={0}>
-        <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>Schließen</button>
+      <aside
+        className="chat-sidebar right"
+        aria-label="Mitglieder und Gruppeneinstellungen"
+        tabIndex={0}
+      >
+        <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>
+          Schließen
+        </button>
         <details className="workspace-panel-section" open>
-        <summary><span>Mitglieder</span><small>{groupMembers.length}</small></summary>
-        <div className="members-panel-title panel-title-hidden">Mitglieder</div>
-        <div className="members-panel-status">
-          <span className="profile-online-dot online" />
-          {presence.filter((person) => person.online && groupMembers.some((member) => member.user_id === person.user_id)).length} online · {groupMembers.length} Mitglieder
-        </div>
-        <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
+          <summary>
+            <span>Mitglieder</span>
+            <small>{groupMembers.length}</small>
+          </summary>
+          <div className="members-panel-title panel-title-hidden">Mitglieder</div>
+          <div className="members-panel-status">
+            <span className="profile-online-dot online" />
+            {
+              presence.filter(
+                (person) =>
+                  person.online && groupMembers.some((member) => member.user_id === person.user_id),
+              ).length
+            }{" "}
+            online · {groupMembers.length} Mitglieder
+          </div>
+          <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
-      {selectedGroup && groupMembers.length ? (
-          groupMembers.map((member) => {
-            const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles;
+          {selectedGroup && groupMembers.length ? (
+            groupMembers.map((member) => {
+              const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles;
 
-            const name = profile?.username ?? "Unbekannt";
+              const name = profile?.username ?? "Unbekannt";
 
-            const presenceMember = presence.find((person) => person.user_id === member.user_id);
+              const presenceMember = presence.find((person) => person.user_id === member.user_id);
 
-            const isOnline = presenceMember?.online ?? false;
-            const isOwnProfile = member.user_id === currentUserId;
+              const isOnline = presenceMember?.online ?? false;
+              const isOwnProfile = member.user_id === currentUserId;
 
-            return (
-              <div className="member-item" key={member.user_id}>
-                {workspace.statuses.has(member.user_id) && <span className="workspace-member-status">{({ online: "Online", lernen: "Beim Lernen", beschaeftigt: "Beschäftigt", abwesend: "Abwesend" } as Record<string, string>)[workspace.statuses.get(member.user_id) ?? ""] || ""}</span>}
-                <ProfileModal
-                  username={name}
-                  initialDescription={profile?.description ?? ""}
-                  initialAvatarUrl={profile?.avatar_url ?? null}
-                  role={member.role}
-                  isOwnProfile={isOwnProfile}
-                  isOnline={isOnline}
-                  privateCode={profile?.private_code ?? null}
-                />
-              </div>
-            );
-          })
-        ) : (
-          <p className="members-empty">Keine Mitglieder gefunden.</p>
+              return (
+                <div className="member-item" key={member.user_id}>
+                  {workspace.statuses.has(member.user_id) && (
+                    <span className="workspace-member-status">
+                      {(
+                        {
+                          online: "Online",
+                          lernen: "Beim Lernen",
+                          beschaeftigt: "Beschäftigt",
+                          abwesend: "Abwesend",
+                        } as Record<string, string>
+                      )[workspace.statuses.get(member.user_id) ?? ""] || ""}
+                    </span>
+                  )}
+                  <ProfileModal
+                    username={name}
+                    initialDescription={profile?.description ?? ""}
+                    initialAvatarUrl={profile?.avatar_url ?? null}
+                    role={member.role}
+                    isOwnProfile={isOwnProfile}
+                    isOnline={isOnline}
+                    privateCode={profile?.private_code ?? null}
+                  />
+                </div>
+              );
+            })
+          ) : (
+            <p className="members-empty">Keine Mitglieder gefunden.</p>
+          )}
+        </details>
+        {selectedGroup && (
+          <details className="workspace-panel-section">
+            <summary>
+              <span>Gruppenwerkzeuge</span>
+            </summary>
+            <button
+              type="button"
+              className="panel-open-tools"
+              onClick={() => {
+                setToolsOpen(true);
+                setMobilePanel(null);
+              }}
+            >
+              <PanelsTopLeft size={16} /> Werkzeuge öffnen
+            </button>
+          </details>
+        )}
+        {selectedGroup && (
+          <details className="workspace-panel-section">
+            <summary>
+              <span>Persönliche Darstellung</span>
+            </summary>
+            <ChatPreferences
+              value={preferences}
+              onChange={updatePreferences}
+              onReset={resetPreferences}
+            />
+          </details>
         )}
 
-        </details>
-        {selectedGroup && <details className="workspace-panel-section">
-          <summary><span>Gruppenwerkzeuge</span></summary>
-          <button type="button" className="panel-open-tools" onClick={() => { setToolsOpen(true); setMobilePanel(null); }}><PanelsTopLeft size={16} /> Werkzeuge öffnen</button>
-        </details>}
-        {selectedGroup && <details className="workspace-panel-section">
-          <summary><span>Persönliche Darstellung</span></summary>
-          <ChatPreferences value={preferences} onChange={updatePreferences} onReset={resetPreferences} />
-        </details>}
-
-        {selectedGroup && <details className="workspace-panel-section">
-          <summary><span>Gruppenverwaltung</span></summary>
-          <GroupManagementPanel
-            appearance={appearances[selectedGroup.id]}
-            onAppearanceSaved={(appearance) => setAppearances((old) => ({ ...old, [selectedGroup.id]: appearance }))}
-            groupId={selectedGroup.id}
-            groupName={selectedGroup.name}
-            joinCode={selectedGroup.join_code}
-            role={selectedGroup.role}
-            currentUserId={currentUserId}
-            members={groupMembers}
-            onGroupUpdated={(name, joinCode) => {
-              setGroups((previous) =>
-                previous.map((group) =>
-                  group.id === selectedGroup.id
-                    ? { ...group, name, join_code: joinCode ?? group.join_code }
-                    : group,
-                ),
-              );
-            }}
-          />
-        </details>}
+        {selectedGroup && (
+          <details className="workspace-panel-section">
+            <summary>
+              <span>Gruppenverwaltung</span>
+            </summary>
+            <GroupManagementPanel
+              appearance={appearances[selectedGroup.id]}
+              onAppearanceSaved={(appearance) =>
+                setAppearances((old) => ({ ...old, [selectedGroup.id]: appearance }))
+              }
+              groupId={selectedGroup.id}
+              groupName={selectedGroup.name}
+              joinCode={selectedGroup.join_code}
+              role={selectedGroup.role}
+              currentUserId={currentUserId}
+              members={groupMembers}
+              onGroupUpdated={(name, joinCode) => {
+                setGroups((previous) =>
+                  previous.map((group) =>
+                    group.id === selectedGroup.id
+                      ? { ...group, name, join_code: joinCode ?? group.join_code }
+                      : group,
+                  ),
+                );
+              }}
+            />
+          </details>
+        )}
       </aside>
 
       {activeGroupCall && (

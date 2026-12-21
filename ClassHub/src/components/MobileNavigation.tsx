@@ -14,26 +14,52 @@ export default function MobileNavigation({ active, onOverview, onGroups, onPriva
   return (
     <nav className="mobile-bottom-nav" aria-label="Hauptnavigation">
       {onOverview ? (
-        <button type="button" aria-current={active === "overview" ? "page" : undefined} onClick={onOverview}>
-          <LayoutGrid size={21} /><span>Übersicht</span>
+        <button
+          type="button"
+          aria-current={active === "overview" ? "page" : undefined}
+          onClick={onOverview}
+        >
+          <LayoutGrid size={21} />
+          <span>Übersicht</span>
         </button>
       ) : (
-        <Link href="/hub" prefetch={false}><LayoutGrid size={21} /><span>Übersicht</span></Link>
+        <Link href="/hub" prefetch={false}>
+          <LayoutGrid size={21} />
+          <span>Übersicht</span>
+        </Link>
       )}
       {onGroups ? (
-        <button type="button" aria-current={active === "groups" ? "page" : undefined} onClick={onGroups}>
-          <Users size={21} /><span>Chats</span>
+        <button
+          type="button"
+          aria-current={active === "groups" ? "page" : undefined}
+          onClick={onGroups}
+        >
+          <Users size={21} />
+          <span>Chats</span>
         </button>
       ) : (
-        <Link href="/hub?panel=groups" prefetch={false}><Users size={21} /><span>Chats</span></Link>
+        <Link href="/hub?panel=groups" prefetch={false}>
+          <Users size={21} />
+          <span>Chats</span>
+        </Link>
       )}
       {onPrivate ? (
-        <button type="button" aria-current={active === "private" ? "page" : undefined} onClick={onPrivate}>
-          <MessagesSquare size={21} /><span>Kontakte</span>
+        <button
+          type="button"
+          aria-current={active === "private" ? "page" : undefined}
+          onClick={onPrivate}
+        >
+          <MessagesSquare size={21} />
+          <span>Kontakte</span>
         </button>
       ) : (
-        <Link href="/private" prefetch={false} aria-current={active === "private" ? "page" : undefined}>
-          <MessagesSquare size={21} /><span>Kontakte</span>
+        <Link
+          href="/private"
+          prefetch={false}
+          aria-current={active === "private" ? "page" : undefined}
+        >
+          <MessagesSquare size={21} />
+          <span>Kontakte</span>
         </Link>
       )}
     </nav>

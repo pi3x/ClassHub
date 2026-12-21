@@ -4,7 +4,12 @@ import { useState, type FormEvent } from "react";
 import { Copy, UserPlus } from "lucide-react";
 import type { IncomingRequest } from "@/components/PrivateMessagesWorkspace";
 
-export default function UnifiedContactsManager({ code, requests, onChanged, onOpen }: {
+export default function UnifiedContactsManager({
+  code,
+  requests,
+  onChanged,
+  onOpen,
+}: {
   code: string;
   requests: IncomingRequest[];
   onChanged: () => Promise<void>;
@@ -20,7 +25,9 @@ export default function UnifiedContactsManager({ code, requests, onChanged, onOp
     setFeedback("");
     try {
       const response = await fetch("/api/private/requests", {
-        method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Anfrage konnte nicht verarbeitet werden.");
@@ -51,19 +58,56 @@ export default function UnifiedContactsManager({ code, requests, onChanged, onOp
 
   return (
     <details className="unified-contact-manager">
-      <summary><UserPlus size={16} /> Kontakte verwalten {requests.length > 0 && <span className="workspace-badge">{requests.length}</span>}</summary>
+      <summary>
+        <UserPlus size={16} /> Kontakte verwalten{" "}
+        {requests.length > 0 && <span className="workspace-badge">{requests.length}</span>}
+      </summary>
       <div className="unified-contact-content">
-        {code && <div className="unified-personal-code"><small>Dein persönlicher Code</small><strong>{code}</strong><button type="button" onClick={() => void copyCode()}><Copy size={14} /> Kopieren</button></div>}
+        {code && (
+          <div className="unified-personal-code">
+            <small>Dein persönlicher Code</small>
+            <strong>{code}</strong>
+            <button type="button" onClick={() => void copyCode()}>
+              <Copy size={14} /> Kopieren
+            </button>
+          </div>
+        )}
         <form onSubmit={submit}>
           <label htmlFor="unified-contact-code">Kontakt per Code hinzufügen</label>
-          <input id="unified-contact-code" value={input} onChange={(event) => setInput(event.target.value.toUpperCase())} placeholder="CH-…" maxLength={19} required />
-          <button type="submit" disabled={busy}>Anfrage senden</button>
+          <input
+            id="unified-contact-code"
+            value={input}
+            onChange={(event) => setInput(event.target.value.toUpperCase())}
+            placeholder="CH-…"
+            maxLength={19}
+            required
+          />
+          <button type="submit" disabled={busy}>
+            Anfrage senden
+          </button>
         </form>
-        {requests.map((request) => <div className="unified-request" key={request.id}>
-          <strong>{request.username}</strong><small>Kontaktanfrage</small>
-          <div><button type="button" disabled={busy} onClick={() => void send("PATCH", { requestId: request.id, action: "accept" })}>Annehmen</button>
-          <button type="button" disabled={busy} onClick={() => void send("PATCH", { requestId: request.id, action: "decline" })}>Ablehnen</button></div>
-        </div>)}
+        {requests.map((request) => (
+          <div className="unified-request" key={request.id}>
+            <strong>{request.username}</strong>
+            <small>Kontaktanfrage</small>
+            <div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void send("PATCH", { requestId: request.id, action: "accept" })}
+              >
+                Annehmen
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void send("PATCH", { requestId: request.id, action: "decline" })}
+              >
+                Ablehnen
+              </button>
+            </div>
+          </div>
+        ))}
         {feedback && <p role="status">{feedback}</p>}
       </div>
     </details>

@@ -152,7 +152,9 @@ export default function ProfileModal({
       if (!response.ok) throw new Error(data.error || "Anfrage konnte nicht gesendet werden.");
       setContactStatus("Kontaktanfrage gesendet.");
     } catch (error) {
-      setContactStatus(error instanceof Error ? error.message : "Anfrage konnte nicht gesendet werden.");
+      setContactStatus(
+        error instanceof Error ? error.message : "Anfrage konnte nicht gesendet werden.",
+      );
     } finally {
       setSendingRequest(false);
     }
@@ -301,11 +303,23 @@ export default function ProfileModal({
                 <label>Persönlicher Kontaktcode</label>
                 <div className="profile-code-row">
                   <strong>{privateCode}</strong>
-                  <button type="button" onClick={() => void copyPrivateCode()} aria-label="Kontaktcode kopieren"><Copy size={16} aria-hidden="true" /></button>
+                  <button
+                    type="button"
+                    onClick={() => void copyPrivateCode()}
+                    aria-label="Kontaktcode kopieren"
+                  >
+                    <Copy size={16} aria-hidden="true" />
+                  </button>
                 </div>
                 {!isOwnProfile && (
-                  <button type="button" className="profile-request-button" disabled={sendingRequest} onClick={() => void sendContactRequest()}>
-                    <Send size={16} aria-hidden="true" /> {sendingRequest ? "Wird gesendet …" : "Kontaktanfrage senden"}
+                  <button
+                    type="button"
+                    className="profile-request-button"
+                    disabled={sendingRequest}
+                    onClick={() => void sendContactRequest()}
+                  >
+                    <Send size={16} aria-hidden="true" />{" "}
+                    {sendingRequest ? "Wird gesendet …" : "Kontaktanfrage senden"}
                   </button>
                 )}
                 {contactStatus && <span role="status">{contactStatus}</span>}

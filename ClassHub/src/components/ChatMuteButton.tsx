@@ -13,10 +13,19 @@ export default function ChatMuteButton({ tag }: { tag: string }) {
     let active = true;
     setReady(false);
     setError("");
-    isChatMuted(tag).then((value) => {
-      if (active) { setMuted(value); setReady(true); }
-    }).catch(() => { if (active) setError("Einstellung nicht verfügbar."); });
-    return () => { active = false; };
+    isChatMuted(tag)
+      .then((value) => {
+        if (active) {
+          setMuted(value);
+          setReady(true);
+        }
+      })
+      .catch(() => {
+        if (active) setError("Einstellung nicht verfügbar.");
+      });
+    return () => {
+      active = false;
+    };
   }, [tag]);
 
   async function toggle() {
@@ -27,14 +36,25 @@ export default function ChatMuteButton({ tag }: { tag: string }) {
       setError("");
     } catch {
       setError("Einstellung konnte nicht gespeichert werden.");
-    } finally { setReady(true); }
+    } finally {
+      setReady(true);
+    }
   }
 
-  const label = muted ? "Benachrichtigungen für diesen Chat einschalten" : "Diesen Chat stummschalten";
+  const label = muted
+    ? "Benachrichtigungen für diesen Chat einschalten"
+    : "Diesen Chat stummschalten";
   return (
     <div className="chat-mute-control">
-      <button type="button" className={`chat-mute-button ${muted ? "is-muted" : ""}`}
-        onClick={() => void toggle()} disabled={!ready} aria-pressed={muted} aria-label={label} title={label}>
+      <button
+        type="button"
+        className={`chat-mute-button ${muted ? "is-muted" : ""}`}
+        onClick={() => void toggle()}
+        disabled={!ready}
+        aria-pressed={muted}
+        aria-label={label}
+        title={label}
+      >
         {muted ? <BellOff size={19} aria-hidden="true" /> : <Bell size={19} aria-hidden="true" />}
       </button>
       {error && <span role="status">{error}</span>}

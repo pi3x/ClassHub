@@ -25,12 +25,27 @@ export default function CopyGroupCode({ code }: { code: string }) {
 
   return (
     <div className="copy-group-code">
-      <button type="button" className="chat-code copy-code-button" onClick={() => void copyCode()} aria-label={`Gruppencode ${code} kopieren`}>
-        <span>Code: <strong>{code}</strong></span>
-        {status === "copied" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+      <button
+        type="button"
+        className="chat-code copy-code-button"
+        onClick={() => void copyCode()}
+        aria-label={`Gruppencode ${code} kopieren`}
+      >
+        <span>
+          Code: <strong>{code}</strong>
+        </span>
+        {status === "copied" ? (
+          <Check size={16} aria-hidden="true" />
+        ) : (
+          <Copy size={16} aria-hidden="true" />
+        )}
       </button>
       <span className="copy-code-status" role="status">
-        {status === "copied" ? "Code kopiert!" : status === "error" ? "Kopieren nicht möglich." : ""}
+        {status === "copied"
+          ? "Code kopiert!"
+          : status === "error"
+            ? "Kopieren nicht möglich."
+            : ""}
       </span>
     </div>
   );

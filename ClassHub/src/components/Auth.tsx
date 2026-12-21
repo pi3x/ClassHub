@@ -66,9 +66,15 @@ export default function Auth() {
             Platz.
           </p>
           <div className="hero-features" aria-label="Funktionen">
-            <span><Users size={16} aria-hidden="true" /> Gruppen</span>
-            <span><MessagesSquare size={16} aria-hidden="true" /> Nachrichten</span>
-            <span><Phone size={16} aria-hidden="true" /> Anrufe</span>
+            <span>
+              <Users size={16} aria-hidden="true" /> Gruppen
+            </span>
+            <span>
+              <MessagesSquare size={16} aria-hidden="true" /> Nachrichten
+            </span>
+            <span>
+              <Phone size={16} aria-hidden="true" /> Anrufe
+            </span>
           </div>
         </div>
         <div className="hero-foot">CLASSHUB · GEMEINSAM MEHR ERREICHEN</div>

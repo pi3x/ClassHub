@@ -107,7 +107,8 @@ export async function GET() {
 
     const conversationIds = (conversationsResult.data ?? []).map((conversation) => conversation.id);
     const latestResult = conversationIds.length
-      ? await supabaseAdmin.from("private_messages")
+      ? await supabaseAdmin
+          .from("private_messages")
           .select("conversation_id, sender_id, body, created_at, message_type")
           .in("conversation_id", conversationIds)
           .order("created_at", { ascending: false })
@@ -133,7 +134,14 @@ export async function GET() {
               userId: profile.id,
               username: profile.username,
               avatarUrl: profile.avatar_url ?? null,
-              lastMessage: last ? { body: last.body, createdAt: last.created_at, senderId: last.sender_id, type: last.message_type } : null,
+              lastMessage: last
+                ? {
+                    body: last.body,
+                    createdAt: last.created_at,
+                    senderId: last.sender_id,
+                    type: last.message_type,
+                  }
+                : null,
             }
           : null;
       })

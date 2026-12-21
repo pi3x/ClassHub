@@ -145,7 +145,12 @@ export default function GroupManagementPanel(props: Props) {
 
       {(isOwner || isAdmin) && (
         <>
-          <GroupAppearanceEditor key={groupId} groupId={groupId} appearance={props.appearance} onSaved={props.onAppearanceSaved} />
+          <GroupAppearanceEditor
+            key={groupId}
+            groupId={groupId}
+            appearance={props.appearance}
+            onSaved={props.onAppearanceSaved}
+          />
           <div className="group-code-management">
             <span>Beitrittscode</span>
             <CopyGroupCode code={joinCode} />
@@ -170,63 +175,63 @@ export default function GroupManagementPanel(props: Props) {
       {(isOwner || isAdmin) && (
         <details className="group-settings-section">
           <summary>Mitglieder &amp; Rollen</summary>
-        <div className="group-member-controls">
-          {members
-            .filter((member) => member.user_id !== currentUserId)
-            .map((member) => (
-              <div className="group-member-control" key={member.user_id}>
-                <span>{memberName(member)}</span>
-                <small>
-                  {member.role === "owner"
-                    ? "Owner"
-                    : member.role === "admin"
-                      ? "Admin"
-                      : "Mitglied"}
-                </small>
-                {isOwner && member.role !== "owner" && (
-                  <select
-                    aria-label={"Rolle von " + memberName(member)}
-                    value={member.role}
-                    disabled={busy}
-                    onChange={(event) => changeRole(member.user_id, event.target.value)}
-                  >
-                    <option value="member">Mitglied</option>
-                    <option value="admin">Admin</option>
-                  </select>
-                )}
-                {member.role !== "owner" && (
-                  <button
-                    type="button"
-                    className="group-remove-button"
-                    disabled={busy}
-                    onClick={() => removeMember(member.user_id, memberName(member))}
-                  >
-                    Entfernen
-                  </button>
-                )}
-              </div>
-            ))}
-        </div>
-      {isOwner && (
-        <div className="group-owner-transfer">
-          <label htmlFor={"successor-" + groupId}>Nachfolger beim Verlassen</label>
-          <select
-            id={"successor-" + groupId}
-            value={successorId}
-            onChange={(event) => setSuccessorId(event.target.value)}
-          >
-            <option value="">Admin auswählen …</option>
-            {admins.map((admin) => (
-              <option key={admin.user_id} value={admin.user_id}>
-                {memberName(admin)}
-              </option>
-            ))}
-          </select>
-          {admins.length === 0 && (
-            <small>Es gibt noch keinen Admin. Ernenne zuerst ein Mitglied zum Admin.</small>
+          <div className="group-member-controls">
+            {members
+              .filter((member) => member.user_id !== currentUserId)
+              .map((member) => (
+                <div className="group-member-control" key={member.user_id}>
+                  <span>{memberName(member)}</span>
+                  <small>
+                    {member.role === "owner"
+                      ? "Owner"
+                      : member.role === "admin"
+                        ? "Admin"
+                        : "Mitglied"}
+                  </small>
+                  {isOwner && member.role !== "owner" && (
+                    <select
+                      aria-label={"Rolle von " + memberName(member)}
+                      value={member.role}
+                      disabled={busy}
+                      onChange={(event) => changeRole(member.user_id, event.target.value)}
+                    >
+                      <option value="member">Mitglied</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                  )}
+                  {member.role !== "owner" && (
+                    <button
+                      type="button"
+                      className="group-remove-button"
+                      disabled={busy}
+                      onClick={() => removeMember(member.user_id, memberName(member))}
+                    >
+                      Entfernen
+                    </button>
+                  )}
+                </div>
+              ))}
+          </div>
+          {isOwner && (
+            <div className="group-owner-transfer">
+              <label htmlFor={"successor-" + groupId}>Nachfolger beim Verlassen</label>
+              <select
+                id={"successor-" + groupId}
+                value={successorId}
+                onChange={(event) => setSuccessorId(event.target.value)}
+              >
+                <option value="">Admin auswählen …</option>
+                {admins.map((admin) => (
+                  <option key={admin.user_id} value={admin.user_id}>
+                    {memberName(admin)}
+                  </option>
+                ))}
+              </select>
+              {admins.length === 0 && (
+                <small>Es gibt noch keinen Admin. Ernenne zuerst ein Mitglied zum Admin.</small>
+              )}
+            </div>
           )}
-        </div>
-      )}
         </details>
       )}
 

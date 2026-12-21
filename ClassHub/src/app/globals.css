@@ -20,7 +20,13 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
 }
 
 button,
@@ -4033,7 +4039,6 @@ a:active {
   }
 }
 
-
 /* Gruppenanrufe */
 .group-call-actions {
   display: inline-flex;
@@ -4046,19 +4051,21 @@ a:active {
   justify-content: center;
   width: 38px;
   height: 38px;
-  border: 1px solid var(--border, rgba(255,255,255,.14));
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
   border-radius: 12px;
-  background: var(--surface, rgba(255,255,255,.06));
+  background: var(--surface, rgba(255, 255, 255, 0.06));
   color: inherit;
   cursor: pointer;
-  transition: background .18s ease, transform .18s ease;
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease;
 }
 .group-call-button:hover:not(:disabled) {
-  background: var(--surface-hover, rgba(255,255,255,.12));
+  background: var(--surface-hover, rgba(255, 255, 255, 0.12));
   transform: translateY(-1px);
 }
 .group-call-button:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 .group-call-grid {
@@ -4079,10 +4086,14 @@ a:active {
   background: #10131b;
 }
 @media (max-width: 640px) {
-  .group-call-actions { gap: 5px; }
-  .group-call-button { width: 34px; height: 34px; }
+  .group-call-actions {
+    gap: 5px;
+  }
+  .group-call-button {
+    width: 34px;
+    height: 34px;
+  }
 }
-
 
 /* Aktiver Gruppenanruf im Gruppenchat */
 .active-group-call-banner {
@@ -4241,7 +4252,7 @@ a:active {
 /* Gemeinsame Oberflächen und Interaktionen */
 :root {
   --surface-raised: #181e30;
-  --surface-border: rgba(159, 173, 211, .19);
+  --surface-border: rgba(159, 173, 211, 0.19);
   --focus-ring: #a5b4fc;
 }
 
@@ -4252,7 +4263,7 @@ a:active {
 
 .auth-shell .hero {
   background:
-    radial-gradient(ellipse at 12% 18%, rgba(111, 121, 255, .26), transparent 49%),
+    radial-gradient(ellipse at 12% 18%, rgba(111, 121, 255, 0.26), transparent 49%),
     linear-gradient(150deg, #171d37, #101625 65%, #0c111d);
 }
 
@@ -4260,7 +4271,7 @@ a:active {
   color: #b7c1ff;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   margin-bottom: 16px;
 }
@@ -4280,7 +4291,7 @@ a:active {
   border: 1px solid var(--surface-border);
   border-radius: 999px;
   color: #d3daf1;
-  background: rgba(145, 159, 224, .08);
+  background: rgba(145, 159, 224, 0.08);
   font-size: 12px;
 }
 
@@ -4306,16 +4317,24 @@ a:active {
 }
 
 @media (max-width: 600px) {
-  .hero-kicker { margin-bottom: 8px; }
-  .hero-features { margin-top: 12px; }
-  .hero-features span { padding: 6px 9px; }
+  .hero-kicker {
+    margin-bottom: 8px;
+  }
+  .hero-features {
+    margin-top: 12px;
+  }
+  .hero-features span {
+    padding: 6px 9px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

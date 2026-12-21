@@ -14,32 +14,38 @@ self.addEventListener("push", (event) => {
     data: { url: data.url || "/hub" },
   };
 
-  event.waitUntil((async () => {
-    const tag = (data.tag || "").replace("classhub-group-call-", "classhub-group-")
-      .replace("classhub-private-call-", "classhub-private-");
-    if (tag.startsWith("classhub-group-") || tag.startsWith("classhub-private-")) {
-      try {
-        const muted = await new Promise((resolve, reject) => {
-          const request = indexedDB.open("classhub-chat-notifications", 1);
-          request.onupgradeneeded = () => request.result.createObjectStore("muted");
-          request.onerror = () => reject(request.error);
-          request.onsuccess = () => {
-            const db = request.result;
-            const transaction = db.transaction("muted", "readonly");
-            const result = transaction.objectStore("muted").get(tag);
-            result.onsuccess = () => resolve(result.result === true);
-            result.onerror = () => reject(result.error);
-            transaction.oncomplete = () => db.close();
-            transaction.onabort = () => { db.close(); reject(transaction.error); };
-          };
-        });
-        if (muted) return;
-      } catch {
-        // Bei nicht verfügbarem lokalen Speicher normal benachrichtigen.
+  event.waitUntil(
+    (async () => {
+      const tag = (data.tag || "")
+        .replace("classhub-group-call-", "classhub-group-")
+        .replace("classhub-private-call-", "classhub-private-");
+      if (tag.startsWith("classhub-group-") || tag.startsWith("classhub-private-")) {
+        try {
+          const muted = await new Promise((resolve, reject) => {
+            const request = indexedDB.open("classhub-chat-notifications", 1);
+            request.onupgradeneeded = () => request.result.createObjectStore("muted");
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => {
+              const db = request.result;
+              const transaction = db.transaction("muted", "readonly");
+              const result = transaction.objectStore("muted").get(tag);
+              result.onsuccess = () => resolve(result.result === true);
+              result.onerror = () => reject(result.error);
+              transaction.oncomplete = () => db.close();
+              transaction.onabort = () => {
+                db.close();
+                reject(transaction.error);
+              };
+            };
+          });
+          if (muted) return;
+        } catch {
+          // Bei nicht verfügbarem lokalen Speicher normal benachrichtigen.
+        }
       }
-    }
-    await self.registration.showNotification(title, options);
-  })());
+      await self.registration.showNotification(title, options);
+    })(),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

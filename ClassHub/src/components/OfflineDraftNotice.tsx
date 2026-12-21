@@ -15,5 +15,9 @@ export default function OfflineDraftNotice() {
       window.removeEventListener("offline", update);
     };
   }, []);
-  return offline ? <p className="offline-draft-notice" role="status"><WifiOff size={16} /> Offline · Dein Textentwurf bleibt auf diesem Gerät gespeichert.</p> : null;
+  return offline ? (
+    <p className="offline-draft-notice" role="status">
+      <WifiOff size={16} /> Offline · Dein Textentwurf bleibt auf diesem Gerät gespeichert.
+    </p>
+  ) : null;
 }

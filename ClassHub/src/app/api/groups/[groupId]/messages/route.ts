@@ -164,9 +164,13 @@ export async function GET(req: Request, context: Context) {
 
     const params = new URL(req.url).searchParams;
     if (params.get("revision") === "1") {
-      const recent = await supabaseAdmin.from("messages").select("id")
-        .eq("room_id", room.id).not("body", "like", WORKSPACE_PREFIX + "%")
-        .order("created_at", { ascending: false }).limit(100);
+      const recent = await supabaseAdmin
+        .from("messages")
+        .select("id")
+        .eq("room_id", room.id)
+        .not("body", "like", WORKSPACE_PREFIX + "%")
+        .order("created_at", { ascending: false })
+        .limit(100);
       if (recent.error) throw recent.error;
       const ids = (recent.data ?? []).map((m) => m.id);
       return NextResponse.json({ revision: ids.join(",") });
@@ -175,78 +179,131 @@ export async function GET(req: Request, context: Context) {
       const after = params.get("after");
       if (after && Number.isFinite(Date.parse(after))) {
         const offset = Math.max(0, Math.min(1000000, Number(params.get("offset")) || 0));
-        const result = await supabaseAdmin.from("messages").select("id, user_id, body, created_at")
-          .eq("room_id", room.id).like("body", WORKSPACE_PREFIX + "%").gte("created_at", after)
-          .order("created_at", { ascending: true }).order("id", { ascending: true }).range(offset, offset + 499);
+        const result = await supabaseAdmin
+          .from("messages")
+          .select("id, user_id, body, created_at")
+          .eq("room_id", room.id)
+          .like("body", WORKSPACE_PREFIX + "%")
+          .gte("created_at", after)
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(offset, offset + 499);
         if (result.error) throw result.error;
         const rows = result.data ?? [];
-        return NextResponse.json({ records: rows, nextOffset: rows.length === 500 ? offset + 500 : null });
+        return NextResponse.json({
+          records: rows,
+          nextOffset: rows.length === 500 ? offset + 500 : null,
+        });
       }
-      let query = supabaseAdmin.from("messages")
+      let query = supabaseAdmin
+        .from("messages")
         .select("id, user_id, body, created_at")
         .eq("room_id", room.id)
         .like("body", WORKSPACE_PREFIX + "%")
-        .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(500);
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(500);
       const before = params.get("before");
       if (before) query = query.lt("created_at", before);
       const { data, error } = await query;
       if (error) throw error;
       const rows = data ?? [];
-      return NextResponse.json({ records: rows.slice().reverse(), next: rows.length === 500 ? rows[rows.length - 1].created_at : null });
+      return NextResponse.json({
+        records: rows.slice().reverse(),
+        next: rows.length === 500 ? rows[rows.length - 1].created_at : null,
+      });
     }
 
     const thread = params.get("thread");
     if (thread && UUID.test(thread)) {
-      const { data, error } = await supabaseAdmin.from("messages")
-        .select("id, body, created_at, user_id, reply_to_message_id, profiles!messages_user_id_fkey(username)")
-        .eq("room_id", room.id).or(`id.eq.${thread},reply_to_message_id.eq.${thread}`)
-        .not("body", "like", WORKSPACE_PREFIX + "%").order("created_at", { ascending: true }).limit(500);
+      const { data, error } = await supabaseAdmin
+        .from("messages")
+        .select(
+          "id, body, created_at, user_id, reply_to_message_id, profiles!messages_user_id_fkey(username)",
+        )
+        .eq("room_id", room.id)
+        .or(`id.eq.${thread},reply_to_message_id.eq.${thread}`)
+        .not("body", "like", WORKSPACE_PREFIX + "%")
+        .order("created_at", { ascending: true })
+        .limit(500);
       if (error) throw error;
       return NextResponse.json({ messages: data ?? [] });
     }
 
     if (params.get("media") === "1") {
-      let query = supabaseAdmin.from("messages")
-        .select("id, body, created_at, user_id, profiles!messages_user_id_fkey(username), attachment_path, attachment_name, attachment_type, attachment_size")
-        .eq("room_id", room.id).not("attachment_path", "is", null)
-        .order("created_at", { ascending: false }).limit(50);
+      let query = supabaseAdmin
+        .from("messages")
+        .select(
+          "id, body, created_at, user_id, profiles!messages_user_id_fkey(username), attachment_path, attachment_name, attachment_type, attachment_size",
+        )
+        .eq("room_id", room.id)
+        .not("attachment_path", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(50);
       const before = params.get("before");
       if (before) query = query.lt("created_at", before);
       const { data, error } = await query;
       if (error) throw error;
       const rows = (data ?? []) as MessageRecord[];
-      return NextResponse.json({ messages: await addSignedUrls(rows), next: rows.length === 50 ? rows[rows.length - 1].created_at : null });
+      return NextResponse.json({
+        messages: await addSignedUrls(rows),
+        next: rows.length === 50 ? rows[rows.length - 1].created_at : null,
+      });
     }
 
     if (params.get("summary") === "1") {
-      const { data, error } = await supabaseAdmin.from("messages")
+      const { data, error } = await supabaseAdmin
+        .from("messages")
         .select("id, user_id, body, created_at, reply_to_message_id")
-        .eq("room_id", room.id).not("body", "like", WORKSPACE_PREFIX + "%")
-        .order("created_at", { ascending: false }).limit(50);
+        .eq("room_id", room.id)
+        .not("body", "like", WORKSPACE_PREFIX + "%")
+        .order("created_at", { ascending: false })
+        .limit(50);
       if (error) throw error;
-      const parentIds = [...new Set((data ?? []).map((m) => m.reply_to_message_id).filter((id): id is string => Boolean(id)))];
-      const parents = parentIds.length ? await supabaseAdmin.from("messages").select("id, user_id").in("id", parentIds) : { data: [], error: null };
+      const parentIds = [
+        ...new Set(
+          (data ?? []).map((m) => m.reply_to_message_id).filter((id): id is string => Boolean(id)),
+        ),
+      ];
+      const parents = parentIds.length
+        ? await supabaseAdmin.from("messages").select("id, user_id").in("id", parentIds)
+        : { data: [], error: null };
       if (parents.error) throw parents.error;
-      const ownIds = new Set((parents.data ?? []).filter((p) => p.user_id === userId).map((p) => p.id));
-      return NextResponse.json({ messages: (data ?? []).map((m) => ({ ...m, reply_to_me: !!m.reply_to_message_id && ownIds.has(m.reply_to_message_id) })) });
+      const ownIds = new Set(
+        (parents.data ?? []).filter((p) => p.user_id === userId).map((p) => p.id),
+      );
+      return NextResponse.json({
+        messages: (data ?? []).map((m) => ({
+          ...m,
+          reply_to_me: !!m.reply_to_message_id && ownIds.has(m.reply_to_message_id),
+        })),
+      });
     }
 
     const search = params.get("search")?.trim().slice(0, 100) ?? "";
     if (params.has("search")) {
-      let query = supabaseAdmin.from("messages")
-        .select("id, user_id, body, created_at, attachment_name, attachment_type, profiles!messages_user_id_fkey(username)")
+      let query = supabaseAdmin
+        .from("messages")
+        .select(
+          "id, user_id, body, created_at, attachment_name, attachment_type, profiles!messages_user_id_fkey(username)",
+        )
         .eq("room_id", room.id)
         .not("body", "like", WORKSPACE_PREFIX + "%");
       if (search) query = query.ilike("body", "%" + search.replace(/[%_]/g, "") + "%");
       const author = params.get("author")?.trim().slice(0, 24);
       if (author) {
-        const people = await supabaseAdmin.from("profiles").select("id").ilike("username", "%" + author.replace(/[%_]/g, "") + "%").limit(100);
+        const people = await supabaseAdmin
+          .from("profiles")
+          .select("id")
+          .ilike("username", "%" + author.replace(/[%_]/g, "") + "%")
+          .limit(100);
         if (people.error) throw people.error;
         const ids = (people.data ?? []).map((p) => p.id);
         if (!ids.length) return NextResponse.json({ messages: [] });
         query = query.in("user_id", ids);
       }
-      const from = params.get("from"), to = params.get("to");
+      const from = params.get("from"),
+        to = params.get("to");
       if (from && Number.isFinite(Date.parse(from))) query = query.gte("created_at", from);
       if (to && Number.isFinite(Date.parse(to))) query = query.lte("created_at", to);
       const kind = params.get("kind");
@@ -261,8 +318,12 @@ export async function GET(req: Request, context: Context) {
     let anchorTime: string | null = null;
     const around = params.get("around");
     if (around && UUID.test(around)) {
-      const anchor = await supabaseAdmin.from("messages").select("created_at")
-        .eq("room_id", room.id).eq("id", around).maybeSingle();
+      const anchor = await supabaseAdmin
+        .from("messages")
+        .select("created_at")
+        .eq("room_id", room.id)
+        .eq("id", around)
+        .maybeSingle();
       if (anchor.error) throw anchor.error;
       anchorTime = anchor.data?.created_at ?? null;
     }
@@ -301,7 +362,8 @@ export async function GET(req: Request, context: Context) {
     ];
 
     const parentsResult = parentIds.length
-      ? await supabaseAdmin.from("messages")
+      ? await supabaseAdmin
+          .from("messages")
           .select("id, body, profiles!messages_user_id_fkey(username)")
           .in("id", parentIds)
       : { data: [], error: null };
@@ -504,15 +566,16 @@ export async function POST(req: Request, context: Context) {
     const [result] = await addSignedUrls([data]);
 
     // Push ist unabhängig vom Speichern der Nachricht.
-    if (!message.startsWith(WORKSPACE_PREFIX)) try {
-      await sendGroupPushNotifications({
-        groupId,
-        senderId: userId,
-        messageBody: message || "Datei geteilt.",
-      });
-    } catch (pushError) {
-      console.error("Gruppen-Push fehlgeschlagen:", pushError);
-    }
+    if (!message.startsWith(WORKSPACE_PREFIX))
+      try {
+        await sendGroupPushNotifications({
+          groupId,
+          senderId: userId,
+          messageBody: message || "Datei geteilt.",
+        });
+      } catch (pushError) {
+        console.error("Gruppen-Push fehlgeschlagen:", pushError);
+      }
 
     return NextResponse.json({ message: result }, { status: 201 });
   } catch (error) {

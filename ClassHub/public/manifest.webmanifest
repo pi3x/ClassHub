@@ -8,10 +8,7 @@
   "background_color": "#101421",
   "theme_color": "#17182D",
   "orientation": "any",
-  "categories": [
-    "education",
-    "communication"
-  ],
+  "categories": ["education", "communication"],
   "icons": [
     {
       "src": "/icons/classhub-ch-v4-1024.png",
