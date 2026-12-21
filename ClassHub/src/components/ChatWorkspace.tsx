@@ -1481,16 +1481,6 @@ export default function ChatWorkspace({
       <aside className="chat-sidebar right">
         <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
-        {activeGroupCall && (
-        <GroupCallWindow
-          groupId={activeGroupCall.groupId}
-          callId={activeGroupCall.callId}
-          callType={activeGroupCall.callType}
-          role="caller"
-          onClose={() => setActiveGroupCall(null)}
-        />
-      )}
-
       {selectedGroup && groupMembers.length ? (
           groupMembers.map((member) => {
             const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles;
@@ -1539,6 +1529,16 @@ export default function ChatWorkspace({
           />
         )}
       </aside>
+
+      {activeGroupCall && (
+        <GroupCallWindow
+          groupId={activeGroupCall.groupId}
+          callId={activeGroupCall.callId}
+          callType={activeGroupCall.callType}
+          role="caller"
+          onClose={() => setActiveGroupCall(null)}
+        />
+      )}
     </main>
   );
 }
