@@ -1,6 +1,9 @@
+import type { GroupAppearance } from "@/lib/group-appearance";
+
 export const WORKSPACE_PREFIX = "[[classhub-workspace-v1]]";
 
 export type WorkspaceEvent =
+  | { kind: "appearance"; appearance: GroupAppearance }
   | { kind: "task"; id: string; title: string; due: string }
   | { kind: "task-done"; id: string; done: boolean }
   | { kind: "calendar"; id: string; title: string; starts: string }
@@ -26,7 +29,7 @@ export function parseWorkspaceEvent(body: string): WorkspaceEvent | null {
   if (!body?.startsWith(WORKSPACE_PREFIX)) return null;
   try {
     const event = JSON.parse(body.slice(WORKSPACE_PREFIX.length));
-    if (!event || !["task", "task-done", "calendar", "poll", "vote", "pin", "post", "status", "reaction"].includes(event.kind)) return null;
+    if (!event || !["appearance", "task", "task-done", "calendar", "poll", "vote", "pin", "post", "status", "reaction"].includes(event.kind)) return null;
     return event as WorkspaceEvent;
   } catch { return null; }
 }

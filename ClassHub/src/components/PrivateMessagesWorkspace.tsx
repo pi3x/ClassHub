@@ -7,6 +7,8 @@ import AudioMessagePlayer from "@/components/AudioMessagePlayer";
 import ComposerFormatting from "@/components/ComposerFormatting";
 import FormattedMessage from "@/components/FormattedMessage";
 import MobileNavigation from "@/components/MobileNavigation";
+import OfflineDraftNotice from "@/components/OfflineDraftNotice";
+import { readLocal, writeLocal } from "@/lib/personal-workspace";
 import Link from "next/link";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
@@ -105,6 +107,11 @@ export default function PrivateMessagesWorkspace({
   const [messages, setMessages] = useState<PrivateMessage[]>([]);
   const [codeInput, setCodeInput] = useState("");
   const [draft, setDraft] = useState("");
+
+  function updateDraft(value: string) {
+    setDraft(value);
+    if (selectedConversationId) writeLocal(`private-draft:${currentUserId}:${selectedConversationId}`, value);
+  }
   const [replyTarget, setReplyTarget] = useState<PrivateMessage | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
@@ -191,7 +198,7 @@ export default function PrivateMessagesWorkspace({
   }, []);
 
   useEffect(() => {
-    return pollWhileVisible(loadOverview, 8000);
+    return pollWhileVisible(loadOverview, 30000);
   }, [loadOverview]);
 
   useEffect(() => {
@@ -200,7 +207,7 @@ export default function PrivateMessagesWorkspace({
     streamRef.current?.getTracks().forEach((track) => track.stop());
     setRecording(false);
     setMessages([]);
-    setDraft("");
+    setDraft(selectedConversationId ? readLocal(`private-draft:${currentUserId}:${selectedConversationId}`, "") : "");
     setReplyTarget(null);
     setSelectedFile(null);
 
@@ -231,7 +238,7 @@ export default function PrivateMessagesWorkspace({
       eventSource.close();
       window.clearInterval(fallbackInterval);
     };
-  }, [selectedConversationId, loadMessages]);
+  }, [selectedConversationId, loadMessages, currentUserId]);
 
   useEffect(() => {
     if (!selectedFile || !(selectedFile.type.startsWith("image/") || selectedFile.type.startsWith("audio/"))) {
@@ -343,7 +350,7 @@ export default function PrivateMessagesWorkspace({
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Upload fehlgeschlagen.");
-      setDraft("");
+      updateDraft("");
       setReplyTarget(null);
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -397,7 +404,7 @@ export default function PrivateMessagesWorkspace({
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Nachricht konnte nicht gesendet werden.");
-      setDraft("");
+      updateDraft("");
       setReplyTarget(null);
       setMessages((current) => {
         const withoutOptimistic = current.filter((item) => item.id !== optimistic.id);
@@ -792,6 +799,7 @@ export default function PrivateMessagesWorkspace({
             </div>
 
             <div className="private-composer-shell">
+              <OfflineDraftNotice />
               {replyTarget && (
                 <div className="composer-reply-preview">
                   <div><strong>Antwort an {replyTarget.sender_id === currentUserId ? username : selectedContact.username}</strong>
@@ -849,7 +857,7 @@ export default function PrivateMessagesWorkspace({
                 </div>
               )}
 
-              <ComposerFormatting inputRef={textareaRef} value={draft} onChange={setDraft} disabled={recording} />
+              <ComposerFormatting inputRef={textareaRef} value={draft} onChange={updateDraft} disabled={recording} />
               <form className="private-composer" onSubmit={sendMessage}>
                 <input
                   ref={fileInputRef}
@@ -871,7 +879,7 @@ export default function PrivateMessagesWorkspace({
                 <textarea
                   ref={textareaRef}
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
+                  onChange={(event) => updateDraft(event.target.value)}
                   placeholder={`Nachricht an ${formatDisplayName(selectedContact.username)} schreiben …`}
                   maxLength={2000}
                   rows={1}

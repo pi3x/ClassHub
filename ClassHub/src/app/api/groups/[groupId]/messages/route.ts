@@ -163,12 +163,34 @@ export async function GET(req: Request, context: Context) {
     }
 
     const params = new URL(req.url).searchParams;
+    if (params.get("revision") === "1") {
+      const recent = await supabaseAdmin.from("messages").select("id")
+        .eq("room_id", room.id).not("body", "like", WORKSPACE_PREFIX + "%")
+        .order("created_at", { ascending: false }).limit(100);
+      if (recent.error) throw recent.error;
+      const ids = (recent.data ?? []).map((m) => m.id);
+      const reactions = ids.length ? await supabaseAdmin.from("message_reactions")
+        .select("created_at", { count: "exact" }).in("message_id", ids)
+        .order("created_at", { ascending: false }).limit(1) : { data: [], count: 0, error: null };
+      if (reactions.error) throw reactions.error;
+      return NextResponse.json({ revision: ids.join(",") + ":" + reactions.count + ":" + (reactions.data?.[0]?.created_at ?? "") });
+    }
     if (params.get("workspace") === "1") {
+      const after = params.get("after");
+      if (after && Number.isFinite(Date.parse(after))) {
+        const offset = Math.max(0, Math.min(1000000, Number(params.get("offset")) || 0));
+        const result = await supabaseAdmin.from("messages").select("id, user_id, body, created_at")
+          .eq("room_id", room.id).like("body", WORKSPACE_PREFIX + "%").gte("created_at", after)
+          .order("created_at", { ascending: true }).order("id", { ascending: true }).range(offset, offset + 499);
+        if (result.error) throw result.error;
+        const rows = result.data ?? [];
+        return NextResponse.json({ records: rows, nextOffset: rows.length === 500 ? offset + 500 : null });
+      }
       let query = supabaseAdmin.from("messages")
         .select("id, user_id, body, created_at")
         .eq("room_id", room.id)
         .like("body", WORKSPACE_PREFIX + "%")
-        .order("created_at", { ascending: false }).limit(500);
+        .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(500);
       const before = params.get("before");
       if (before) query = query.lt("created_at", before);
       const { data, error } = await query;
@@ -213,14 +235,29 @@ export async function GET(req: Request, context: Context) {
       return NextResponse.json({ messages: (data ?? []).map((m) => ({ ...m, reply_to_me: !!m.reply_to_message_id && ownIds.has(m.reply_to_message_id) })) });
     }
 
-    const search = params.get("search")?.trim().slice(0, 100);
-    if (search) {
-      const { data, error } = await supabaseAdmin.from("messages")
-        .select("id, user_id, body, created_at, profiles!messages_user_id_fkey(username)")
+    const search = params.get("search")?.trim().slice(0, 100) ?? "";
+    if (params.has("search")) {
+      let query = supabaseAdmin.from("messages")
+        .select("id, user_id, body, created_at, attachment_name, attachment_type, profiles!messages_user_id_fkey(username)")
         .eq("room_id", room.id)
-        .not("body", "like", WORKSPACE_PREFIX + "%")
-        .ilike("body", "%" + search.replace(/[%_]/g, "") + "%")
-        .order("created_at", { ascending: false }).limit(30);
+        .not("body", "like", WORKSPACE_PREFIX + "%");
+      if (search) query = query.ilike("body", "%" + search.replace(/[%_]/g, "") + "%");
+      const author = params.get("author")?.trim().slice(0, 24);
+      if (author) {
+        const people = await supabaseAdmin.from("profiles").select("id").ilike("username", "%" + author.replace(/[%_]/g, "") + "%").limit(100);
+        if (people.error) throw people.error;
+        const ids = (people.data ?? []).map((p) => p.id);
+        if (!ids.length) return NextResponse.json({ messages: [] });
+        query = query.in("user_id", ids);
+      }
+      const from = params.get("from"), to = params.get("to");
+      if (from && Number.isFinite(Date.parse(from))) query = query.gte("created_at", from);
+      if (to && Number.isFinite(Date.parse(to))) query = query.lte("created_at", to);
+      const kind = params.get("kind");
+      if (kind === "files") query = query.not("attachment_path", "is", null);
+      if (kind === "images") query = query.like("attachment_type", "image/%");
+      if (kind === "audio") query = query.like("attachment_type", "audio/%");
+      const { data, error } = await query.order("created_at", { ascending: false }).limit(50);
       if (error) throw error;
       return NextResponse.json({ messages: data ?? [] });
     }

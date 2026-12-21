@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import GroupCalendar from "@/components/GroupCalendar";
 import { CalendarDays, ClipboardList, BarChart3, Pin, Image as ImageIcon, MessagesSquare, X, Megaphone, Circle, Plus } from "lucide-react";
 import { encodeWorkspaceEvent, workspaceSnapshot, type WorkspaceEvent, type WorkspaceRecord } from "@/lib/workspace-events";
 
@@ -144,6 +145,7 @@ export default function GroupWorkspaceTools({ groupId, userId, messages, memberN
         </nav>
         <div className="workspace-content">
           {error && <p role="alert" className="workspace-error">{error} <button type="button" onClick={() => setReload((n) => n + 1)}>Neu laden</button></p>}
+          {tab === "Kalender" && <GroupCalendar events={snapshot.calendar} tasks={snapshot.tasks} onPickDate={setDate} />}
           {["Aufgaben", "Kalender", "Umfragen", "Pinnwand"].includes(tab) && (
             <form className="workspace-form" onSubmit={create}>
               <label>{tab === "Umfragen" ? "Frage" : "Titel"}<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tab === "Aufgaben" ? "z. B. Präsentation vorbereiten" : "Titel eingeben"} /></label>
@@ -156,7 +158,6 @@ export default function GroupWorkspaceTools({ groupId, userId, messages, memberN
             <label className="workspace-check"><input type="checkbox" checked={task.done} disabled={busy} onChange={() => void publish({ kind: "task-done", id: task.id, done: !task.done })} /><strong>{task.title}</strong></label>
             {task.due && <small>{formatDate(task.due)}</small>}
           </div>)}
-          {tab === "Kalender" && snapshot.calendar.slice().sort((a,b) => a.starts.localeCompare(b.starts)).map((item) => <div className="workspace-item" key={item.id}><strong>{item.title}</strong><small>{formatDate(item.starts)}</small></div>)}
           {tab === "Umfragen" && snapshot.polls.map((poll) => <div className="workspace-item" key={poll.id}><strong>{poll.title}</strong>
             {poll.options.map((option, index) => <button type="button" key={index} className="workspace-option" aria-pressed={poll.votes.get(userId) === index} disabled={busy} onClick={() => void publish({ kind: "vote", id: poll.id, option: index })}>{option}<span>{[...poll.votes.values()].filter((v) => v === index).length}</span></button>)}
           </div>)}

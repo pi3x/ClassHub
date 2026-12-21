@@ -1,4 +1,5 @@
 import { groupTone } from "@/components/GroupMark";
+import { groupPatterns, type GroupAppearance } from "@/lib/group-appearance";
 
 export function OverviewArtwork() {
   return (
@@ -20,8 +21,8 @@ export function OverviewArtwork() {
   );
 }
 
-export function BannerArtwork({ seed }: { seed: string }) {
-  const variant = groupTone(seed) % 3;
+export function BannerArtwork({ seed, pattern }: { seed: string; pattern?: GroupAppearance["pattern"] }) {
+  const variant = pattern ? groupPatterns.indexOf(pattern) : groupTone(seed) % 3;
   return (
     <svg className="banner-artwork" viewBox="0 0 320 100" preserveAspectRatio="xMaxYMid slice" fill="none" aria-hidden="true">
       {variant === 0 ? (

@@ -124,7 +124,7 @@ async function getAuthorizedConversation(conversationId: string, userId: string)
   return data;
 }
 
-export async function GET(_request: Request, context: Context) {
+export async function GET(request: Request, context: Context) {
   try {
     const userId = await getApprovedSessionUserId();
     if (!userId) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
@@ -133,6 +133,32 @@ export async function GET(_request: Request, context: Context) {
     const conversation = await getAuthorizedConversation(conversationId, userId);
     if (!conversation) {
       return NextResponse.json({ error: "Kein Zugriff auf diesen Chat." }, { status: 403 });
+    }
+
+    const params = new URL(request.url).searchParams;
+    if (params.has("search")) {
+      let searchQuery = supabaseAdmin.from("private_messages")
+        .select("id, sender_id, body, created_at, attachment_name, attachment_type")
+        .eq("conversation_id", conversation.id);
+      const term = params.get("search")?.trim().slice(0, 100);
+      if (term) searchQuery = searchQuery.ilike("body", "%" + term.replace(/[%_]/g, "") + "%");
+      const author = params.get("author")?.trim().slice(0, 24);
+      if (author) {
+        const people = await supabaseAdmin.from("profiles").select("id").ilike("username", "%" + author.replace(/[%_]/g, "") + "%").limit(100);
+        if (people.error) throw people.error;
+        const ids = (people.data ?? []).map((p) => p.id);
+        if (!ids.length) return NextResponse.json({ messages: [] });
+        searchQuery = searchQuery.in("sender_id", ids);
+      }
+      const from = params.get("from"), to = params.get("to"), kind = params.get("kind");
+      if (from && Number.isFinite(Date.parse(from))) searchQuery = searchQuery.gte("created_at", from);
+      if (to && Number.isFinite(Date.parse(to))) searchQuery = searchQuery.lte("created_at", to);
+      if (kind === "files") searchQuery = searchQuery.not("attachment_path", "is", null);
+      if (kind === "images") searchQuery = searchQuery.like("attachment_type", "image/%");
+      if (kind === "audio") searchQuery = searchQuery.like("attachment_type", "audio/%");
+      const { data, error } = await searchQuery.order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      return NextResponse.json({ messages: data ?? [] });
     }
 
     const { data, error } = await supabaseAdmin

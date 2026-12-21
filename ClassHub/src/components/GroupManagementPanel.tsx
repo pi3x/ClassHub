@@ -3,6 +3,8 @@
 import { useState } from "react";
 import GroupSettingsModal from "@/components/GroupSettingsModal";
 import CopyGroupCode from "@/components/CopyGroupCode";
+import GroupAppearanceEditor from "@/components/GroupAppearanceEditor";
+import type { GroupAppearance } from "@/lib/group-appearance";
 
 type Member = {
   group_id: string;
@@ -19,6 +21,8 @@ type Props = {
   currentUserId: string;
   members: Member[];
   onGroupUpdated: (name: string, joinCode?: string) => void;
+  appearance?: GroupAppearance;
+  onAppearanceSaved: (appearance: GroupAppearance) => void;
 };
 
 function memberName(member: Member) {
@@ -141,6 +145,7 @@ export default function GroupManagementPanel(props: Props) {
 
       {(isOwner || isAdmin) && (
         <>
+          <GroupAppearanceEditor key={groupId} groupId={groupId} appearance={props.appearance} onSaved={props.onAppearanceSaved} />
           <div className="group-code-management">
             <span>Beitrittscode</span>
             <CopyGroupCode code={joinCode} />

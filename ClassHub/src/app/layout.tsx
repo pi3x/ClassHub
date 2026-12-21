@@ -8,6 +8,7 @@ import "./message-layout.css";
 import "./workspace-tools.css";
 import "./design-refresh.css";
 import "./responsive-design.css";
+import "./workspace-updates.css";
 import GlobalCallListener from "@/components/GlobalCallListener";
 
 export const viewport: Viewport = {

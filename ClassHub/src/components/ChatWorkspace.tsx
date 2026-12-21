@@ -16,7 +16,9 @@ import ChatMuteButton from "@/components/ChatMuteButton";
 import AudioMessagePlayer from "@/components/AudioMessagePlayer";
 import ComposerFormatting from "@/components/ComposerFormatting";
 import MobileNavigation from "@/components/MobileNavigation";
+import OfflineDraftNotice from "@/components/OfflineDraftNotice";
 import { BannerArtwork } from "@/components/SpaceArtwork";
+import { appearanceStyle, type GroupAppearance } from "@/lib/group-appearance";
 import GroupWorkspaceTools, { publishWorkspaceEvent } from "@/components/GroupWorkspaceTools";
 import WorkspaceSearch from "@/components/WorkspaceSearch";
 import MessageThread from "@/components/MessageThread";
@@ -161,7 +163,9 @@ export default function ChatWorkspace({
   const [seen, setSeen] = useState<Record<string, string>>({});
   const [summaries, setSummaries] = useState<Record<string, { id: string; user_id: string; body: string; created_at: string; reply_to_me?: boolean }[]>>({});
   const [workspaceRecords, setWorkspaceRecords] = useState<WorkspaceRecord[]>([]);
+  const [appearances, setAppearances] = useState<Record<string, GroupAppearance>>({});
   const [focusMessage, setFocusMessage] = useState("");
+  const messageRevision = useRef<{ key: string; value: string } | null>(null);
   const { preferences, update: updatePreferences, reset: resetPreferences } = useChatPreferences(currentUserId, selectedId);
   const [mobilePanel, setMobilePanel] = useState<"groups" | "members" | null>(null);
   useEffect(() => {
@@ -290,50 +294,91 @@ export default function ChatWorkspace({
   }, [currentUserId]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const stop = pollWhileVisible(async () => {
+      try {
+        const response = await fetch("/api/group-appearances", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!controller.signal.aborted) setAppearances((old) => {
+          const incoming = data.appearances as Record<string, GroupAppearance> ?? {};
+          const next: Record<string, GroupAppearance> = {};
+          let changed = Object.keys(old).length !== Object.keys(incoming).length;
+          for (const [id, value] of Object.entries(incoming)) {
+            next[id] = JSON.stringify(old[id]) === JSON.stringify(value) ? old[id] : value;
+            if (next[id] !== old[id]) changed = true;
+          }
+          return changed ? next : old;
+        });
+      } catch { /* Beim nächsten Aufruf erneut laden. */ }
+    }, 120000);
+    return () => { controller.abort(); stop(); };
+  }, []);
+
+  useEffect(() => {
     if (selectedId) writeLocal(`draft:${currentUserId}:${selectedId}`, messageText);
   }, [currentUserId, selectedId, messageText]);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     async function refreshSummaries() {
-      const entries = await Promise.all(groups.map(async (group) => {
-        try {
-          const r = await fetch(`/api/groups/${group.id}/messages?summary=1`, { cache: "no-store" });
-          if (!r.ok) return [group.id, []] as const;
-          const data = await r.json();
-          return [group.id, data.messages ?? []] as const;
-        } catch { return [group.id, []] as const; }
-      }));
-      if (!cancelled) setSummaries(Object.fromEntries(entries));
+      try {
+        const response = await fetch("/api/workspace-summary", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!controller.signal.aborted) setSummaries(data.summaries ?? {});
+      } catch { /* Beim nächsten Aufruf erneut laden. */ }
     }
-    void refreshSummaries();
-    const timer = window.setInterval(() => void refreshSummaries(), 60000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const stop = pollWhileVisible(refreshSummaries, 60000);
+    return () => { controller.abort(); stop(); };
   }, [groups]);
 
   useEffect(() => {
     setWorkspaceRecords([]);
     if (!selectedId) return;
     const controller = new AbortController();
+    let cursor: string | null = null;
     async function refreshWorkspace() {
       try {
-        const pages: WorkspaceRecord[][] = [];
-        let before: string | null = null;
-        do {
-          const params = new URLSearchParams({ workspace: "1" });
-          if (before) params.set("before", before);
-          const r = await fetch(`/api/groups/${selectedId}/messages?${params}`, { cache: "no-store", signal: controller.signal });
-          if (!r.ok) return;
-          const data = await r.json();
-          pages.unshift(data.records ?? []); before = data.next ?? null;
-        } while (before);
-        if (!controller.signal.aborted) setWorkspaceRecords(pages.flat());
-      } catch { /* Beim nächsten Intervall erneut laden */ }
+        if (!cursor) {
+          const pages: WorkspaceRecord[][] = [];
+          let before: string | null = null;
+          do {
+            const params = new URLSearchParams({ workspace: "1" });
+            if (before) params.set("before", before);
+            const response = await fetch(`/api/groups/${selectedId}/messages?${params}`, { cache: "no-store", signal: controller.signal });
+            if (!response.ok) return;
+            const data = await response.json();
+            pages.unshift(data.records ?? []); before = data.next ?? null;
+          } while (before);
+          const records = pages.flat();
+          if (!controller.signal.aborted) {
+            setWorkspaceRecords(records);
+            cursor = records.at(-1)?.created_at ?? null;
+          }
+          return;
+        }
+        const incoming: WorkspaceRecord[] = [];
+        let offset: number | null = 0;
+        while (offset !== null) {
+          const params: URLSearchParams = new URLSearchParams({ workspace: "1", after: cursor, offset: String(offset) });
+          const response = await fetch(`/api/groups/${selectedId}/messages?${params}`, { cache: "no-store", signal: controller.signal });
+          if (!response.ok) return;
+          const data = await response.json();
+          incoming.push(...(data.records ?? [])); offset = data.nextOffset ?? null;
+        }
+        if (!controller.signal.aborted && incoming.length) {
+          cursor = incoming.at(-1)?.created_at ?? cursor;
+          setWorkspaceRecords((old) => {
+            const byId = new Map([...old, ...incoming].map((record) => [record.id, record]));
+            return [...byId.values()].sort((a,b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+          });
+        }
+      } catch { /* Beim nächsten Intervall erneut laden. */ }
     }
-    void refreshWorkspace();
-    const timer = window.setInterval(() => void refreshWorkspace(), 30000);
-    return () => { controller.abort(); window.clearInterval(timer); };
-  }, [selectedId, toolsOpen]);
+    const stop = pollWhileVisible(refreshWorkspace, 30000);
+    return () => { controller.abort(); stop(); };
+  }, [selectedId]);
 
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
@@ -518,13 +563,13 @@ export default function ChatWorkspace({
   useEffect(() => {
     setTypingUsers([]);
     if (!selectedId) return;
-    return pollWhileVisible(loadTypingUsers, 2000);
+    return pollWhileVisible(loadTypingUsers, 4000);
   }, [selectedId, loadTypingUsers]);
 
   /* NACHRICHTEN LADEN – AUDIO-URLS STABIL HALTEN */
 
   const loadMessages = useCallback(async () => {
-    if (!selectedId) return;
+    if (!selectedId) return false;
 
     try {
       const response = await fetch(`/api/groups/${selectedId}/messages${focusMessage ? "?around=" + encodeURIComponent(focusMessage) : ""}`, { cache: "no-store" });
@@ -559,19 +604,34 @@ export default function ChatWorkspace({
       });
 
       setError("");
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ein Fehler ist aufgetreten.");
+      return false;
     } finally {
       setLoading(false);
     }
   }, [selectedId, focusMessage]);
 
+  const refreshMessages = useCallback(async () => {
+    if (!selectedId) return;
+    const key = selectedId + ":" + focusMessage;
+    try {
+      const response = await fetch(`/api/groups/${selectedId}/messages?revision=1`, { cache: "no-store" });
+      if (!response.ok) { await loadMessages(); return; }
+      const data = await response.json();
+      if (messageRevision.current?.key === key && messageRevision.current.value === data.revision) return;
+      if (await loadMessages()) messageRevision.current = { key, value: data.revision };
+    } catch { await loadMessages(); }
+  }, [selectedId, focusMessage, loadMessages]);
+
   useEffect(() => {
     setMessages([]);
     setLoading(true);
+    messageRevision.current = null;
     if (!selectedId) return;
-    return pollWhileVisible(loadMessages, 4000);
-  }, [selectedId, loadMessages]);
+    return pollWhileVisible(refreshMessages, 10000);
+  }, [selectedId, refreshMessages]);
 
   useEffect(() => {
     shouldAutoScrollRef.current = true;
@@ -903,13 +963,13 @@ export default function ChatWorkspace({
   }
 
   return (
-    <main className="chat-layout" style={accentStyle(preferences)} data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-banner={preferences.banner} data-mobile-panel={mobilePanel ?? undefined}>
+    <main className="chat-layout" style={{ ...appearanceStyle(preferences.accent === "auto" && selectedGroup ? appearances[selectedGroup.id] : undefined), ...accentStyle(preferences) }} data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-banner={preferences.banner} data-mobile-panel={mobilePanel ?? undefined}>
       {selectedId && <GroupWorkspaceTools groupId={selectedId} userId={currentUserId} messages={messages} memberNames={Object.fromEntries(groupMembers.map((m) => [m.user_id, getUsername(m.profiles)]))} refresh={0} open={toolsOpen} onClose={() => setToolsOpen(false)} />}
       <MobileNavigation active={selectedGroup ? "groups" : "overview"}
         onOverview={() => selectGroup("")}
         onGroups={() => setMobilePanel("groups")}
         onActivity={() => { setMobilePanel(null); setOverlay("notifications"); }} />
-      {threadRoot && selectedId && <MessageThread groupId={selectedId} root={threadRoot} messages={messages} onClose={() => setThreadRoot(null)} onRefresh={loadMessages} />}
+      {threadRoot && selectedId && <MessageThread groupId={selectedId} root={threadRoot} messages={messages} onClose={() => setThreadRoot(null)} onRefresh={async () => { await loadMessages(); }} />}
       {overlay && overlay !== "shortcuts" && <WorkspaceSearch key={overlay} mode={overlay} groups={groups} saved={saved} summaries={summaries} username={username} currentUserId={currentUserId} onClose={() => setOverlay(null)} onSelect={selectResult} />}
       {overlay === "shortcuts" && <div className="workspace-overlay"><section className="workspace-dialog" role="dialog" aria-modal="true" aria-label="Tastenkürzel"><header><h2>Tastenkürzel</h2><button className="workspace-icon" onClick={() => setOverlay(null)} aria-label="Schließen"><X size={20} /></button></header><div className="workspace-content"><p>⌘ / Ctrl + K · Suche öffnen</p><p>Alt + Pfeil hoch / runter · Gruppe wechseln</p><p>Enter · Senden</p><p>Shift + Enter · Zeilenumbruch</p></div></section></div>}
       {mobilePanel && (
@@ -959,7 +1019,7 @@ export default function ChatWorkspace({
               onClick={() => selectGroup(group.id)}
               title={group.name}
             >
-              <GroupMark id={group.id} />
+              <GroupMark id={group.id} appearance={appearances[group.id]} />
               <span>{group.name}</span>
               {favorites.includes(group.id) && <Star size={13} aria-label="Favorit" fill="currentColor" />}
               {unreadCount(group.id) > 0 && <span className="workspace-badge">{unreadCount(group.id)}</span>}
@@ -1014,9 +1074,9 @@ export default function ChatWorkspace({
         {selectedGroup ? (
           <>
             <header key={selectedGroup.id} className="chat-header workspace-group-banner">
-              <BannerArtwork seed={selectedGroup.id} />
+              <BannerArtwork seed={selectedGroup.id} pattern={appearances[selectedGroup.id]?.pattern} />
               <div className="chat-header-info">
-                <div className="header-group-mark"><GroupMark id={selectedGroup.id} /></div>
+                <div className="header-group-mark"><GroupMark id={selectedGroup.id} appearance={appearances[selectedGroup.id]} /></div>
                 <div className="header-group-copy">
                   <div className="chat-context"><Hash size={14} aria-hidden="true" /> Gruppenraum</div>
                   <h1>{selectedGroup.name}</h1>
@@ -1235,6 +1295,7 @@ export default function ChatWorkspace({
             </div>
 
             <div className="chat-composer">
+              <OfflineDraftNotice />
               {error && <div className="chat-error">{error}</div>}
 
               {replyToMessage && (
@@ -1399,7 +1460,7 @@ export default function ChatWorkspace({
             </div>
           </>
         ) : (
-          <WorkspaceOverview username={username} summaries={summaries} seen={seen} currentUserId={currentUserId} onSelectMessage={selectResult} groups={groups.slice().sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(summaries[a.id]?.[0]?.created_at ?? ""))} onSelectGroup={selectGroup} />
+          <WorkspaceOverview appearances={appearances} username={username} summaries={summaries} seen={seen} currentUserId={currentUserId} onSelectMessage={selectResult} groups={groups.slice().sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(summaries[a.id]?.[0]?.created_at ?? ""))} onSelectGroup={selectGroup} />
         )}
       </section>
 
@@ -1459,6 +1520,8 @@ export default function ChatWorkspace({
         {selectedGroup && <details className="workspace-panel-section">
           <summary><span>Gruppenverwaltung</span></summary>
           <GroupManagementPanel
+            appearance={appearances[selectedGroup.id]}
+            onAppearanceSaved={(appearance) => setAppearances((old) => ({ ...old, [selectedGroup.id]: appearance }))}
             groupId={selectedGroup.id}
             groupName={selectedGroup.name}
             joinCode={selectedGroup.join_code}

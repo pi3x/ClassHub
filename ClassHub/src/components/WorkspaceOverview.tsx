@@ -5,9 +5,11 @@ import { ArrowUpRight, MessagesSquare, Sparkles } from "lucide-react";
 import Link from "next/link";
 import GroupMark, { groupTone } from "@/components/GroupMark";
 import { BannerArtwork, OverviewArtwork } from "@/components/SpaceArtwork";
+import { appearanceStyle, type GroupAppearance } from "@/lib/group-appearance";
 
 type Props = {
   username: string;
+  appearances: Record<string, GroupAppearance>;
   groups: { id: string; name: string; role: string }[];
   onSelectGroup: (id: string) => void;
   onSelectMessage: (id: string, messageId?: string) => void;
@@ -16,7 +18,7 @@ type Props = {
   currentUserId: string;
 };
 
-export default function WorkspaceOverview({ username, groups, onSelectGroup, onSelectMessage, summaries, seen, currentUserId }: Props) {
+export default function WorkspaceOverview({ username, groups, onSelectGroup, onSelectMessage, summaries, seen, currentUserId, appearances }: Props) {
   const [contacts, setContacts] = useState<{ conversationId: string; username: string }[]>([]);
   const [contactsError, setContactsError] = useState(false);
 
@@ -50,9 +52,9 @@ export default function WorkspaceOverview({ username, groups, onSelectGroup, onS
       {groups.length ? (
         <div className="overview-grid">
           {groups.map((group) => (
-            <button type="button" className="overview-group" key={group.id} data-tone={groupTone(group.id)} onClick={() => onSelectGroup(group.id)}>
-              <span className="overview-group-art" aria-hidden="true"><BannerArtwork seed={group.id} /></span>
-              <span className="overview-card-top"><GroupMark id={group.id} /><ArrowUpRight size={17} aria-hidden="true" /></span>
+            <button type="button" className="overview-group" key={group.id} data-tone={groupTone(group.id)} style={appearanceStyle(appearances[group.id])} onClick={() => onSelectGroup(group.id)}>
+              <span className="overview-group-art" aria-hidden="true"><BannerArtwork seed={group.id} pattern={appearances[group.id]?.pattern} /></span>
+              <span className="overview-card-top"><GroupMark id={group.id} appearance={appearances[group.id]} /><ArrowUpRight size={17} aria-hidden="true" /></span>
               <strong>{group.name}</strong>
               {(summaries[group.id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[group.id] || "")).length > 0 && <small className="overview-unread">{(summaries[group.id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[group.id] || "")).length} ungelesen</small>}
               <span>{group.role === "owner" ? "Owner" : group.role === "admin" ? "Admin" : "Mitglied"} · Gruppenchat</span>

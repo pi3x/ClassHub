@@ -1,0 +1,59 @@
+.group-mark:has(.group-avatar-image) { overflow: hidden; padding: 0; }
+.group-avatar-image { width: 100%; height: 100%; display: block; object-fit: cover; }
+.group-appearance-editor { margin: 8px 0; border-top: 1px solid var(--panel-border, #343c54); }
+.group-appearance-editor > summary, .search-filters > summary {
+  display: flex; align-items: center; gap: 7px; cursor: pointer; color: #d3d5ff;
+  padding: 10px 0; font-size: 13px; font-weight: 650;
+}
+.group-appearance-editor form { display: grid; gap: 10px; padding: 6px 0 12px; }
+.group-appearance-preview {
+  position: relative; overflow: hidden; min-height: 82px; display: flex; align-items: center;
+  padding: 12px; border-radius: 14px; color: var(--tone);
+  background: linear-gradient(120deg, var(--tone-soft), var(--tone-deep));
+}
+.group-appearance-preview .group-mark { position: relative; width: 48px; height: 48px; }
+.group-appearance-editor label, .group-appearance-editor fieldset { display: grid; gap: 5px; font-size: 12px; color: #bfc9e1; }
+.group-appearance-editor fieldset { border: 0; padding: 0; margin: 0; }
+.group-appearance-editor select, .search-filters input, .search-filters select {
+  min-width: 0; width: 100%; padding: 8px; border: 1px solid #434c66; border-radius: 9px;
+  background: #171c2b; color: #e8ebfa;
+}
+.group-appearance-editor .appearance-upload { display: flex; align-items: center; flex-wrap: wrap; }
+.appearance-upload input { max-width: 100%; font-size: 11px; }
+.appearance-swatches { display: flex; flex-wrap: wrap; gap: 7px; padding: 5px 0; }
+.group-appearance-editor .appearance-swatches button {
+  width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid transparent;
+}
+.appearance-swatches button[aria-pressed=true] { outline: 2px solid #e8e5ff; outline-offset: 2px; }
+.search-filters { margin: 8px 0 14px; border-bottom: 1px solid #39425b; }
+.search-filters > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(130px,100%),1fr)); gap: 9px; padding-bottom: 12px; }
+.search-filters label { display: grid; gap: 4px; color: #bfc9e1; font-size: 12px; }
+.search-filters button { align-self: end; padding: 8px; }
+.notification-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.notification-controls .workspace-option { width: auto; }
+.notification-unread { border-color: #8884cf; background: #302f50; }
+.offline-draft-notice {
+  display: flex; align-items: center; gap: 7px; margin: 0 0 8px; padding: 8px 10px;
+  border: 1px solid #756044; border-radius: 10px; color: #f0d7a8; background: #352b29; font-size: 12px;
+}
+.group-calendar { border: 1px solid #414a65; border-radius: 16px; background: #22283a; padding: 12px; margin: 0 0 16px; }
+.group-calendar > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.group-calendar button {
+  border: 1px solid transparent; background: transparent; color: #e2e6f8; border-radius: 9px; cursor: pointer;
+}
+.group-calendar > header button { display: grid; place-items: center; width: 34px; height: 34px; background: #303750; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; }
+.calendar-weekday { text-align: center; color: #a4afca; font-size: 11px; padding: 5px 0; }
+.calendar-grid button { position: relative; min-height: 36px; font-size: 13px; padding: 4px; }
+.calendar-grid button:hover { background: #303750; }
+.calendar-grid button.outside { color: #77819c; }
+.calendar-grid button[aria-pressed=true] { background: #514a88; border-color: #a59df1; }
+.calendar-grid button[aria-current=date] { border-color: #817bd1; }
+.calendar-dot { position: absolute; bottom: 3px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: #beb5ff; }
+.calendar-day-list { display: grid; gap: 8px; border-top: 1px solid #39425b; margin-top: 12px; padding-top: 12px; }
+.calendar-day-list > div { display: flex; align-items: center; gap: 8px; color: #cbd3eb; }
+.calendar-day-list > div small { margin-left: auto; }
+.calendar-day-list p { margin: 0; font-size: 13px; }
+@media (max-width: 600px) {
+  .calendar-grid button { min-height: 40px; }
+}
