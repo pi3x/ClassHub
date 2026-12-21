@@ -3,6 +3,9 @@
 import PrivateCallWindow from "@/components/PrivateCallWindow";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import ChatMuteButton from "@/components/ChatMuteButton";
+import AudioMessagePlayer from "@/components/AudioMessagePlayer";
+import ComposerFormatting from "@/components/ComposerFormatting";
+import FormattedMessage from "@/components/FormattedMessage";
 import Link from "next/link";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
@@ -191,6 +194,10 @@ export default function PrivateMessagesWorkspace({
   }, [loadOverview]);
 
   useEffect(() => {
+    cancelRecordingRef.current = true;
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    setRecording(false);
     setMessages([]);
     setDraft("");
     setReplyTarget(null);
@@ -226,7 +233,7 @@ export default function PrivateMessagesWorkspace({
   }, [selectedConversationId, loadMessages]);
 
   useEffect(() => {
-    if (!selectedFile || !selectedFile.type.startsWith("image/")) {
+    if (!selectedFile || !(selectedFile.type.startsWith("image/") || selectedFile.type.startsWith("audio/"))) {
       setPreviewUrl("");
       return;
     }
@@ -458,7 +465,7 @@ export default function PrivateMessagesWorkspace({
         const audioFile = new File([blob], `sprachnachricht-${Date.now()}.${extension}`, {
           type: mimeType,
         });
-        await uploadFile(audioFile);
+        setSelectedFile(audioFile);
       };
       recorder.start(1000);
       setRecordingSeconds(0);
@@ -647,7 +654,7 @@ export default function PrivateMessagesWorkspace({
       <section className="private-chat-panel">
         {selectedContact ? (
           <>
-            <header className="private-chat-header">
+            <header key={selectedContact.conversationId} className="private-chat-header">
               <button
                 type="button"
                 className="private-mobile-back"
@@ -713,7 +720,7 @@ export default function PrivateMessagesWorkspace({
                           : formatDisplayName(selectedContact.username)}
                       </span>
                       {quoted.quote && <div className="private-reply-quote"><CornerUpLeft size={14} aria-hidden="true" /> {quoted.quote}</div>}
-                      {quoted.text && <p>{quoted.text}</p>}
+                      {quoted.text && <FormattedMessage text={quoted.text} />}
                       {message.attachment_url && isImage && (
                         <a
                           className="private-image-link"
@@ -729,14 +736,7 @@ export default function PrivateMessagesWorkspace({
                         </a>
                       )}
                       {message.attachment_url && isAudio && (
-                        <audio
-                          className="private-audio"
-                          controls
-                          preload="metadata"
-                          src={message.attachment_url}
-                        >
-                          Dein Browser unterstützt die Audiowiedergabe nicht.
-                        </audio>
+                        <AudioMessagePlayer src={message.attachment_url} />
                       )}
                       {message.attachment_url && !isImage && !isAudio && (
                         <a
@@ -799,7 +799,9 @@ export default function PrivateMessagesWorkspace({
               )}
               {selectedFile && (
                 <div className="selected-attachment private-selected-attachment">
-                  {previewUrl ? (
+                  {previewUrl && selectedFile.type.startsWith("audio/") ? (
+                    <AudioMessagePlayer src={previewUrl} />
+                  ) : previewUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={previewUrl} alt="Bildvorschau" />
                   ) : (
@@ -808,8 +810,8 @@ export default function PrivateMessagesWorkspace({
                     </span>
                   )}
                   <div className="file-details">
-                    <strong>{selectedFile.name}</strong>
-                    <small>{formatFileSize(selectedFile.size)}</small>
+                    <strong>{selectedFile.type.startsWith("audio/") ? "Sprachnachricht" : selectedFile.name}</strong>
+                    <small>{selectedFile.type.startsWith("audio/") ? "Anhören vor dem Senden" : formatFileSize(selectedFile.size)}</small>
                   </div>
                   <button
                     type="button"
@@ -840,11 +842,12 @@ export default function PrivateMessagesWorkspace({
                     onClick={() => stopRecording(false)}
                     disabled={sending}
                   >
-                    Aufnahme senden
+                    Aufnahme fertigstellen
                   </button>
                 </div>
               )}
 
+              <ComposerFormatting inputRef={textareaRef} value={draft} onChange={setDraft} disabled={recording} />
               <form className="private-composer" onSubmit={sendMessage}>
                 <input
                   ref={fileInputRef}

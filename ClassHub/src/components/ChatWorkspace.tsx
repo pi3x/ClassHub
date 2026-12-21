@@ -13,6 +13,8 @@ import GroupMark, { groupTone } from "@/components/GroupMark";
 import WorkspaceOverview from "@/components/WorkspaceOverview";
 import ChatPreferences, { accentStyle, useChatPreferences } from "@/components/ChatPreferences";
 import ChatMuteButton from "@/components/ChatMuteButton";
+import AudioMessagePlayer from "@/components/AudioMessagePlayer";
+import ComposerFormatting from "@/components/ComposerFormatting";
 import GroupWorkspaceTools, { publishWorkspaceEvent } from "@/components/GroupWorkspaceTools";
 import WorkspaceSearch from "@/components/WorkspaceSearch";
 import MessageThread from "@/components/MessageThread";
@@ -26,8 +28,6 @@ import {
   Video,
   FileText,
   Mic,
-  Pause,
-  Play,
   Plus,
   Smile,
   ThumbsUp,
@@ -40,7 +40,7 @@ import {
   MessagesSquare,
   Download,
   Hash,
-  LayoutGrid, Search, Bookmark, Bell, Pin, MessagesSquare as ThreadIcon, PanelsTopLeft, Star, Keyboard,
+  LayoutGrid, Send, Search, Bookmark, Bell, Pin, MessagesSquare as ThreadIcon, PanelsTopLeft, Star, Keyboard,
 } from "lucide-react";
 
 type Group = {
@@ -125,15 +125,6 @@ function formatFileSize(size?: number | null) {
     : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatAudioTime(seconds: number) {
-  if (!Number.isFinite(seconds)) return "0:00";
-
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.floor(seconds % 60);
-
-  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
-}
-
 function ReactionIcon({ emoji, size = 18 }: { emoji: string; size?: number }) {
   const props = { size, strokeWidth: 2, "aria-hidden": true as const };
   if (emoji === "❤️") return <Heart {...props} fill="currentColor" />;
@@ -142,335 +133,6 @@ function ReactionIcon({ emoji, size = 18 }: { emoji: string; size?: number }) {
   if (emoji === "😢") return <Frown {...props} />;
   if (emoji === "🔥") return <Flame {...props} />;
   return <ThumbsUp {...props} />;
-}
-
-/* =========================================
-   AUDIO-PLAYER VERWALTUNG
-========================================= */
-
-let activeAudioElement: HTMLAudioElement | null = null;
-
-/* =========================================
-   WAVEFORM BERECHNEN
-========================================= */
-
-function createWaveform(audioBuffer: AudioBuffer, barCount = 48): number[] {
-  const channelCount = audioBuffer.numberOfChannels;
-  const samplesPerBar = Math.max(1, Math.floor(audioBuffer.length / barCount));
-  const levels: number[] = [];
-
-  for (let bar = 0; bar < barCount; bar++) {
-    const start = bar * samplesPerBar;
-    const end =
-      bar === barCount - 1
-        ? audioBuffer.length
-        : Math.min(audioBuffer.length, start + samplesPerBar);
-
-    let sumSquares = 0;
-    let sampleCount = 0;
-
-    for (let channel = 0; channel < channelCount; channel++) {
-      const samples = audioBuffer.getChannelData(channel);
-
-      for (let i = start; i < end; i++) {
-        const sample = samples[i] ?? 0;
-        sumSquares += sample * sample;
-        sampleCount++;
-      }
-    }
-
-    const rms = sampleCount > 0 ? Math.sqrt(sumSquares / sampleCount) : 0;
-
-    levels.push(rms);
-  }
-
-  const maxLevel = Math.max(...levels, 0.001);
-
-  return levels.map((level) => {
-    const normalized = Math.sqrt(level / maxLevel);
-
-    return Math.max(4, Math.min(38, Math.round(4 + normalized * 34)));
-  });
-}
-
-/* =========================================
-   SPRACHNACHRICHTEN-PLAYER
-========================================= */
-
-function AudioMessagePlayer({ src }: { src: string }) {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const waveformRef = useRef<HTMLDivElement>(null);
-  const animationRef = useRef<number | null>(null);
-
-  const [playing, setPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [audioError, setAudioError] = useState("");
-  const [speed, setSpeed] = useState(1);
-
-  const [waveform, setWaveform] = useState<number[]>(Array.from({ length: 48 }, () => 10));
-
-  const progress = duration > 0 ? Math.min(currentTime / duration, 1) : 0;
-
-  useEffect(() => {
-    let cancelled = false;
-    let audioContext: AudioContext | null = null;
-
-    async function loadWaveform() {
-      try {
-        const response = await fetch(src, { cache: "force-cache" });
-
-        if (!response.ok) {
-          throw new Error("Audioanalyse nicht möglich.");
-        }
-
-        const buffer = await response.arrayBuffer();
-
-        if (cancelled) return;
-
-        const AudioContextClass =
-          window.AudioContext ||
-          (
-            window as typeof window & {
-              webkitAudioContext?: typeof AudioContext;
-            }
-          ).webkitAudioContext;
-
-        if (!AudioContextClass) return;
-
-        audioContext = new AudioContextClass();
-
-        const decoded = await audioContext.decodeAudioData(buffer);
-
-        if (!cancelled) {
-          setWaveform(createWaveform(decoded));
-        }
-      } catch {
-        // Player bleibt auch ohne Analyse bedienbar.
-      } finally {
-        if (audioContext && audioContext.state !== "closed") {
-          await audioContext.close().catch(() => {});
-        }
-      }
-    }
-
-    loadWaveform();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [src]);
-
-  useEffect(() => {
-    if (!playing) {
-      if (animationRef.current !== null) {
-        cancelAnimationFrame(animationRef.current);
-        animationRef.current = null;
-      }
-
-      return;
-    }
-
-    const update = () => {
-      const audio = audioRef.current;
-
-      if (!audio) return;
-
-      setCurrentTime(audio.currentTime);
-
-      if (!audio.paused && !audio.ended) {
-        animationRef.current = requestAnimationFrame(update);
-      }
-    };
-
-    animationRef.current = requestAnimationFrame(update);
-
-    return () => {
-      if (animationRef.current !== null) {
-        cancelAnimationFrame(animationRef.current);
-        animationRef.current = null;
-      }
-    };
-  }, [playing]);
-
-  async function togglePlayback() {
-    const audio = audioRef.current;
-
-    if (!audio) return;
-
-    if (audio.paused) {
-      setAudioError("");
-
-      try {
-        await audio.play();
-      } catch (error) {
-        console.error("Audio playback error:", error);
-        setPlaying(false);
-        setAudioError("Audio konnte nicht abgespielt werden.");
-      }
-    } else {
-      audio.pause();
-    }
-  }
-
-  function seekTo(position: number) {
-    const audio = audioRef.current;
-
-    if (!audio || !Number.isFinite(audio.duration)) return;
-
-    const clamped = Math.max(0, Math.min(1, position));
-
-    audio.currentTime = clamped * audio.duration;
-    setCurrentTime(audio.currentTime);
-  }
-
-  function handleWaveformClick(event: React.MouseEvent<HTMLDivElement>) {
-    const element = waveformRef.current;
-
-    if (!element || !duration) return;
-
-    const rect = element.getBoundingClientRect();
-
-    if (rect.width <= 0) return;
-
-    seekTo((event.clientX - rect.left) / rect.width);
-  }
-
-  function handleWaveformKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (!duration) return;
-
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      seekTo((currentTime + 2) / duration);
-    }
-
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      seekTo((currentTime - 2) / duration);
-    }
-
-    if (event.key === "Home") {
-      event.preventDefault();
-      seekTo(0);
-    }
-
-    if (event.key === "End") {
-      event.preventDefault();
-      seekTo(1);
-    }
-  }
-
-  return (
-    <div className={`voice-player ${playing ? "is-playing" : ""}`}>
-      <audio
-        ref={audioRef}
-        src={src}
-        preload="auto"
-        playsInline
-        onLoadedMetadata={(event) => {
-          const value = event.currentTarget.duration;
-          setDuration(Number.isFinite(value) ? value : 0);
-          setAudioError("");
-        }}
-        onDurationChange={(event) => {
-          const value = event.currentTarget.duration;
-          setDuration(Number.isFinite(value) ? value : 0);
-        }}
-        onTimeUpdate={(event) => {
-          setCurrentTime(event.currentTarget.currentTime);
-        }}
-        onPlay={(event) => {
-          const currentAudio = event.currentTarget;
-
-          if (activeAudioElement && activeAudioElement !== currentAudio) {
-            activeAudioElement.pause();
-          }
-
-          activeAudioElement = currentAudio;
-
-          setPlaying(true);
-          setAudioError("");
-        }}
-        onPause={(event) => {
-          if (activeAudioElement === event.currentTarget) {
-            activeAudioElement = null;
-          }
-
-          setPlaying(false);
-        }}
-        onEnded={(event) => {
-          if (activeAudioElement === event.currentTarget) {
-            activeAudioElement = null;
-          }
-
-          setPlaying(false);
-          setCurrentTime(0);
-        }}
-        onError={() => {
-          setPlaying(false);
-          setAudioError("Audiodatei konnte nicht geladen werden.");
-        }}
-      />
-
-      <button
-        type="button"
-        className="voice-play-button"
-        onClick={togglePlayback}
-        aria-label={playing ? "Pausieren" : "Abspielen"}
-      >
-        {playing ? (
-          <Pause size={20} fill="currentColor" aria-hidden="true" />
-        ) : (
-          <Play size={20} fill="currentColor" aria-hidden="true" />
-        )}
-      </button>
-
-      <button type="button" className="voice-speed" aria-label="Wiedergabegeschwindigkeit ändern" onClick={() => {
-        const speeds = [1, 1.25, 1.5, 2];
-        const next = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
-        if (audioRef.current) audioRef.current.playbackRate = next;
-        setSpeed(next);
-      }}>{speed.toLocaleString("de-DE")}×</button>
-      <div className="voice-player-content">
-        <div
-          ref={waveformRef}
-          className="voice-waveform"
-          role="slider"
-          aria-label="Position der Sprachnachricht"
-          aria-valuemin={0}
-          aria-valuemax={Math.floor(duration)}
-          aria-valuenow={Math.floor(currentTime)}
-          aria-valuetext={`${formatAudioTime(currentTime)} von ${formatAudioTime(duration)}`}
-          tabIndex={0}
-          onClick={handleWaveformClick}
-          onKeyDown={handleWaveformKeyDown}
-        >
-          {waveform.map((height, index) => {
-            const played = (index + 1) / waveform.length <= progress;
-
-            return (
-              <span
-                key={index}
-                className={`voice-waveform-bar ${played ? "played" : ""}`}
-                style={{ height: `${height}px` }}
-              />
-            );
-          })}
-        </div>
-
-        <div className="voice-player-time">
-          <span>{formatAudioTime(currentTime)}</span>
-          <span>{formatAudioTime(duration)}</span>
-        </div>
-
-        {audioError && (
-          <div className="voice-player-error" role="status">
-            {audioError}
-          </div>
-        )}
-      </div>
-    </div>
-  );
 }
 
 /* =========================================
@@ -526,6 +188,7 @@ export default function ChatWorkspace({
   const lastScrolledMessageId = useRef("");
   const shouldAutoScrollRef = useRef(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -707,7 +370,7 @@ export default function ChatWorkspace({
     : [];
 
   useEffect(() => {
-    if (!selectedFile || !selectedFile.type.startsWith("image/")) {
+    if (!selectedFile || !(selectedFile.type.startsWith("image/") || selectedFile.type.startsWith("audio/"))) {
       setPreviewUrl("");
       return;
     }
@@ -1136,7 +799,7 @@ export default function ChatWorkspace({
           type: mimeType,
         });
 
-        await uploadFile(audioFile);
+        setSelectedFile(audioFile);
       };
 
       recorder.start(1000);
@@ -1267,11 +930,13 @@ export default function ChatWorkspace({
           <span>Private Nachrichten</span>
         </Link>
 
-        <div className="workspace-sidebar-tools">
-          <button type="button" onClick={() => setOverlay("search")}><Search size={16} /> Suche <kbd>⌘/Ctrl K</kbd></button>
-          <button type="button" onClick={() => setOverlay("saved")}><Bookmark size={16} /> Gespeichert</button>
-          <button type="button" onClick={() => setOverlay("notifications")}><Bell size={16} /> Benachrichtigungen</button>
-          <button type="button" onClick={() => setOverlay("shortcuts")}><Keyboard size={16} /> Tastenkürzel</button>
+        <div className="workspace-sidebar-tools compact-tools">
+          <button type="button" className="sidebar-search" onClick={() => setOverlay("search")}><Search size={16} /> <span>Suche</span><kbd>⌘/Ctrl K</kbd></button>
+          <div className="sidebar-tool-row">
+            <button type="button" title="Gespeichert" aria-label="Gespeichert" onClick={() => setOverlay("saved")}><Bookmark size={17} /></button>
+            <button type="button" title="Benachrichtigungen" aria-label="Benachrichtigungen" onClick={() => setOverlay("notifications")}><Bell size={17} /></button>
+            <button type="button" title="Tastenkürzel" aria-label="Tastenkürzel" onClick={() => setOverlay("shortcuts")}><Keyboard size={17} /></button>
+          </div>
         </div>
         <div className="sidebar-heading">DEINE GRUPPEN</div>
 
@@ -1337,9 +1002,10 @@ export default function ChatWorkspace({
         </nav>
         {selectedGroup ? (
           <>
-            <header className="chat-header workspace-group-banner">
+            <header key={selectedGroup.id} className="chat-header workspace-group-banner">
               <div className="chat-header-info">
-                <div>
+                <div className="header-group-mark"><GroupMark id={selectedGroup.id} /></div>
+                <div className="header-group-copy">
                   <div className="chat-context"><Hash size={14} aria-hidden="true" /> Gruppenraum</div>
                   <h1>{selectedGroup.name}</h1>
                   <p>Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder</p>
@@ -1594,7 +1260,9 @@ export default function ChatWorkspace({
 
               {selectedFile && (
                 <div className="selected-attachment">
-                  {previewUrl ? (
+                  {previewUrl && selectedFile.type.startsWith("audio/") ? (
+                    <AudioMessagePlayer src={previewUrl} />
+                  ) : previewUrl ? (
                     <Image
                       src={previewUrl}
                       alt="Bildvorschau"
@@ -1609,8 +1277,8 @@ export default function ChatWorkspace({
                   )}
 
                   <div className="file-details">
-                    <strong>{selectedFile.name}</strong>
-                    <small>{formatFileSize(selectedFile.size)}</small>
+                    <strong>{selectedFile.type.startsWith("audio/") ? "Sprachnachricht" : selectedFile.name}</strong>
+                    <small>{selectedFile.type.startsWith("audio/") ? "Anhören vor dem Senden" : formatFileSize(selectedFile.size)}</small>
                   </div>
 
                   <button
@@ -1644,11 +1312,12 @@ export default function ChatWorkspace({
                     onClick={() => stopRecording(false)}
                     disabled={sending}
                   >
-                    Aufnahme senden
+                    Aufnahme fertigstellen
                   </button>
                 </div>
               )}
 
+              <ComposerFormatting inputRef={composerRef} value={messageText} onChange={setMessageText} disabled={recording} />
               <form className="composer-inner" onSubmit={sendMessage}>
                 <input
                   ref={fileInputRef}
@@ -1672,6 +1341,7 @@ export default function ChatWorkspace({
                 </button>
 
                 <textarea
+                  ref={composerRef}
                   value={messageText}
                   onChange={(event) => {
                     setMessageText(event.target.value);
@@ -1705,7 +1375,7 @@ export default function ChatWorkspace({
                     type="submit"
                     disabled={sending || recording || (!messageText.trim() && !selectedFile)}
                   >
-                    {sending ? "Lädt …" : "Senden"}
+                    {sending ? "Lädt …" : <><Send size={17} aria-hidden="true" /> Senden</>}
                   </button>
                 )}
               </form>
@@ -1724,7 +1394,9 @@ export default function ChatWorkspace({
 
       <aside className="chat-sidebar right" aria-label="Mitglieder und Gruppeneinstellungen" tabIndex={0}>
         <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>Schließen</button>
-        <div className="members-panel-title">Mitglieder</div>
+        <details className="workspace-panel-section" open>
+        <summary><span>Mitglieder</span><small>{groupMembers.length}</small></summary>
+        <div className="members-panel-title panel-title-hidden">Mitglieder</div>
         <div className="members-panel-status">
           <span className="profile-online-dot online" />
           {presence.filter((person) => person.online && groupMembers.some((member) => member.user_id === person.user_id)).length} online · {groupMembers.length} Mitglieder
@@ -1761,11 +1433,18 @@ export default function ChatWorkspace({
           <p className="members-empty">Keine Mitglieder gefunden.</p>
         )}
 
-        {selectedGroup && (
+        </details>
+        {selectedGroup && <details className="workspace-panel-section">
+          <summary><span>Gruppenwerkzeuge</span></summary>
+          <button type="button" className="panel-open-tools" onClick={() => { setToolsOpen(true); setMobilePanel(null); }}><PanelsTopLeft size={16} /> Werkzeuge öffnen</button>
+        </details>}
+        {selectedGroup && <details className="workspace-panel-section">
+          <summary><span>Persönliche Darstellung</span></summary>
           <ChatPreferences value={preferences} onChange={updatePreferences} onReset={resetPreferences} />
-        )}
+        </details>}
 
-        {selectedGroup && (
+        {selectedGroup && <details className="workspace-panel-section">
+          <summary><span>Gruppenverwaltung</span></summary>
           <GroupManagementPanel
             groupId={selectedGroup.id}
             groupName={selectedGroup.name}
@@ -1783,7 +1462,7 @@ export default function ChatWorkspace({
               );
             }}
           />
-        )}
+        </details>}
       </aside>
 
       {activeGroupCall && (

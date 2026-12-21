@@ -6,6 +6,7 @@ import "./overview.css";
 import "./personalization.css";
 import "./message-layout.css";
 import "./workspace-tools.css";
+import "./design-refresh.css";
 import GlobalCallListener from "@/components/GlobalCallListener";
 
 export const metadata: Metadata = {
