@@ -500,8 +500,8 @@ export default function ChatWorkspace({
   const [recording, setRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
 
-  const bottomRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const lastScrolledMessageId = useRef("");
   const shouldAutoScrollRef = useRef(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -807,13 +807,22 @@ export default function ChatWorkspace({
 
   useEffect(() => {
     shouldAutoScrollRef.current = true;
+    lastScrolledMessageId.current = "";
     setOpenReactionMessageId(null);
   }, [selectedId]);
 
   useEffect(() => {
-    if (shouldAutoScrollRef.current) {
-      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
+    const container = messagesContainerRef.current;
+    const lastId = messages.at(-1)?.id ?? "";
+    if (!container || !lastId || lastId === lastScrolledMessageId.current) return;
+    const initialScroll = !lastScrolledMessageId.current;
+    lastScrolledMessageId.current = lastId;
+    if (!shouldAutoScrollRef.current) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: initialScroll || reducedMotion ? "auto" : "smooth",
+    });
   }, [messages]);
 
   /* DATEIEN HOCHLADEN */
@@ -1395,7 +1404,6 @@ export default function ChatWorkspace({
                 </div>
               )}
 
-              <div ref={bottomRef} />
             </div>
 
             <div className="chat-composer">

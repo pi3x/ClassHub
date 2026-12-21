@@ -161,3 +161,35 @@
   .message-actions .message-reaction-trigger,
   .private-reply-action { min-height: 36px; }
 }
+/* Der Chat bleibt im sichtbaren Fenster. Nur seine Bereiche scrollen. */
+html:has(.chat-layout),
+body:has(.chat-layout) {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.chat-layout {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: clip;
+}
+
+.chat-layout > .chat-main {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chat-layout .chat-messages {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+}
+
+.chat-layout .chat-messages > * {
+  flex-shrink: 0;
+}
+
