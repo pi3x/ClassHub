@@ -12,6 +12,7 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
   const peers = useRef<Map<string, PeerEntry>>(new Map());
   const cursor = useRef<{ created_at: string; id: string } | null>(null);
   const processing = useRef(false);
+  const offeredTo = useRef<Set<string>>(new Set());
   const closed = useRef(false);
   const [remoteStreams, setRemoteStreams] = useState<{ id: string; stream: MediaStream }[]>([]);
   const [started, setStarted] = useState(false);
@@ -105,6 +106,16 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
         if (statusResponse.ok) {
           const statusData = await statusResponse.json();
           if (statusData.call?.status === "ended") finish(false);
+          if (role === "caller") {
+            for (const participant of statusData.participants ?? []) {
+              if (participant.status !== "accepted" || participant.user_id === statusData.currentUserId || offeredTo.current.has(participant.user_id)) continue;
+              offeredTo.current.add(participant.user_id);
+              const peer = makePeer(participant.user_id);
+              const offer = await peer.createOffer();
+              await peer.setLocalDescription(offer);
+              await signal(participant.user_id, "offer", offer);
+            }
+          }
         }
       } catch (e) { setError(e instanceof Error ? e.message : "Verbindung unterbrochen."); }
       finally { processing.current = false; }
