@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, MessagesSquare, Sparkles } from "lucide-react";
 import Link from "next/link";
 import GroupMark, { groupTone } from "@/components/GroupMark";
+import { BannerArtwork, OverviewArtwork } from "@/components/SpaceArtwork";
 
 type Props = {
   username: string;
@@ -34,6 +35,7 @@ export default function WorkspaceOverview({ username, groups, onSelectGroup, onS
   return (
     <section className="workspace-overview" aria-label="Arbeitsbereich Übersicht">
       <div className="overview-hero">
+        <OverviewArtwork />
         <div className="overview-kicker"><Sparkles size={15} aria-hidden="true" /> Dein Arbeitsbereich</div>
         <h1>Hallo, {username}.</h1>
         <p>Deine Gruppen und Gespräche an einem Ort.</p>
@@ -49,6 +51,7 @@ export default function WorkspaceOverview({ username, groups, onSelectGroup, onS
         <div className="overview-grid">
           {groups.map((group) => (
             <button type="button" className="overview-group" key={group.id} data-tone={groupTone(group.id)} onClick={() => onSelectGroup(group.id)}>
+              <span className="overview-group-art" aria-hidden="true"><BannerArtwork seed={group.id} /></span>
               <span className="overview-card-top"><GroupMark id={group.id} /><ArrowUpRight size={17} aria-hidden="true" /></span>
               <strong>{group.name}</strong>
               {(summaries[group.id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[group.id] || "")).length > 0 && <small className="overview-unread">{(summaries[group.id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[group.id] || "")).length} ungelesen</small>}

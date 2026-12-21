@@ -6,6 +6,7 @@ import ChatMuteButton from "@/components/ChatMuteButton";
 import AudioMessagePlayer from "@/components/AudioMessagePlayer";
 import ComposerFormatting from "@/components/ComposerFormatting";
 import FormattedMessage from "@/components/FormattedMessage";
+import MobileNavigation from "@/components/MobileNavigation";
 import Link from "next/link";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
@@ -545,6 +546,7 @@ export default function PrivateMessagesWorkspace({
 
   return (
     <main className="private-layout" data-mobile-chat={mobileShowChat ? "open" : "closed"}>
+      <MobileNavigation active="private" onPrivate={() => setMobileShowChat(false)} />
       <aside className="private-sidebar">
         <header className="private-brand-row">
           <Link href="/hub" prefetch={false} className="private-back-link" aria-label="Zurück zum Gruppenchat">

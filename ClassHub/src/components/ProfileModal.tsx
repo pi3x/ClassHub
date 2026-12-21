@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Copy, Pencil, Send, X } from "lucide-react";
+import { groupTone } from "@/components/GroupMark";
+import { BannerArtwork } from "@/components/SpaceArtwork";
 
 type ProfileModalProps = {
   username: string;
@@ -238,6 +240,9 @@ export default function ProfileModal({
               </button>
             </div>
 
+            <div className="profile-banner" data-tone={groupTone(username)}>
+              <BannerArtwork seed={username} />
+            </div>
             <div className="profile-avatar-section">
               {isOwnProfile ? (
                 <label className="profile-avatar-upload">

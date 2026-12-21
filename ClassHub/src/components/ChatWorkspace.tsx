@@ -15,6 +15,8 @@ import ChatPreferences, { accentStyle, useChatPreferences } from "@/components/C
 import ChatMuteButton from "@/components/ChatMuteButton";
 import AudioMessagePlayer from "@/components/AudioMessagePlayer";
 import ComposerFormatting from "@/components/ComposerFormatting";
+import MobileNavigation from "@/components/MobileNavigation";
+import { BannerArtwork } from "@/components/SpaceArtwork";
 import GroupWorkspaceTools, { publishWorkspaceEvent } from "@/components/GroupWorkspaceTools";
 import WorkspaceSearch from "@/components/WorkspaceSearch";
 import MessageThread from "@/components/MessageThread";
@@ -40,7 +42,7 @@ import {
   MessagesSquare,
   Download,
   Hash,
-  LayoutGrid, Send, Search, Bookmark, Bell, Pin, MessagesSquare as ThreadIcon, PanelsTopLeft, Star, Keyboard,
+  LayoutGrid, Send, Search, Bookmark, Bell, Pin, MessagesSquare as ThreadIcon, PanelsTopLeft, Star, Keyboard, Users,
 } from "lucide-react";
 
 type Group = {
@@ -162,6 +164,11 @@ export default function ChatWorkspace({
   const [focusMessage, setFocusMessage] = useState("");
   const { preferences, update: updatePreferences, reset: resetPreferences } = useChatPreferences(currentUserId, selectedId);
   const [mobilePanel, setMobilePanel] = useState<"groups" | "members" | null>(null);
+  useEffect(() => {
+    const panel = new URLSearchParams(window.location.search).get("panel");
+    if (panel === "groups" && window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
+    if (panel === "notifications") setOverlay("notifications");
+  }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
   const [replyToMessage, setReplyToMessage] = useState<Message | null>(null);
@@ -898,6 +905,10 @@ export default function ChatWorkspace({
   return (
     <main className="chat-layout" style={accentStyle(preferences)} data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-banner={preferences.banner} data-mobile-panel={mobilePanel ?? undefined}>
       {selectedId && <GroupWorkspaceTools groupId={selectedId} userId={currentUserId} messages={messages} memberNames={Object.fromEntries(groupMembers.map((m) => [m.user_id, getUsername(m.profiles)]))} refresh={0} open={toolsOpen} onClose={() => setToolsOpen(false)} />}
+      <MobileNavigation active={selectedGroup ? "groups" : "overview"}
+        onOverview={() => selectGroup("")}
+        onGroups={() => setMobilePanel("groups")}
+        onActivity={() => { setMobilePanel(null); setOverlay("notifications"); }} />
       {threadRoot && selectedId && <MessageThread groupId={selectedId} root={threadRoot} messages={messages} onClose={() => setThreadRoot(null)} onRefresh={loadMessages} />}
       {overlay && overlay !== "shortcuts" && <WorkspaceSearch key={overlay} mode={overlay} groups={groups} saved={saved} summaries={summaries} username={username} currentUserId={currentUserId} onClose={() => setOverlay(null)} onSelect={selectResult} />}
       {overlay === "shortcuts" && <div className="workspace-overlay"><section className="workspace-dialog" role="dialog" aria-modal="true" aria-label="Tastenkürzel"><header><h2>Tastenkürzel</h2><button className="workspace-icon" onClick={() => setOverlay(null)} aria-label="Schließen"><X size={20} /></button></header><div className="workspace-content"><p>⌘ / Ctrl + K · Suche öffnen</p><p>Alt + Pfeil hoch / runter · Gruppe wechseln</p><p>Enter · Senden</p><p>Shift + Enter · Zeilenumbruch</p></div></section></div>}
@@ -1003,6 +1014,7 @@ export default function ChatWorkspace({
         {selectedGroup ? (
           <>
             <header key={selectedGroup.id} className="chat-header workspace-group-banner">
+              <BannerArtwork seed={selectedGroup.id} />
               <div className="chat-header-info">
                 <div className="header-group-mark"><GroupMark id={selectedGroup.id} /></div>
                 <div className="header-group-copy">
@@ -1020,6 +1032,7 @@ export default function ChatWorkspace({
                   <button type="button" className="group-call-button" title="Gruppenwerkzeuge" aria-label="Gruppenwerkzeuge" onClick={() => setToolsOpen(true)}><PanelsTopLeft size={18} /></button>
                   <button type="button" className="group-call-button" title="Favorit umschalten" aria-label="Favorit umschalten" aria-pressed={favorites.includes(selectedGroup.id)} onClick={() => toggleFavorite(selectedGroup.id)}><Star size={18} fill={favorites.includes(selectedGroup.id) ? "currentColor" : "none"} /></button>
                   <ChatMuteButton tag={`classhub-group-${selectedGroup.id}`} />
+                  <button type="button" className="group-call-button mobile-members-trigger" title="Mitglieder und Einstellungen" aria-label="Mitglieder und Einstellungen" onClick={() => setMobilePanel("members")}><Users size={18} /></button>
                 </div>
               </div>
 

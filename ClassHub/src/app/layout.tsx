@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./studio.css";
 import "./sidebar-fixes.css";
@@ -7,7 +7,15 @@ import "./personalization.css";
 import "./message-layout.css";
 import "./workspace-tools.css";
 import "./design-refresh.css";
+import "./responsive-design.css";
 import GlobalCallListener from "@/components/GlobalCallListener";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#151927",
+};
 
 export const metadata: Metadata = {
   title: "ClassHub — Your class. Your space.",
