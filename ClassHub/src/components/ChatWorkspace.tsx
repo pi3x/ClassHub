@@ -12,6 +12,7 @@ import GroupMark, { groupTone } from "@/components/GroupMark";
 import WorkspaceOverview from "@/components/WorkspaceOverview";
 import PrivateMessagesWorkspace, { type PrivateOverview } from "@/components/PrivateMessagesWorkspace";
 import UnifiedContactsManager from "@/components/UnifiedContactsManager";
+import ClearChatControl, { isAfterClear } from "@/components/ClearChatControl";
 import ChatPreferences, { accentStyle, useChatPreferences } from "@/components/ChatPreferences";
 import ChatMuteButton from "@/components/ChatMuteButton";
 import AudioMessagePlayer from "@/components/AudioMessagePlayer";
@@ -159,6 +160,26 @@ export default function ChatWorkspace({
   const [privateOverview, setPrivateOverview] = useState<PrivateOverview | null>(null);
   const [contactsError, setContactsError] = useState(false);
   const [privateSeen, setPrivateSeen] = useState<Record<string, string>>({});
+  const [clearedChats, setClearedChats] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const key = `cleared-chats:${currentUserId}`;
+    setClearedChats(readLocal(key, {}));
+    const sync = (event: StorageEvent) => {
+      if (event.key === "classhub:" + key) setClearedChats(readLocal(key, {}));
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [currentUserId]);
+
+  function updateClearMarker(key: string, clear: boolean) {
+    setClearedChats((old) => {
+      const next = { ...old };
+      if (clear) next[key] = new Date().toISOString();
+      else delete next[key];
+      writeLocal(`cleared-chats:${currentUserId}`, next);
+      return next;
+    });
+  }
   const refreshContacts = useCallback(async () => {
     try {
       const response = await fetch("/api/private/overview", { cache: "no-store" });
@@ -403,6 +424,10 @@ export default function ChatWorkspace({
   const workspace = workspaceSnapshot(workspaceRecords);
   const selectedGroup = groups.find((group) => group.id === selectedId);
   const selectedContact = privateOverview?.contacts.find((contact) => contact.conversationId === selectedPrivateId);
+  const visibleMessages = messages.filter((message) => isAfterClear(message.created_at, clearedChats[`group:${selectedId}`]));
+  const visibleSummaries = Object.fromEntries(Object.entries(summaries).map(([id, items]) =>
+    [id, items.filter((message) => isAfterClear(message.created_at, clearedChats[`group:${id}`]))]
+  ));
   const selectedLastCreatedAt = selectedContact?.lastMessage?.createdAt;
   useEffect(() => {
     if (!selectedPrivateId || !selectedLastCreatedAt) return;
@@ -981,7 +1006,7 @@ export default function ChatWorkspace({
 
   function unreadCount(id: string) {
     if (id === selectedId) return 0;
-    return (summaries[id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[id] || "")).length;
+    return (visibleSummaries[id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[id] || "")).length;
   }
 
   return (
@@ -1037,7 +1062,7 @@ export default function ChatWorkspace({
           {privateOverview?.contacts
             .sort((a, b) => (b.lastMessage?.createdAt ?? "").localeCompare(a.lastMessage?.createdAt ?? "") || a.username.localeCompare(b.username))
             .map((contact) => {
-              const last = contact.lastMessage;
+              const last = contact.lastMessage && isAfterClear(contact.lastMessage.createdAt, clearedChats[`private:${contact.conversationId}`]) ? contact.lastMessage : null;
               const unread = !!last && last.senderId !== currentUserId && last.createdAt > (privateSeen[contact.conversationId] ?? "") && selectedPrivateId !== contact.conversationId;
               const preview = last ? (last.type === "audio" ? "Sprachnachricht" : last.body || "Anhang") : "Chat starten";
               return <button type="button" key={contact.conversationId}
@@ -1098,7 +1123,10 @@ export default function ChatWorkspace({
           {selectedGroup && <button type="button" onClick={() => setMobilePanel("members")}>Mitglieder &amp; Einstellungen</button>}
         </nav>
         {selectedPrivateId ? (
-          selectedContact ? <PrivateMessagesWorkspace key={selectedPrivateId} currentUserId={currentUserId} username={username} embeddedContact={selectedContact} onBack={showContactList} />
+          selectedContact ? <PrivateMessagesWorkspace key={selectedPrivateId} currentUserId={currentUserId} username={username} embeddedContact={selectedContact} onBack={showContactList}
+              clearedAt={clearedChats[`private:${selectedPrivateId}`]}
+              onClear={() => updateClearMarker(`private:${selectedPrivateId}`, true)}
+              onRestore={() => updateClearMarker(`private:${selectedPrivateId}`, false)} />
             : <div className="unified-loading">{contactsError ? "Kontakte konnten nicht geladen werden." : privateOverview ? "Dieser Kontakt ist nicht verfügbar." : "Kontakt wird geladen …"} <button type="button" onClick={() => selectGroup("")}>Zur Übersicht</button></div>
         ) : selectedGroup ? (
           <>
@@ -1121,6 +1149,9 @@ export default function ChatWorkspace({
                   <button type="button" className="group-call-button" title="Gruppenwerkzeuge" aria-label="Gruppenwerkzeuge" onClick={() => setToolsOpen(true)}><PanelsTopLeft size={18} /></button>
                   <button type="button" className="group-call-button" title="Favorit umschalten" aria-label="Favorit umschalten" aria-pressed={favorites.includes(selectedGroup.id)} onClick={() => toggleFavorite(selectedGroup.id)}><Star size={18} fill={favorites.includes(selectedGroup.id) ? "currentColor" : "none"} /></button>
                   <ChatMuteButton tag={`classhub-group-${selectedGroup.id}`} />
+                  <ClearChatControl className="group-call-button" clearedAt={clearedChats[`group:${selectedGroup.id}`]}
+                    onClear={() => updateClearMarker(`group:${selectedGroup.id}`, true)}
+                    onRestore={() => updateClearMarker(`group:${selectedGroup.id}`, false)} />
                   <button type="button" className="group-call-button mobile-members-trigger" title="Mitglieder und Einstellungen" aria-label="Mitglieder und Einstellungen" onClick={() => setMobilePanel("members")}><Users size={18} /></button>
                 </div>
               </div>
@@ -1154,16 +1185,16 @@ export default function ChatWorkspace({
                   element.scrollHeight - element.scrollTop - element.clientHeight < 120;
               }}
             >
-              {loading && messages.length === 0 ? (
+              {loading && visibleMessages.length === 0 ? (
                 <div className="empty-chat">Nachrichten werden geladen …</div>
-              ) : messages.length === 0 ? (
+              ) : visibleMessages.length === 0 ? (
                 <div className="empty-chat">
                   <span className="empty-chat-symbol"><MessagesSquare size={26} aria-hidden="true" /></span>
-                  <h2>Willkommen in {selectedGroup.name}!</h2>
-                  <p>Hier ist noch nichts los. Schreib die erste Nachricht.</p>
+                  <h2>{clearedChats[`group:${selectedGroup.id}`] ? "Chatverlauf ausgeblendet" : `Willkommen in ${selectedGroup.name}!`}</h2>
+                  <p>{clearedChats[`group:${selectedGroup.id}`] ? "Neue Nachrichten erscheinen hier." : "Hier ist noch nichts los. Schreib die erste Nachricht."}</p>
                 </div>
               ) : (
-                messages.map((message) => {
+                visibleMessages.map((message) => {
                   const isImage = message.attachment_type?.startsWith("image/");
                   const isAudio = message.attachment_type?.startsWith("audio/");
 
@@ -1488,7 +1519,7 @@ export default function ChatWorkspace({
             </div>
           </>
         ) : (
-          <WorkspaceOverview contacts={privateOverview?.contacts ?? []} contactsError={contactsError} onSelectContact={selectContact} onOpenContacts={showContactList} appearances={appearances} username={username} summaries={summaries} seen={seen} currentUserId={currentUserId} onSelectMessage={selectResult} groups={groups.slice().sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(summaries[a.id]?.[0]?.created_at ?? ""))} onSelectGroup={selectGroup} />
+          <WorkspaceOverview contacts={privateOverview?.contacts ?? []} contactsError={contactsError} onSelectContact={selectContact} onOpenContacts={showContactList} appearances={appearances} username={username} summaries={visibleSummaries} seen={seen} currentUserId={currentUserId} onSelectMessage={selectResult} groups={groups.slice().sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(summaries[a.id]?.[0]?.created_at ?? ""))} onSelectGroup={selectGroup} />
         )}
       </section>
 

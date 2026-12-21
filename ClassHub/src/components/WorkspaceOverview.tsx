@@ -25,7 +25,7 @@ export default function WorkspaceOverview({ username, groups, onSelectGroup, onS
       <div className="overview-hero">
         <OverviewArtwork />
         <div className="overview-kicker"><Sparkles size={15} aria-hidden="true" /> Dein Arbeitsbereich</div>
-        <h1>Hallo, {username}.</h1>
+        <h1><span>Hallo,</span> <span>{username}.</span></h1>
         <p>Deine Gruppen und Gespräche an einem Ort.</p>
         <button type="button" onClick={onOpenContacts} className="overview-private-link">
           <MessagesSquare size={18} aria-hidden="true" /> Kontakte anzeigen <ArrowUpRight size={16} aria-hidden="true" />

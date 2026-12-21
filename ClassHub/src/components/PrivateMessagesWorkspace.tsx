@@ -3,6 +3,7 @@
 import PrivateCallWindow from "@/components/PrivateCallWindow";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import ChatMuteButton from "@/components/ChatMuteButton";
+import ClearChatControl, { isAfterClear } from "@/components/ClearChatControl";
 import AudioMessagePlayer from "@/components/AudioMessagePlayer";
 import ComposerFormatting from "@/components/ComposerFormatting";
 import FormattedMessage from "@/components/FormattedMessage";
@@ -101,16 +102,23 @@ export default function PrivateMessagesWorkspace({
   username,
   embeddedContact,
   onBack,
+  clearedAt,
+  onClear,
+  onRestore,
 }: {
   currentUserId: string;
   username: string;
   embeddedContact?: Contact;
   onBack?: () => void;
+  clearedAt?: string;
+  onClear?: () => void;
+  onRestore?: () => void;
 }) {
   const [overview, setOverview] = useState<PrivateOverview | null>(null);
   const [selectedConversationId, setSelectedConversationId] = useState(embeddedContact?.conversationId ?? "");
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [messages, setMessages] = useState<PrivateMessage[]>([]);
+  const visibleMessages = messages.filter((message) => isAfterClear(message.created_at, clearedAt));
   const [codeInput, setCodeInput] = useState("");
   const [draft, setDraft] = useState("");
 
@@ -690,6 +698,7 @@ export default function PrivateMessagesWorkspace({
               </div>
               <div className="private-call-actions">
                 <ChatMuteButton tag={`classhub-private-${selectedContact.conversationId}`} />
+                {onClear && onRestore && <ClearChatControl clearedAt={clearedAt} onClear={onClear} onRestore={onRestore} />}
                 <button
                   type="button"
                   title="Sprachanruf starten"
@@ -721,8 +730,8 @@ export default function PrivateMessagesWorkspace({
                   element.scrollHeight - element.scrollTop - element.clientHeight < 120;
               }}
             >
-              {messages.length ? (
-                messages.map((message) => {
+              {visibleMessages.length ? (
+                visibleMessages.map((message) => {
                   const ownMessage = message.sender_id === currentUserId;
                   const quoted = splitQuotedReply(message.body);
                   const isImage = message.attachment_type?.startsWith("image/");
@@ -801,8 +810,8 @@ export default function PrivateMessagesWorkspace({
                   <span className="private-avatar large">
                     {selectedContact.username.slice(0, 1).toUpperCase()}
                   </span>
-                  <h2>Schreib {formatDisplayName(selectedContact.username)} eine Nachricht.</h2>
-                  <p>Dieser Chat ist nur für euch beide sichtbar.</p>
+                  <h2>{clearedAt ? "Chatverlauf ausgeblendet" : `Schreib ${formatDisplayName(selectedContact.username)} eine Nachricht.`}</h2>
+                  <p>{clearedAt ? "Neue Nachrichten erscheinen hier." : "Dieser Chat ist nur für euch beide sichtbar."}</p>
                 </div>
               )}
             </div>

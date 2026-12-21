@@ -85,3 +85,71 @@
 
 .embedded-private-layout .private-avatar { overflow: hidden; }
 .embedded-private-layout .private-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.workspace-overview .overview-hero h1 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .16em;
+  letter-spacing: -.025em;
+  line-height: 1.15;
+}
+.workspace-overview .overview-section-heading h2 {
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.workspace-overview .overview-all-contacts {
+  background: transparent;
+  border: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+}
+.workspace-overview .overview-all-contacts:hover { background: #aaa6ff1c; }
+.workspace-overview .overview-contact { text-align: left; }
+.workspace-overview .overview-contact .message-avatar { flex-shrink: 0; }
+
+.clear-chat-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid #434c66;
+  border-radius: 11px;
+  color: #cbd1ed;
+  background: #252b42;
+  cursor: pointer;
+}
+.clear-chat-trigger:hover { color: #ffb6bf; border-color: #b46978; }
+.clear-chat-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #454d69;
+  border-radius: 18px;
+  background: #202638;
+  color: #edf0ff;
+  box-shadow: 0 16px 55px #080a1680;
+}
+.clear-chat-dialog::backdrop { background: #080b16a6; }
+.clear-chat-dialog h2 { margin: 0 0 10px; font-size: 21px; letter-spacing: -.02em; }
+.clear-chat-dialog p { margin: 0 0 20px; color: #b8c2dc; line-height: 1.5; font-size: 14px; }
+.clear-chat-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.clear-chat-dialog button {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #49526c;
+  border-radius: 9px;
+  background: #30374e;
+  color: #e4e8fa;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: none;
+}
+.clear-chat-dialog button.clear-chat-confirm { background: #843e4e; border-color: #b46978; color: #fff; }
+.clear-chat-dialog button.clear-chat-restore { width: 100%; margin-top: 12px; }
