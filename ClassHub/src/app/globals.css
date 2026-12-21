@@ -4034,3 +4034,53 @@ a:active {
     transform: translateY(-3px);
   }
 }
+
+
+/* Gruppenanrufe */
+.group-call-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.group-call-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border, rgba(255,255,255,.14));
+  border-radius: 12px;
+  background: var(--surface, rgba(255,255,255,.06));
+  color: inherit;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease;
+}
+.group-call-button:hover:not(:disabled) {
+  background: var(--surface-hover, rgba(255,255,255,.12));
+  transform: translateY(-1px);
+}
+.group-call-button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.group-call-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  align-content: center;
+}
+.group-call-grid video {
+  width: 100%;
+  max-height: 55vh;
+  min-height: 180px;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #10131b;
+}
+@media (max-width: 640px) {
+  .group-call-actions { gap: 5px; }
+  .group-call-button { width: 34px; height: 34px; }
+}
