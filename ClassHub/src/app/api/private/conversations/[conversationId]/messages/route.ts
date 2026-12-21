@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getApprovedSessionUserId, isSameOriginRequest } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { sendPrivatePushNotification } from "@/lib/web-push";
 
 export const dynamic = "force-dynamic";
 
@@ -271,6 +272,12 @@ export async function POST(request: Request, context: Context) {
     if (error) throw error;
     uploadedPath = null;
     const [result] = await addSignedUrls([data as PrivateMessageRecord]);
+
+    await sendPrivatePushNotification({
+      conversationId: conversation.id,
+      senderId: userId,
+      messageBody: message || (attachment.message_type === "audio" ? "Sprachnachricht" : "Datei geteilt."),
+    });
 
     return NextResponse.json({ message: result }, { status: 201 });
   } catch (error) {
