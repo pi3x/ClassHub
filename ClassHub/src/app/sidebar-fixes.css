@@ -200,3 +200,34 @@
     overflow-y: auto;
   }
 }
+
+.copy-group-code {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.copy-code-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.copy-code-button:hover {
+  background: #343a56;
+  border-color: #777bc2;
+}
+
+.copy-code-status:not(:empty) {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: calc(100% + 5px);
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #303650;
+  color: #eef0ff;
+  font-size: 12px;
+}

@@ -8,6 +8,7 @@ import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import GroupCallWindow from "@/components/GroupCallWindow";
+import CopyGroupCode from "@/components/CopyGroupCode";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
   CornerUpLeft,
@@ -1184,9 +1185,7 @@ export default function ChatWorkspace({
                 </div>
               </div>
 
-              <span className="chat-code">
-                Code: <strong>{selectedGroup.join_code}</strong>
-              </span>
+              <CopyGroupCode code={selectedGroup.join_code} />
             </header>
 
             {availableGroupCall && (
