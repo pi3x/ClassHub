@@ -6,8 +6,11 @@ import LogoutButton from "@/components/LogoutButton";
 import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
+import GroupCallWindow from "@/components/GroupCallWindow";
 import {
   CornerUpLeft,
+  Phone,
+  Video,
   FileText,
   Mic,
   Pause,
@@ -470,6 +473,8 @@ export default function ChatWorkspace({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [activeGroupCall, setActiveGroupCall] = useState<{ groupId: string; callId: string; callType: "audio" | "video" } | null>(null);
+  const [startingGroupCall, setStartingGroupCall] = useState<"audio" | "video" | null>(null);
 
   const [presence, setPresence] = useState<PresenceMember[]>([]);
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
@@ -490,6 +495,26 @@ export default function ChatWorkspace({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const cancelRecordingRef = useRef(false);
+
+  async function startGroupCall(callType: "audio" | "video") {
+    if (!selectedGroup || startingGroupCall || activeGroupCall) return;
+    setStartingGroupCall(callType);
+    setError("");
+    try {
+      const response = await fetch(`/api/groups/${selectedGroup.id}/calls`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ callType }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Gruppenanruf konnte nicht gestartet werden.");
+      setActiveGroupCall({ groupId: selectedGroup.id, callId: data.call.id, callType });
+    } catch (callError) {
+      setError(callError instanceof Error ? callError.message : "Gruppenanruf konnte nicht gestartet werden.");
+    } finally {
+      setStartingGroupCall(null);
+    }
+  }
 
   const selectedGroup = groups.find((group) => group.id === selectedId);
 
@@ -1082,7 +1107,15 @@ export default function ChatWorkspace({
                   <h1>{selectedGroup.name}</h1>
                   <p>Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder</p>
                 </div>
-                <PushNotificationToggle />
+                <div className="group-call-actions">
+                  <button type="button" className="group-call-button" title="Gruppen-Sprachanruf starten" aria-label="Gruppen-Sprachanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("audio")}>
+                    <Phone size={18} aria-hidden="true" />
+                  </button>
+                  <button type="button" className="group-call-button" title="Gruppen-Videoanruf starten" aria-label="Gruppen-Videoanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("video")}>
+                    <Video size={18} aria-hidden="true" />
+                  </button>
+                  <PushNotificationToggle />
+                </div>
               </div>
 
               <span className="chat-code">
@@ -1448,7 +1481,17 @@ export default function ChatWorkspace({
       <aside className="chat-sidebar right">
         <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
-        {selectedGroup && groupMembers.length ? (
+        {activeGroupCall && (
+        <GroupCallWindow
+          groupId={activeGroupCall.groupId}
+          callId={activeGroupCall.callId}
+          callType={activeGroupCall.callType}
+          role="caller"
+          onClose={() => setActiveGroupCall(null)}
+        />
+      )}
+
+      {selectedGroup && groupMembers.length ? (
           groupMembers.map((member) => {
             const profile = Array.isArray(member.profiles) ? member.profiles[0] : member.profiles;
 
