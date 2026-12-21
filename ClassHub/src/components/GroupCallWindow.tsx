@@ -66,6 +66,7 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
       const accepted = (data.participants ?? []).filter((p: { user_id: string; status: string }) => p.status === "accepted" && p.user_id !== data.currentUserId);
       if (role === "caller") {
         for (const p of accepted) {
+          offeredTo.current.add(p.user_id);
           const peer = makePeer(p.user_id);
           const offer = await peer.createOffer();
           await peer.setLocalDescription(offer);
@@ -138,7 +139,7 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
   return <div className="private-call-backdrop"><section className="private-call-window" role="dialog" aria-modal="true" aria-label="Gruppenanruf">
     <header className="private-call-topbar"><div><strong>{callType === "video" ? "Gruppen-Videoanruf" : "Gruppen-Sprachanruf"}</strong><span>{remoteStreams.length} weitere Teilnehmer verbunden</span></div></header>
     <div className="private-call-stage">
-      {callType === "video" ? <div className="group-call-grid">{remoteStreams.map(item => <video key={item.id} autoPlay playsInline ref={node => { if (node && node.srcObject !== item.stream) node.srcObject = item.stream; }} />)}<video ref={localVideo} autoPlay muted playsInline /></div> : <div className="private-call-audio-stage"><p>ClassHub-Gruppenanruf</p><p>{remoteStreams.length} Teilnehmer verbunden</p></div>}
+      {callType === "video" ? <div className="group-call-grid">{remoteStreams.map(item => <video key={item.id} autoPlay playsInline ref={node => { if (node && node.srcObject !== item.stream) node.srcObject = item.stream; }} />)}<video ref={localVideo} autoPlay muted playsInline /></div> : <div className="private-call-audio-stage"><p>ClassHub-Gruppenanruf</p><p>{remoteStreams.length} Teilnehmer verbunden</p>{remoteStreams.map(item => <audio key={item.id} autoPlay ref={node => { if (node && node.srcObject !== item.stream) node.srcObject = item.stream; }} />)}</div>}
       {error && <p className="private-call-error">{error}</p>}
     </div>
     <footer className="private-call-controls private-call-discord-controls">
