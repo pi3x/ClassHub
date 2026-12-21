@@ -80,6 +80,16 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
     }
   }, [started, callType, base, role, makePeer, signal]);
 
+  const finish = useCallback(async (notify = true) => {
+    if (closed.current) return;
+    closed.current = true;
+    localStream.current?.getTracks().forEach(t => t.stop());
+    peers.current.forEach(p => p.peer.close());
+    peers.current.clear();
+    if (notify) await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "end" }) }).catch(() => undefined);
+    onClose();
+  }, [base, onClose]);
+
   useEffect(() => {
     if (!started) return;
     let alive = true;
@@ -138,17 +148,7 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
     void poll();
     const timer = window.setInterval(() => void poll(), 900);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [started, base, role, makePeer, signal]);
-
-  const finish = async (notify = true) => {
-    if (closed.current) return;
-    closed.current = true;
-    localStream.current?.getTracks().forEach(t => t.stop());
-    peers.current.forEach(p => p.peer.close());
-    peers.current.clear();
-    if (notify) await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "end" }) }).catch(() => undefined);
-    onClose();
-  };
+  }, [started, base, role, makePeer, signal, finish]);
 
   return <div className="private-call-backdrop"><section className="private-call-window" role="dialog" aria-modal="true" aria-label="Gruppenanruf">
     <header className="private-call-topbar"><div><strong>{callType === "video" ? "Gruppen-Videoanruf" : "Gruppen-Sprachanruf"}</strong><span>{remoteStreams.length} weitere Teilnehmer verbunden</span></div></header>
