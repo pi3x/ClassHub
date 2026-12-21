@@ -11,7 +11,7 @@ import GroupCallWindow from "@/components/GroupCallWindow";
 import CopyGroupCode from "@/components/CopyGroupCode";
 import GroupMark, { groupTone } from "@/components/GroupMark";
 import WorkspaceOverview from "@/components/WorkspaceOverview";
-import ChatPreferences, { useChatPreferences } from "@/components/ChatPreferences";
+import ChatPreferences, { accentStyle, useChatPreferences } from "@/components/ChatPreferences";
 import ChatMuteButton from "@/components/ChatMuteButton";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
@@ -1087,7 +1087,7 @@ export default function ChatWorkspace({
   }
 
   return (
-    <main className="chat-layout" data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-mobile-panel={mobilePanel ?? undefined}>
+    <main className="chat-layout" style={accentStyle(preferences)} data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-mobile-panel={mobilePanel ?? undefined}>
       {mobilePanel && (
         <button className="chat-panel-backdrop" aria-label="Seitenleiste schließen" onClick={() => setMobilePanel(null)} />
       )}
