@@ -68,12 +68,13 @@ self.addEventListener("notificationclick", (event) => {
 
 self.addEventListener("notificationclose", () => {});
 
-const APP_CACHE = "classhub-shell-v1";
+const APP_CACHE = "classhub-shell-v2";
 const SHELL_ASSETS = [
   "/",
   "/offline.html",
   "/brand/logo.svg",
-  "/favicon.svg",
+  "/favicon.svg?v=3",
+  "/icons/classhub-ch-v2-192.png",
   "/manifest.webmanifest",
 ];
 
