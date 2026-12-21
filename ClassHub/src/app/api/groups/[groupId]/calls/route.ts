@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getApprovedSessionUserId, isSameOriginRequest } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { sendGroupCallPushNotification } from "@/lib/web-push";
 
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ groupId: string }> };
@@ -84,6 +85,7 @@ export async function POST(request: Request, context: Context) {
       await supabaseAdmin.from("group_calls").delete().eq("id", call.id);
       throw participantError;
     }
+    await sendGroupCallPushNotification({ groupId, callerId: userId, callType });
     return NextResponse.json({ call }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Group call start:", error);
