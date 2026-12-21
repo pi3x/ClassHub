@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
@@ -1089,12 +1090,12 @@ export default function ChatWorkspace({
           <div className="workspace-label">Arbeitsbereich</div>
         </div>
 
-        <a href="/private" className="group-item private-messages-link" title="Private Nachrichten">
+        <Link href="/private" prefetch={false} className="group-item private-messages-link" title="Private Nachrichten">
           <span className="group-avatar">
             <MessagesSquare size={18} aria-hidden="true" />
           </span>
           <span>Private Nachrichten</span>
-        </a>
+        </Link>
 
         <div className="sidebar-heading">DEINE GRUPPEN</div>
 
@@ -1561,7 +1562,7 @@ export default function ChatWorkspace({
 
       {/* RECHTE MITGLIEDERLISTE MIT ANKLICKBARER PROFILANSICHT */}
 
-      <aside className="chat-sidebar right" aria-label="Mitglieder und Gruppeneinstellungen">
+      <aside className="chat-sidebar right" aria-label="Mitglieder und Gruppeneinstellungen" tabIndex={0}>
         <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>Schließen</button>
         <div className="members-panel-title">Mitglieder</div>
         <div className="sidebar-heading">GRUPPENMITGLIEDER</div>

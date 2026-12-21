@@ -2,6 +2,7 @@
 
 import PrivateCallWindow from "@/components/PrivateCallWindow";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
+import Link from "next/link";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
   ChevronLeft,
@@ -520,9 +521,9 @@ export default function PrivateMessagesWorkspace({
     <main className="private-layout" data-mobile-chat={mobileShowChat ? "open" : "closed"}>
       <aside className="private-sidebar">
         <header className="private-brand-row">
-          <a href="/hub" className="private-back-link" aria-label="Zurück zum Gruppenchat">
+          <Link href="/hub" prefetch={false} className="private-back-link" aria-label="Zurück zum Gruppenchat">
             <ChevronLeft size={20} aria-hidden="true" />
-          </a>
+          </Link>
           <div>
             <strong>ClassHub</strong>
             <span>Private Nachrichten</span>

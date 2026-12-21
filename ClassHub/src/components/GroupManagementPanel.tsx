@@ -162,8 +162,9 @@ export default function GroupManagementPanel(props: Props) {
       )}
 
       {(isOwner || isAdmin) && (
+        <details className="group-settings-section">
+          <summary>Mitglieder &amp; Rollen</summary>
         <div className="group-member-controls">
-          <strong>Mitglieder verwalten</strong>
           {members
             .filter((member) => member.user_id !== currentUserId)
             .map((member) => (
@@ -200,8 +201,6 @@ export default function GroupManagementPanel(props: Props) {
               </div>
             ))}
         </div>
-      )}
-
       {isOwner && (
         <div className="group-owner-transfer">
           <label htmlFor={"successor-" + groupId}>Nachfolger beim Verlassen</label>
@@ -221,6 +220,8 @@ export default function GroupManagementPanel(props: Props) {
             <small>Es gibt noch keinen Admin. Ernenne zuerst ein Mitglied zum Admin.</small>
           )}
         </div>
+      )}
+        </details>
       )}
 
       <div className="group-management-actions">
