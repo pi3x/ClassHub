@@ -78,3 +78,45 @@ export async function sendPrivatePushNotification(args: { conversationId: string
     });
   } catch (error) { console.error("Privater Push konnte nicht vorbereitet werden:", error); }
 }
+
+export async function sendGroupCallPushNotification(args: {
+  groupId: string;
+  callerId: string;
+  callType: "audio" | "video";
+}) {
+  try {
+    const [{ data: members, error: membersError }, { data: group }, callerName] = await Promise.all([
+      supabaseAdmin.from("group_members").select("user_id").eq("group_id", args.groupId).neq("user_id", args.callerId),
+      supabaseAdmin.from("groups").select("name").eq("id", args.groupId).maybeSingle(),
+      getSenderName(args.callerId),
+    ]);
+    if (membersError) throw membersError;
+    await sendPushToUsers((members ?? []).map((member) => member.user_id), {
+      title: "Gruppenanruf: " + (group?.name || "ClassHub"),
+      body: callerName + " startet einen " + (args.callType === "video" ? "Videoanruf" : "Sprachanruf") + ".",
+      url: "/hub",
+      tag: "classhub-group-call-" + args.groupId,
+    });
+  } catch (error) {
+    console.error("Gruppenanruf-Push konnte nicht vorbereitet werden:", error);
+  }
+}
+
+export async function sendPrivateCallPushNotification(args: {
+  conversationId: string;
+  callerId: string;
+  calleeId: string;
+  callType: "audio" | "video";
+}) {
+  try {
+    const callerName = await getSenderName(args.callerId);
+    await sendPushToUsers([args.calleeId], {
+      title: "Eingehender Anruf von " + callerName,
+      body: "Jemand startet einen " + (args.callType === "video" ? "Videoanruf" : "Sprachanruf") + ".",
+      url: "/private?conversationId=" + encodeURIComponent(args.conversationId),
+      tag: "classhub-private-call-" + args.conversationId,
+    });
+  } catch (error) {
+    console.error("Privatanruf-Push konnte nicht vorbereitet werden:", error);
+  }
+}
