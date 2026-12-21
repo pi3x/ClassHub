@@ -25,10 +25,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/favicon.svg?v=3", type: "image/svg+xml" },
-      { url: "/icons/classhub-ch-v2-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/favicon.svg?v=4", type: "image/svg+xml" },
+      { url: "/icons/classhub-ch-v3-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/icons/classhub-ch-v2-apple-180.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/icons/classhub-ch-v3-apple-180.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
