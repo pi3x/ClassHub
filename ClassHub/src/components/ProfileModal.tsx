@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState, type ChangeEvent } from "react";
-import { Pencil, X } from "lucide-react";
+import { Copy, Pencil, Send, X } from "lucide-react";
 
 type ProfileModalProps = {
   username: string;
@@ -11,6 +11,7 @@ type ProfileModalProps = {
   role: string | null;
   isOwnProfile?: boolean;
   isOnline?: boolean;
+  privateCode?: string | null;
 };
 
 function getRoleName(role: string | null) {
@@ -33,6 +34,7 @@ export default function ProfileModal({
   role,
   isOwnProfile = true,
   isOnline = false,
+  privateCode = null,
 }: ProfileModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [description, setDescription] = useState(initialDescription);
@@ -41,6 +43,8 @@ export default function ProfileModal({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [contactStatus, setContactStatus] = useState("");
+  const [sendingRequest, setSendingRequest] = useState(false);
 
   useEffect(() => {
     if (!avatarFile) {
@@ -58,6 +62,7 @@ export default function ProfileModal({
     // Gespeicherte lokale Änderungen nicht mit alten Props überschreiben.
     setAvatarFile(null);
     setError("");
+    setContactStatus("");
     setIsOpen(true);
   }
 
@@ -130,6 +135,36 @@ export default function ProfileModal({
 
   const displayedAvatar = previewUrl || avatarUrl;
   const title = isOwnProfile ? "Dein Profil" : "Profil ansehen";
+
+  async function sendContactRequest() {
+    if (!privateCode || sendingRequest) return;
+    setSendingRequest(true);
+    setContactStatus("");
+    try {
+      const response = await fetch("/api/private/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: privateCode }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Anfrage konnte nicht gesendet werden.");
+      setContactStatus("Kontaktanfrage gesendet.");
+    } catch (error) {
+      setContactStatus(error instanceof Error ? error.message : "Anfrage konnte nicht gesendet werden.");
+    } finally {
+      setSendingRequest(false);
+    }
+  }
+
+  async function copyPrivateCode() {
+    if (!privateCode) return;
+    try {
+      await navigator.clipboard.writeText(privateCode);
+      setContactStatus("Code kopiert.");
+    } catch {
+      setContactStatus("Code konnte nicht kopiert werden.");
+    }
+  }
 
   return (
     <>
@@ -255,6 +290,22 @@ export default function ProfileModal({
               <label>Benutzername</label>
               <div className="profile-readonly-field">{username}</div>
             </div>
+
+            {privateCode && (
+              <div className="profile-field profile-contact-code">
+                <label>Persönlicher Kontaktcode</label>
+                <div className="profile-code-row">
+                  <strong>{privateCode}</strong>
+                  <button type="button" onClick={() => void copyPrivateCode()} aria-label="Kontaktcode kopieren"><Copy size={16} aria-hidden="true" /></button>
+                </div>
+                {!isOwnProfile && (
+                  <button type="button" className="profile-request-button" disabled={sendingRequest} onClick={() => void sendContactRequest()}>
+                    <Send size={16} aria-hidden="true" /> {sendingRequest ? "Wird gesendet …" : "Kontaktanfrage senden"}
+                  </button>
+                )}
+                {contactStatus && <span role="status">{contactStatus}</span>}
+              </div>
+            )}
 
             <div className="profile-field">
               <label>{isOwnProfile ? "Deine Beschreibung" : "Beschreibung"}</label>

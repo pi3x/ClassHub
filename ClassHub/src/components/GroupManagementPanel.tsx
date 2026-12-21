@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import GroupSettingsModal from "@/components/GroupSettingsModal";
+import CopyGroupCode from "@/components/CopyGroupCode";
 
 type Member = {
   group_id: string;
@@ -142,7 +143,7 @@ export default function GroupManagementPanel(props: Props) {
         <>
           <div className="group-code-management">
             <span>Beitrittscode</span>
-            <strong>{joinCode}</strong>
+            <CopyGroupCode code={joinCode} />
             <button type="button" onClick={regenerateCode} disabled={busy}>
               Neuen Code erstellen
             </button>

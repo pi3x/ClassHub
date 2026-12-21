@@ -3,6 +3,7 @@ import "./globals.css";
 import "./studio.css";
 import "./sidebar-fixes.css";
 import "./overview.css";
+import "./personalization.css";
 import GlobalCallListener from "@/components/GlobalCallListener";
 
 export const metadata: Metadata = {

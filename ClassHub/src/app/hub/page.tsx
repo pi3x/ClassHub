@@ -50,7 +50,7 @@ export default async function Hub() {
     ? await supabaseAdmin
         .from("group_members")
         .select(
-          "group_id, user_id, role, profiles(username, last_seen_at, description, avatar_url)",
+          "group_id, user_id, role, profiles(username, last_seen_at, description, avatar_url, private_code)",
         )
         .in("group_id", groupIds)
     : { data: [], error: null };

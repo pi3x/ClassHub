@@ -11,6 +11,7 @@ import GroupCallWindow from "@/components/GroupCallWindow";
 import CopyGroupCode from "@/components/CopyGroupCode";
 import GroupMark, { groupTone } from "@/components/GroupMark";
 import WorkspaceOverview from "@/components/WorkspaceOverview";
+import ChatPreferences, { useChatPreferences } from "@/components/ChatPreferences";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
   CornerUpLeft,
@@ -47,6 +48,7 @@ type MemberProfile = {
   last_seen_at?: string | null;
   description?: string | null;
   avatar_url?: string | null;
+  private_code?: string | null;
 };
 
 type Member = {
@@ -473,6 +475,7 @@ export default function ChatWorkspace({
 }: Props) {
   const [groups, setGroups] = useState(initialGroups);
   const [selectedId, setSelectedId] = useState("");
+  const { preferences, update: updatePreferences, reset: resetPreferences } = useChatPreferences(currentUserId, selectedId);
   const [mobilePanel, setMobilePanel] = useState<"groups" | "members" | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
@@ -1083,7 +1086,7 @@ export default function ChatWorkspace({
   }
 
   return (
-    <main className="chat-layout" data-view={selectedGroup ? "group" : "overview"} data-tone={selectedGroup ? groupTone(selectedGroup.id) : 0} data-mobile-panel={mobilePanel ?? undefined}>
+    <main className="chat-layout" data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-mobile-panel={mobilePanel ?? undefined}>
       {mobilePanel && (
         <button className="chat-panel-backdrop" aria-label="Seitenleiste schließen" onClick={() => setMobilePanel(null)} />
       )}
@@ -1568,6 +1571,10 @@ export default function ChatWorkspace({
       <aside className="chat-sidebar right" aria-label="Mitglieder und Gruppeneinstellungen" tabIndex={0}>
         <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>Schließen</button>
         <div className="members-panel-title">Mitglieder</div>
+        <div className="members-panel-status">
+          <span className="profile-online-dot online" />
+          {presence.filter((person) => person.online && groupMembers.some((member) => member.user_id === person.user_id)).length} online · {groupMembers.length} Mitglieder
+        </div>
         <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
       {selectedGroup && groupMembers.length ? (
@@ -1590,12 +1597,17 @@ export default function ChatWorkspace({
                   role={member.role}
                   isOwnProfile={isOwnProfile}
                   isOnline={isOnline}
+                  privateCode={profile?.private_code ?? null}
                 />
               </div>
             );
           })
         ) : (
           <p className="members-empty">Keine Mitglieder gefunden.</p>
+        )}
+
+        {selectedGroup && (
+          <ChatPreferences value={preferences} onChange={updatePreferences} onReset={resetPreferences} />
         )}
 
         {selectedGroup && (
