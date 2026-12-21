@@ -19,39 +19,6 @@
 .embedded-private-layout .private-message-list { overscroll-behavior: contain; }
 .embedded-private-layout .private-chat-header { flex-shrink: 0; }
 
-.unified-sidebar-search {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 0 9px;
-  margin: 4px 0;
-  color: #aab4cf;
-  background: #191f30;
-  border: 1px solid #343c54;
-  border-radius: 10px;
-}
-.unified-sidebar-search:focus-within { border-color: #a5a1ff; }
-.unified-sidebar-search input {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #e8ebfa;
-  font: inherit;
-  font-size: 13px;
-}
-.unified-sidebar-search button {
-  display: grid;
-  place-items: center;
-  padding: 3px;
-  border: 0;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-}
 .unified-contacts-heading { display: flex; align-items: center; gap: 7px; }
 .unified-contacts-heading span { color: #a9b3ce; letter-spacing: 0; }
 .unified-contact-row { min-width: 0; padding: 7px 8px; gap: 9px; }

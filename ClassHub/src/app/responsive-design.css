@@ -243,7 +243,7 @@
   .mobile-members-trigger { display: inline-flex; }
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     position: fixed;
     z-index: 15;
     inset: auto 0 0;

@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutGrid, MessagesSquare, Users, Bell } from "lucide-react";
+import { LayoutGrid, MessagesSquare, Users } from "lucide-react";
 
 type Props = {
   active: "overview" | "groups" | "private";
   onOverview?: () => void;
   onGroups?: () => void;
   onPrivate?: () => void;
-  onActivity?: () => void;
 };
 
-export default function MobileNavigation({ active, onOverview, onGroups, onPrivate, onActivity }: Props) {
+export default function MobileNavigation({ active, onOverview, onGroups, onPrivate }: Props) {
   return (
     <nav className="mobile-bottom-nav" aria-label="Hauptnavigation">
       {onOverview ? (
@@ -36,11 +35,6 @@ export default function MobileNavigation({ active, onOverview, onGroups, onPriva
         <Link href="/private" prefetch={false} aria-current={active === "private" ? "page" : undefined}>
           <MessagesSquare size={21} /><span>Kontakte</span>
         </Link>
-      )}
-      {onActivity ? (
-        <button type="button" onClick={onActivity}><Bell size={21} /><span>Aktivität</span></button>
-      ) : (
-        <Link href="/hub?panel=notifications" prefetch={false}><Bell size={21} /><span>Aktivität</span></Link>
       )}
     </nav>
   );

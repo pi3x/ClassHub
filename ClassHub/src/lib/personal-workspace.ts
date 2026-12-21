@@ -1,5 +1,3 @@
-export type SavedMessage = { id: string; groupId: string; body: string; author: string; created_at: string };
-
 export function readLocal<T>(key: string, fallback: T): T {
   try {
     const value = localStorage.getItem("classhub:" + key);

@@ -21,10 +21,9 @@ import OfflineDraftNotice from "@/components/OfflineDraftNotice";
 import { BannerArtwork } from "@/components/SpaceArtwork";
 import { appearanceStyle, type GroupAppearance } from "@/lib/group-appearance";
 import GroupWorkspaceTools, { publishWorkspaceEvent } from "@/components/GroupWorkspaceTools";
-import WorkspaceSearch from "@/components/WorkspaceSearch";
 import MessageThread from "@/components/MessageThread";
 import FormattedMessage from "@/components/FormattedMessage";
-import { readLocal, writeLocal, type SavedMessage } from "@/lib/personal-workspace";
+import { readLocal, writeLocal } from "@/lib/personal-workspace";
 import { workspaceSnapshot, type WorkspaceRecord } from "@/lib/workspace-events";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
@@ -45,7 +44,7 @@ import {
   MessagesSquare,
   Download,
   Hash,
-  LayoutGrid, Send, Search, Bookmark, Bell, Pin, MessagesSquare as ThreadIcon, PanelsTopLeft, Star, Keyboard, Users,
+  LayoutGrid, Send, Pin, MessagesSquare as ThreadIcon, PanelsTopLeft, Star, Users,
 } from "lucide-react";
 
 type Group = {
@@ -159,7 +158,6 @@ export default function ChatWorkspace({
   const [selectedPrivateId, setSelectedPrivateId] = useState("");
   const [privateOverview, setPrivateOverview] = useState<PrivateOverview | null>(null);
   const [contactsError, setContactsError] = useState(false);
-  const [sidebarQuery, setSidebarQuery] = useState("");
   const [privateSeen, setPrivateSeen] = useState<Record<string, string>>({});
   const refreshContacts = useCallback(async () => {
     try {
@@ -171,9 +169,7 @@ export default function ChatWorkspace({
   }, []);
   useEffect(() => pollWhileVisible(refreshContacts, 15000), [refreshContacts]);
   const [toolsOpen, setToolsOpen] = useState(false);
-  const [overlay, setOverlay] = useState<"search" | "saved" | "notifications" | "shortcuts" | null>(null);
   const [threadRoot, setThreadRoot] = useState<Message | null>(null);
-  const [saved, setSaved] = useState<SavedMessage[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [seen, setSeen] = useState<Record<string, string>>({});
   const [summaries, setSummaries] = useState<Record<string, { id: string; user_id: string; body: string; created_at: string; reply_to_me?: boolean }[]>>({});
@@ -196,7 +192,6 @@ export default function ChatWorkspace({
       }, 100);
     }
     if (panel === "groups" && window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
-    if (panel === "notifications") setOverlay("notifications");
   }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
@@ -313,7 +308,6 @@ export default function ChatWorkspace({
   }
 
   useEffect(() => {
-    setSaved(readLocal(`saved:${currentUserId}`, []));
     setFavorites(readLocal(`favorites:${currentUserId}`, []));
     setSeen(readLocal(`seen:${currentUserId}`, {}));
     setPrivateSeen(readLocal(`private-seen:${currentUserId}`, {}));
@@ -405,29 +399,6 @@ export default function ChatWorkspace({
     const stop = pollWhileVisible(refreshWorkspace, 30000);
     return () => { controller.abort(); stop(); };
   }, [selectedId]);
-
-  useEffect(() => {
-    const handle = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault(); setOverlay("search");
-      }
-      if (event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp") && groups.length) {
-        event.preventDefault();
-        const index = groups.findIndex((g) => g.id === selectedId);
-        const next = (index + (event.key === "ArrowDown" ? 1 : -1) + groups.length) % groups.length;
-        if (recording) return;
-        const id = groups[next].id;
-        setMessageText(readLocal(`draft:${currentUserId}:${id}`, ""));
-        setSeen((old) => {
-          const nextSeen = { ...old, ...(selectedId ? { [selectedId]: new Date().toISOString() } : {}), [id]: new Date().toISOString() };
-          writeLocal(`seen:${currentUserId}`, nextSeen); return nextSeen;
-        });
-        setSelectedPrivateId(""); setSelectedId(id); setReplyToMessage(null); setSelectedFile(null); setFocusMessage(""); setMobilePanel(null);
-      }
-    };
-    window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
-  }, [groups, selectedId, currentUserId, recording]);
 
   const workspace = workspaceSnapshot(workspaceRecords);
   const selectedGroup = groups.find((group) => group.id === selectedId);
@@ -959,16 +930,6 @@ export default function ChatWorkspace({
     selectGroup("");
     setSelectedPrivateId(id);
     window.history.replaceState(null, "", `/hub?conversationId=${encodeURIComponent(id)}`);
-    setOverlay(null);
-  }
-
-  function openContacts() {
-    if (window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
-    setOverlay(null);
-    window.setTimeout(() => {
-      const details = document.querySelector<HTMLDetailsElement>(".unified-contact-manager");
-      if (details) { details.open = true; details.scrollIntoView({ block: "nearest" }); }
-    }, 50);
   }
 
   function showGroupList() {
@@ -992,7 +953,7 @@ export default function ChatWorkspace({
     setSelectedFile(null);
     setReplyToMessage(null);
     setFocusMessage("");
-    setThreadRoot(null); setToolsOpen(false); setOverlay(null);
+    setThreadRoot(null); setToolsOpen(false);
     if (id || selectedId) {
       const nextSeen = { ...seen, ...(selectedId ? { [selectedId]: new Date().toISOString() } : {}), ...(id ? { [id]: new Date().toISOString() } : {}) };
       setSeen(nextSeen); writeLocal(`seen:${currentUserId}`, nextSeen);
@@ -1004,12 +965,6 @@ export default function ChatWorkspace({
   function selectResult(id: string, messageId?: string) {
     selectGroup(id);
     if (messageId) setFocusMessage(messageId);
-  }
-
-  function toggleSaved(message: Message) {
-    const next = saved.some((m) => m.id === message.id) ? saved.filter((m) => m.id !== message.id)
-      : [...saved, { id: message.id, groupId: selectedId, body: message.body, author: getUsername(message.profiles), created_at: message.created_at }];
-    setSaved(next); writeLocal(`saved:${currentUserId}`, next);
   }
 
   function toggleFavorite(id: string) {
@@ -1035,11 +990,8 @@ export default function ChatWorkspace({
       <MobileNavigation active={selectedPrivateId ? "private" : selectedGroup ? "groups" : "overview"}
         onOverview={() => selectGroup("")}
         onGroups={showGroupList}
-        onPrivate={showContactList}
-        onActivity={() => { setMobilePanel(null); setOverlay("notifications"); }} />
+        onPrivate={showContactList} />
       {threadRoot && selectedId && <MessageThread groupId={selectedId} root={threadRoot} messages={messages} onClose={() => setThreadRoot(null)} onRefresh={async () => { await loadMessages(); }} />}
-      {overlay && overlay !== "shortcuts" && <WorkspaceSearch key={overlay} mode={overlay} groups={groups} saved={saved} summaries={summaries} username={username} currentUserId={currentUserId} onClose={() => setOverlay(null)} onSelect={selectResult} onSelectContact={selectContact} onOpenContacts={openContacts} />}
-      {overlay === "shortcuts" && <div className="workspace-overlay"><section className="workspace-dialog" role="dialog" aria-modal="true" aria-label="Tastenkürzel"><header><h2>Tastenkürzel</h2><button className="workspace-icon" onClick={() => setOverlay(null)} aria-label="Schließen"><X size={20} /></button></header><div className="workspace-content"><p>⌘ / Ctrl + K · Suche öffnen</p><p>Alt + Pfeil hoch / runter · Gruppe wechseln</p><p>Enter · Senden</p><p>Shift + Enter · Zeilenumbruch</p></div></section></div>}
       {mobilePanel && (
         <button className="chat-panel-backdrop" aria-label="Seitenleiste schließen" onClick={() => setMobilePanel(null)} />
       )}
@@ -1062,23 +1014,10 @@ export default function ChatWorkspace({
           <span className="group-avatar"><LayoutGrid size={18} aria-hidden="true" /></span>
           <span>Übersicht</span>
         </button>
-        <div className="workspace-sidebar-tools compact-tools">
-          <button type="button" className="sidebar-search" onClick={() => setOverlay("search")}><Search size={16} /> <span>Suche</span><kbd>⌘/Ctrl K</kbd></button>
-          <div className="sidebar-tool-row">
-            <button type="button" title="Gespeichert" aria-label="Gespeichert" onClick={() => setOverlay("saved")}><Bookmark size={17} /></button>
-            <button type="button" title="Benachrichtigungen" aria-label="Benachrichtigungen" onClick={() => setOverlay("notifications")}><Bell size={17} /></button>
-            <button type="button" title="Tastenkürzel" aria-label="Tastenkürzel" onClick={() => setOverlay("shortcuts")}><Keyboard size={17} /></button>
-          </div>
-        </div>
-        <label className="unified-sidebar-search">
-          <Search size={16} aria-hidden="true" />
-          <input value={sidebarQuery} onChange={(event) => setSidebarQuery(event.target.value)} placeholder="Chats filtern" aria-label="Gruppen und Kontakte filtern" />
-          {sidebarQuery && <button type="button" aria-label="Filter löschen" onClick={() => setSidebarQuery("")}><X size={14} /></button>}
-        </label>
         <div id="unified-groups-heading" className="sidebar-heading">GRUPPEN</div>
 
         <div className="group-list">
-          {groups.filter((group) => group.name.toLocaleLowerCase().includes(sidebarQuery.trim().toLocaleLowerCase())).map((group) => (
+          {groups.map((group) => (
             <button
               key={group.id}
               className={`group-item ${selectedId === group.id ? "active" : ""}`}
@@ -1096,7 +1035,6 @@ export default function ChatWorkspace({
         <div id="unified-contacts-heading" className="sidebar-heading unified-contacts-heading">KONTAKTE <span>{privateOverview?.contacts.length ?? 0}</span></div>
         <div className="group-list unified-contact-list">
           {privateOverview?.contacts
-            .filter((contact) => contact.username.toLocaleLowerCase().includes(sidebarQuery.trim().toLocaleLowerCase()))
             .sort((a, b) => (b.lastMessage?.createdAt ?? "").localeCompare(a.lastMessage?.createdAt ?? "") || a.username.localeCompare(b.username))
             .map((contact) => {
               const last = contact.lastMessage;
@@ -1325,7 +1263,6 @@ export default function ChatWorkspace({
                           </button>
 
                           <button type="button" className="message-reply-button" title="Antwortverlauf öffnen" aria-label="Antwortverlauf öffnen" onClick={() => setThreadRoot(message)}><ThreadIcon size={16} /></button>
-                          <button type="button" className="message-reply-button" title="Lesezeichen umschalten" aria-label="Lesezeichen umschalten" aria-pressed={saved.some((m) => m.id === message.id)} onClick={() => toggleSaved(message)}><Bookmark size={16} fill={saved.some((m) => m.id === message.id) ? "currentColor" : "none"} /></button>
                           <button type="button" className="message-reply-button" title="Nachricht anheften" aria-label="Nachricht anheften" onClick={() => void addWorkspaceEvent({ kind: "pin", id: message.id, active: true, excerpt: (message.body || message.attachment_name || "Anhang").slice(0, 1000), author: getUsername(message.profiles) })}><Pin size={16} /></button>
                           <div className="message-reaction-picker">
                             <button
