@@ -50,7 +50,9 @@ export async function POST(request: Request, context: Context) {
     } else {
       await supabaseAdmin.from("group_call_participants").update({ status: "left", updated_at: now }).eq("call_id", callId).eq("user_id", userId);
       const { data: active } = await supabaseAdmin.from("group_call_participants").select("user_id").eq("call_id", callId).eq("status", "accepted");
-      if (!active?.length) await supabaseAdmin.from("group_calls").update({ status: "ended", ended_at: now }).eq("id", callId);
+      if (userId === call.caller_id || !active?.length) {
+        await supabaseAdmin.from("group_calls").update({ status: "ended", ended_at: now }).eq("id", callId);
+      }
     }
     const { data: participants } = await supabaseAdmin.from("group_call_participants").select("user_id, status").eq("call_id", callId);
     return NextResponse.json({ success: true, participants: participants ?? [] });
