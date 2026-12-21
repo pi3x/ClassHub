@@ -2,6 +2,7 @@
 
 import PrivateCallWindow from "@/components/PrivateCallWindow";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
+import ChatMuteButton from "@/components/ChatMuteButton";
 import Link from "next/link";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
@@ -17,6 +18,7 @@ import {
   X,
   Plus,
   Mail,
+  CornerUpLeft,
 } from "lucide-react";
 
 import {
@@ -74,6 +76,11 @@ function formatDisplayName(value: string) {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 }
 
+function splitQuotedReply(body: string) {
+  const match = body.match(/^> ([^\n]+)\n\n([\s\S]*)$/);
+  return match ? { quote: match[1], text: match[2] } : { quote: "", text: body };
+}
+
 function formatFileSize(size?: number | null) {
   if (!size) return "";
   return size < 1024 * 1024
@@ -94,6 +101,7 @@ export default function PrivateMessagesWorkspace({
   const [messages, setMessages] = useState<PrivateMessage[]>([]);
   const [codeInput, setCodeInput] = useState("");
   const [draft, setDraft] = useState("");
+  const [replyTarget, setReplyTarget] = useState<PrivateMessage | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [loading, setLoading] = useState(true);
@@ -185,6 +193,7 @@ export default function PrivateMessagesWorkspace({
   useEffect(() => {
     setMessages([]);
     setDraft("");
+    setReplyTarget(null);
     setSelectedFile(null);
 
     if (!selectedConversationId) return;
@@ -327,6 +336,7 @@ export default function PrivateMessagesWorkspace({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Upload fehlgeschlagen.");
       setDraft("");
+      setReplyTarget(null);
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       await loadMessages(selectedConversationId);
@@ -339,8 +349,16 @@ export default function PrivateMessagesWorkspace({
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const message = draft.trim();
-    if ((!message && !selectedFile) || !selectedConversationId || sending) return;
+    const replyName = replyTarget?.sender_id === currentUserId ? username : selectedContact?.username ?? "";
+    const quote = replyTarget
+      ? `> ${replyName}: ${(splitQuotedReply(replyTarget.body).text || replyTarget.attachment_name || "Anhang").replace(/\s+/g, " ").slice(0, 140)}\n\n`
+      : "";
+    const message = (quote + (draft.trim() || (selectedFile && quote ? "Anhang" : ""))).trim();
+    if (message.length > 2000) {
+      setError("Antwort und Nachricht dürfen zusammen höchstens 2000 Zeichen lang sein.");
+      return;
+    }
+    if ((!draft.trim() && !selectedFile) || !selectedConversationId || sending) return;
     if (selectedFile) {
       await uploadFile(selectedFile, message);
       return;
@@ -372,6 +390,7 @@ export default function PrivateMessagesWorkspace({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Nachricht konnte nicht gesendet werden.");
       setDraft("");
+      setReplyTarget(null);
       setMessages((current) => {
         const withoutOptimistic = current.filter((item) => item.id !== optimistic.id);
         return [...withoutOptimistic, data.message as PrivateMessage].sort(
@@ -621,6 +640,7 @@ export default function PrivateMessagesWorkspace({
         </section>
         <footer className="private-sidebar-footer">
           Angemeldet als <strong>{username}</strong>
+          <div className="device-push-setting"><span>Push auf diesem Gerät</span><PushNotificationToggle /></div>
         </footer>
       </aside>
 
@@ -644,7 +664,7 @@ export default function PrivateMessagesWorkspace({
                 <p>Privater Chat</p>
               </div>
               <div className="private-call-actions">
-                <PushNotificationToggle />
+                <ChatMuteButton tag={`classhub-private-${selectedContact.conversationId}`} />
                 <button
                   type="button"
                   title="Sprachanruf starten"
@@ -679,6 +699,7 @@ export default function PrivateMessagesWorkspace({
               {messages.length ? (
                 messages.map((message) => {
                   const ownMessage = message.sender_id === currentUserId;
+                  const quoted = splitQuotedReply(message.body);
                   const isImage = message.attachment_type?.startsWith("image/");
                   const isAudio = message.attachment_type?.startsWith("audio/");
                   return (
@@ -691,7 +712,8 @@ export default function PrivateMessagesWorkspace({
                           ? formatDisplayName(username)
                           : formatDisplayName(selectedContact.username)}
                       </span>
-                      {message.body && <p>{message.body}</p>}
+                      {quoted.quote && <div className="private-reply-quote"><CornerUpLeft size={14} aria-hidden="true" /> {quoted.quote}</div>}
+                      {quoted.text && <p>{quoted.text}</p>}
                       {message.attachment_url && isImage && (
                         <a
                           className="private-image-link"
@@ -747,6 +769,12 @@ export default function PrivateMessagesWorkspace({
                         })}
                         {message.optimistic ? " · Wird gesendet …" : ""}
                       </time>
+                      {!message.optimistic && (
+                        <button type="button" className="private-reply-action" aria-label="Auf Nachricht antworten"
+                          onClick={() => { setReplyTarget(message); textareaRef.current?.focus(); }}>
+                          <CornerUpLeft size={14} aria-hidden="true" /> Antworten
+                        </button>
+                      )}
                     </article>
                   );
                 })
@@ -762,6 +790,13 @@ export default function PrivateMessagesWorkspace({
             </div>
 
             <div className="private-composer-shell">
+              {replyTarget && (
+                <div className="composer-reply-preview">
+                  <div><strong>Antwort an {replyTarget.sender_id === currentUserId ? username : selectedContact.username}</strong>
+                    <span>{splitQuotedReply(replyTarget.body).text || replyTarget.attachment_name || "Anhang"}</span></div>
+                  <button type="button" onClick={() => setReplyTarget(null)} aria-label="Antwort abbrechen"><X size={18} aria-hidden="true" /></button>
+                </div>
+              )}
               {selectedFile && (
                 <div className="selected-attachment private-selected-attachment">
                   {previewUrl ? (

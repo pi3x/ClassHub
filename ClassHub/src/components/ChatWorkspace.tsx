@@ -12,6 +12,7 @@ import CopyGroupCode from "@/components/CopyGroupCode";
 import GroupMark, { groupTone } from "@/components/GroupMark";
 import WorkspaceOverview from "@/components/WorkspaceOverview";
 import ChatPreferences, { useChatPreferences } from "@/components/ChatPreferences";
+import ChatMuteButton from "@/components/ChatMuteButton";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
   CornerUpLeft,
@@ -1103,7 +1104,6 @@ export default function ChatWorkspace({
             />
             <span>ClassHub</span>
           </div>
-          <div className="workspace-label">Arbeitsbereich</div>
         </div>
 
         <button type="button" className={`group-item overview-nav ${!selectedGroup ? "active" : ""}`} onClick={() => selectGroup("")} aria-current={!selectedGroup ? "page" : undefined}>
@@ -1167,6 +1167,7 @@ export default function ChatWorkspace({
             initialAvatarUrl={initialAvatarUrl}
             role={selectedGroup?.role ?? null}
           />
+          <div className="device-push-setting"><span>Push auf diesem Gerät</span><PushNotificationToggle /></div>
           <LogoutButton />
         </div>
       </aside>
@@ -1192,7 +1193,7 @@ export default function ChatWorkspace({
                   <button type="button" className="group-call-button" title="Gruppen-Videoanruf starten" aria-label="Gruppen-Videoanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("video")}>
                     <Video size={18} aria-hidden="true" />
                   </button>
-                  <PushNotificationToggle />
+                  <ChatMuteButton tag={`classhub-group-${selectedGroup.id}`} />
                 </div>
               </div>
 
@@ -1244,24 +1245,6 @@ export default function ChatWorkspace({
                       </div>
 
                       <div className="message-content">
-                        {message.reactions?.some((reaction) => reaction.count > 0) && (
-                          <div className="message-reaction-bubbles">
-                            {message.reactions
-                              .filter((reaction) => reaction.count > 0)
-                              .map((reaction) => (
-                                <button
-                                  type="button"
-                                  key={reaction.emoji}
-                                  className={`message-reaction-bubble ${reaction.reacted_by_me ? "is-selected" : ""}`}
-                                  title={`Reaktion · ${reaction.count}`}
-                                  onClick={() => toggleReaction(message, reaction.emoji)}
-                                >
-                                  <ReactionIcon emoji={reaction.emoji} />
-                                  <small>{reaction.count}</small>
-                                </button>
-                              ))}
-                          </div>
-                        )}
                         <div className="message-meta">
                           <strong>{getUsername(message.profiles)}</strong>
                           <span>
@@ -1335,6 +1318,20 @@ export default function ChatWorkspace({
                           <span className="attachment-unavailable">
                             Anhang momentan nicht verfügbar
                           </span>
+                        )}
+
+                        {message.reactions?.some((reaction) => reaction.count > 0) && (
+                          <div className="message-reaction-bubbles" aria-label="Reaktionen auf diese Nachricht">
+                            {message.reactions.filter((reaction) => reaction.count > 0).map((reaction) => (
+                              <button type="button" key={reaction.emoji}
+                                className={`message-reaction-bubble ${reaction.reacted_by_me ? "is-selected" : ""}`}
+                                aria-pressed={reaction.reacted_by_me}
+                                title={`Reaktion · ${reaction.count}`}
+                                onClick={() => toggleReaction(message, reaction.emoji)}>
+                                <ReactionIcon emoji={reaction.emoji} /><small>{reaction.count}</small>
+                              </button>
+                            ))}
+                          </div>
                         )}
 
                         <div className="message-actions">
