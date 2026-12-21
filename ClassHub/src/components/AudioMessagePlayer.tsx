@@ -27,9 +27,13 @@ function waveformFrom(buffer: AudioBuffer) {
   return levels.map((level) => Math.round(5 + 23 * Math.sqrt(level / peak)));
 }
 
-export default function AudioMessagePlayer({ src }: { src: string }) {
+export default function AudioMessagePlayer({ src, sourceKey = src }: { src: string; sourceKey?: string }) {
   const audio = useRef<HTMLAudioElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const latestSrc = useRef(src);
+  const currentKey = useRef(sourceKey);
+  const sourceLoadedAt = useRef(Date.now());
+  const [playbackSrc, setPlaybackSrc] = useState(src);
   const [visible, setVisible] = useState(false);
   const [waveform, setWaveform] = useState(placeholder);
   const [playing, setPlaying] = useState(false);
@@ -37,6 +41,19 @@ export default function AudioMessagePlayer({ src }: { src: string }) {
   const [duration, setDuration] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    latestSrc.current = src;
+    if (currentKey.current === sourceKey) return;
+    currentKey.current = sourceKey;
+    sourceLoadedAt.current = Date.now();
+    audio.current?.pause();
+    setPlaybackSrc(src);
+    setPosition(0);
+    setDuration(0);
+    setWaveform(placeholder);
+    setError("");
+  }, [src, sourceKey]);
 
   useEffect(() => {
     const element = card.current;
@@ -54,7 +71,7 @@ export default function AudioMessagePlayer({ src }: { src: string }) {
     let context: AudioContext | null = null;
     async function analyze() {
       try {
-        const response = await fetch(src, { signal: controller.signal });
+        const response = await fetch(playbackSrc, { signal: controller.signal });
         if (!response.ok) return;
         const bytes = await response.arrayBuffer();
         if (controller.signal.aborted) return;
@@ -72,7 +89,7 @@ export default function AudioMessagePlayer({ src }: { src: string }) {
     }
     void analyze();
     return () => controller.abort();
-  }, [src, visible]);
+  }, [playbackSrc, visible]);
 
   useEffect(() => {
     const element = audio.current;
@@ -86,8 +103,27 @@ export default function AudioMessagePlayer({ src }: { src: string }) {
     const element = audio.current;
     if (!element) return;
     if (!element.paused) { element.pause(); return; }
-    try { setError(""); await element.play(); }
-    catch { setError("Audio konnte nicht abgespielt werden."); }
+    setError("");
+    // Signed URLs can change while the message list refreshes. Keep the
+    // current source during playback and use the fresh URL on a retry.
+    if (latestSrc.current !== playbackSrc && (element.error || Date.now() - sourceLoadedAt.current > 45 * 60 * 1000)) {
+      sourceLoadedAt.current = Date.now();
+      element.src = latestSrc.current;
+      setPlaybackSrc(latestSrc.current);
+    } else if (element.error) {
+      element.load();
+    }
+    element.muted = false;
+    element.volume = 1;
+    element.playbackRate = speed;
+    if (element.ended || (Number.isFinite(element.duration) && element.currentTime >= element.duration)) {
+      try { element.currentTime = 0; } catch { /* Noch keine Metadaten. */ }
+    }
+    try { await element.play(); }
+    catch {
+      setPlaying(false);
+      setError("Audio konnte nicht abgespielt werden. Tippe erneut auf Play.");
+    }
   }
 
   function seek(value: number) {
@@ -101,16 +137,29 @@ export default function AudioMessagePlayer({ src }: { src: string }) {
   }
 
   return <div ref={card} className={`voice-player voice-card ${playing ? "is-playing" : ""}`}>
-    <audio ref={audio} src={src} preload="metadata"
+    <audio ref={audio} src={playbackSrc} preload="metadata" loop={false} playsInline
       onLoadedMetadata={(e) => updateDuration(e.currentTarget.duration)}
       onDurationChange={(e) => updateDuration(e.currentTarget.duration)}
-      onTimeUpdate={(e) => setPosition(e.currentTarget.currentTime)}
+      onTimeUpdate={(e) => {
+        const element = e.currentTarget;
+        if (!Number.isFinite(element.duration) && duration > 0 && element.currentTime > duration + 0.15) {
+          element.pause();
+          try { element.currentTime = 0; } catch { /* Neustart beim nächsten Klick. */ }
+          setPosition(0);
+        } else setPosition(element.currentTime);
+      }}
       onPlay={(e) => {
         if (activeAudio && activeAudio !== e.currentTarget) activeAudio.pause();
         activeAudio = e.currentTarget; setPlaying(true); setError("");
       }}
       onPause={(e) => { if (activeAudio === e.currentTarget) activeAudio = null; setPlaying(false); }}
-      onEnded={(e) => { if (activeAudio === e.currentTarget) activeAudio = null; setPlaying(false); setPosition(0); }}
+      onEnded={(e) => {
+        if (activeAudio === e.currentTarget) activeAudio = null;
+        e.currentTarget.pause();
+        setPlaying(false);
+        try { e.currentTarget.currentTime = 0; } catch { /* Wiedergabe startet beim nächsten Klick neu. */ }
+        setPosition(0);
+      }}
       onError={() => { setPlaying(false); setError("Audiodatei konnte nicht geladen werden."); }}
     />
     <button type="button" className="voice-play-button" aria-label={playing ? "Pausieren" : "Sprachnachricht abspielen"} onClick={() => void toggle()}>

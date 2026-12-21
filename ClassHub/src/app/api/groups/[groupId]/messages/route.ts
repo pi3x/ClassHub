@@ -169,11 +169,7 @@ export async function GET(req: Request, context: Context) {
         .order("created_at", { ascending: false }).limit(100);
       if (recent.error) throw recent.error;
       const ids = (recent.data ?? []).map((m) => m.id);
-      const reactions = ids.length ? await supabaseAdmin.from("message_reactions")
-        .select("created_at", { count: "exact" }).in("message_id", ids)
-        .order("created_at", { ascending: false }).limit(1) : { data: [], count: 0, error: null };
-      if (reactions.error) throw reactions.error;
-      return NextResponse.json({ revision: ids.join(",") + ":" + reactions.count + ":" + (reactions.data?.[0]?.created_at ?? "") });
+      return NextResponse.json({ revision: ids.join(",") });
     }
     if (params.get("workspace") === "1") {
       const after = params.get("after");
@@ -304,56 +300,19 @@ export async function GET(req: Request, context: Context) {
       ),
     ];
 
-    const [parentsResult, reactionsResult] = await Promise.all([
-      parentIds.length
-        ? supabaseAdmin
-            .from("messages")
-            .select("id, body, profiles!messages_user_id_fkey(username)")
-            .in("id", parentIds)
-        : Promise.resolve({ data: [], error: null }),
-      baseMessages.length
-        ? supabaseAdmin
-            .from("message_reactions")
-            .select("message_id, emoji, user_id")
-            .in(
-              "message_id",
-              baseMessages.map((message) => message.id),
-            )
-        : Promise.resolve({ data: [], error: null }),
-    ]);
+    const parentsResult = parentIds.length
+      ? await supabaseAdmin.from("messages")
+          .select("id, body, profiles!messages_user_id_fkey(username)")
+          .in("id", parentIds)
+      : { data: [], error: null };
 
     if (parentsResult.error) throw parentsResult.error;
-    if (reactionsResult.error) throw reactionsResult.error;
-
     const parentsById = new Map((parentsResult.data ?? []).map((parent) => [parent.id, parent]));
-    const reactionsByMessage = new Map<string, { emoji: string; user_id: string }[]>();
-    for (const reaction of reactionsResult.data ?? []) {
-      const current = reactionsByMessage.get(reaction.message_id) ?? [];
-      current.push({ emoji: reaction.emoji, user_id: reaction.user_id });
-      reactionsByMessage.set(reaction.message_id, current);
-    }
-
     const enrichedMessages = baseMessages.map((message) => ({
       ...message,
       reply_to: message.reply_to_message_id
         ? (parentsById.get(message.reply_to_message_id) ?? null)
         : null,
-      reactions: (reactionsByMessage.get(message.id) ?? []).reduce<
-        { emoji: string; count: number; reacted_by_me: boolean }[]
-      >((groups, reaction) => {
-        const existing = groups.find((item) => item.emoji === reaction.emoji);
-        if (existing) {
-          existing.count += 1;
-          existing.reacted_by_me ||= reaction.user_id === userId;
-        } else {
-          groups.push({
-            emoji: reaction.emoji,
-            count: 1,
-            reacted_by_me: reaction.user_id === userId,
-          });
-        }
-        return groups;
-      }, []),
     }));
 
     const messages = await addSignedUrls(enrichedMessages);
@@ -438,6 +397,10 @@ export async function POST(req: Request, context: Context) {
           { status: 400 },
         );
       }
+    }
+
+    if (message.startsWith(WORKSPACE_PREFIX + '{"kind":"reaction"')) {
+      return NextResponse.json({ error: "Gruppenreaktionen sind deaktiviert." }, { status: 400 });
     }
 
     if (message.length > 2000) {

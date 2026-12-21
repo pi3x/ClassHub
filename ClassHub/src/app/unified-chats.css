@@ -153,3 +153,22 @@
 }
 .clear-chat-dialog button.clear-chat-confirm { background: #843e4e; border-color: #b46978; color: #fff; }
 .clear-chat-dialog button.clear-chat-restore { width: 100%; margin-top: 12px; }
+
+.voice-player.voice-card .voice-play-button {
+  box-sizing: border-box;
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.voice-player.voice-card .voice-play-button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}

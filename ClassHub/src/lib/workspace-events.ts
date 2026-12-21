@@ -11,7 +11,6 @@ export type WorkspaceEvent =
   | { kind: "vote"; id: string; option: number }
   | { kind: "pin"; id: string; active: boolean; excerpt: string; author: string }
   | { kind: "post"; id: string; title: string; body: string }
-  | { kind: "reaction"; id: string; emoji: string; active: boolean }
   | { kind: "status"; status: "online" | "lernen" | "beschaeftigt" | "abwesend" };
 
 export type WorkspaceRecord = {
@@ -29,7 +28,7 @@ export function parseWorkspaceEvent(body: string): WorkspaceEvent | null {
   if (!body?.startsWith(WORKSPACE_PREFIX)) return null;
   try {
     const event = JSON.parse(body.slice(WORKSPACE_PREFIX.length));
-    if (!event || !["appearance", "task", "task-done", "calendar", "poll", "vote", "pin", "post", "status", "reaction"].includes(event.kind)) return null;
+    if (!event || !["appearance", "task", "task-done", "calendar", "poll", "vote", "pin", "post", "status"].includes(event.kind)) return null;
     return event as WorkspaceEvent;
   } catch { return null; }
 }
@@ -41,7 +40,6 @@ export function workspaceSnapshot(records: WorkspaceRecord[]) {
   const pins = new Map<string, { id: string; excerpt: string; author: string }>();
   const posts = new Map<string, { id: string; title: string; body: string }>();
   const statuses = new Map<string, string>();
-  const reactions = new Map<string, Map<string, Set<string>>>();
   for (const record of records) {
     const event = parseWorkspaceEvent(record.body);
     if (!event) continue;
@@ -53,15 +51,8 @@ export function workspaceSnapshot(records: WorkspaceRecord[]) {
       case "vote": { const poll = polls.get(event.id); if (poll && Number.isInteger(event.option) && event.option >= 0 && event.option < poll.options.length) poll.votes.set(record.user_id, event.option); break; }
       case "pin": if (event.active) pins.set(event.id, event); else pins.delete(event.id); break;
       case "post": if (typeof event.id === "string") posts.set(event.id, event); break;
-      case "reaction": {
-        if (typeof event.id !== "string" || typeof event.emoji !== "string") break;
-        const byEmoji = reactions.get(event.id) ?? new Map<string, Set<string>>();
-        const users = byEmoji.get(event.emoji) ?? new Set<string>();
-        if (event.active) users.add(record.user_id); else users.delete(record.user_id);
-        byEmoji.set(event.emoji, users); reactions.set(event.id, byEmoji); break;
-      }
       case "status": statuses.set(record.user_id, event.status); break;
     }
   }
-  return { tasks: [...tasks.values()], calendar: [...calendar.values()], polls: [...polls.values()], pins: [...pins.values()], posts: [...posts.values()], statuses, reactions };
+  return { tasks: [...tasks.values()], calendar: [...calendar.values()], polls: [...polls.values()], pins: [...pins.values()], posts: [...posts.values()], statuses };
 }

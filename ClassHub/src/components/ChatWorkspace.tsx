@@ -34,13 +34,6 @@ import {
   FileText,
   Mic,
   Plus,
-  Smile,
-  ThumbsUp,
-  Heart,
-  Laugh,
-  CircleAlert,
-  Frown,
-  Flame,
   X,
   MessagesSquare,
   Download,
@@ -87,11 +80,6 @@ type Message = {
     body: string;
     profiles: { username: string } | { username: string }[] | null;
   } | null;
-  reactions?: {
-    emoji: string;
-    count: number;
-    reacted_by_me: boolean;
-  }[];
 };
 
 type PresenceMember = {
@@ -128,16 +116,6 @@ function formatFileSize(size?: number | null) {
   return size < 1024 * 1024
     ? `${(size / 1024).toFixed(0)} KB`
     : `${(size / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function ReactionIcon({ emoji, size = 18 }: { emoji: string; size?: number }) {
-  const props = { size, strokeWidth: 2, "aria-hidden": true as const };
-  if (emoji === "❤️") return <Heart {...props} fill="currentColor" />;
-  if (emoji === "😂") return <Laugh {...props} />;
-  if (emoji === "😮") return <CircleAlert {...props} />;
-  if (emoji === "😢") return <Frown {...props} />;
-  if (emoji === "🔥") return <Flame {...props} />;
-  return <ThumbsUp {...props} />;
 }
 
 /* =========================================
@@ -217,7 +195,6 @@ export default function ChatWorkspace({
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
   const [replyToMessage, setReplyToMessage] = useState<Message | null>(null);
-  const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -624,7 +601,8 @@ export default function ChatWorkspace({
           if (
             previous &&
             previous.attachment_path === message.attachment_path &&
-            previous.attachment_url
+            previous.attachment_url &&
+            !message.attachment_type?.startsWith("audio/")
           ) {
             return {
               ...message,
@@ -648,7 +626,8 @@ export default function ChatWorkspace({
 
   const refreshMessages = useCallback(async () => {
     if (!selectedId) return;
-    const key = selectedId + ":" + focusMessage;
+    // Gruppen-Anhänge erhalten regelmäßig frische Wiedergabe-URLs.
+    const key = selectedId + ":" + focusMessage + ":" + Math.floor(Date.now() / (45 * 60 * 1000));
     try {
       const response = await fetch(`/api/groups/${selectedId}/messages?revision=1`, { cache: "no-store" });
       if (!response.ok) { await loadMessages(); return; }
@@ -669,7 +648,6 @@ export default function ChatWorkspace({
   useEffect(() => {
     shouldAutoScrollRef.current = true;
     lastScrolledMessageId.current = "";
-    setOpenReactionMessageId(null);
   }, [selectedId]);
 
   useEffect(() => {
@@ -782,28 +760,6 @@ export default function ChatWorkspace({
       setError(err instanceof Error ? err.message : "Nachricht konnte nicht gesendet werden.");
     } finally {
       setSending(false);
-    }
-  }
-
-  async function toggleReaction(message: Message, emoji: string) {
-    const existing = message.reactions?.find(
-      (reaction) => reaction.emoji === emoji && reaction.reacted_by_me,
-    );
-
-    try {
-      const response = await fetch(
-        `/api/groups/${selectedId}/messages/${message.id}/reactions${existing ? `?emoji=${encodeURIComponent(emoji)}` : ""}`,
-        {
-          method: existing ? "DELETE" : "POST",
-          headers: existing ? undefined : { "Content-Type": "application/json" },
-          body: existing ? undefined : JSON.stringify({ emoji }),
-        },
-      );
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Reaktion fehlgeschlagen.");
-      await loadMessages();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Reaktion fehlgeschlagen.");
     }
   }
 
@@ -1241,7 +1197,7 @@ export default function ChatWorkspace({
                         )}
 
                         {message.attachment_url && isAudio && (
-                          <AudioMessagePlayer key={message.id} src={message.attachment_url} />
+                          <AudioMessagePlayer key={message.id} src={message.attachment_url} sourceKey={message.id} />
                         )}
 
                         {message.attachment_url && !isImage && !isAudio && (
@@ -1268,22 +1224,6 @@ export default function ChatWorkspace({
                           </span>
                         )}
 
-                        {message.reactions?.some((reaction) => reaction.count > 0) && (
-                          <div className="message-reaction-bubbles" aria-label="Reaktionen auf diese Nachricht">
-                            {message.reactions.filter((reaction) => reaction.count > 0).map((reaction) => (
-                              <button type="button" key={reaction.emoji}
-                                className={`message-reaction-bubble ${reaction.reacted_by_me ? "is-selected" : ""}`}
-                                aria-pressed={reaction.reacted_by_me}
-                                title={`Reaktion · ${reaction.count}`}
-                                onClick={() => toggleReaction(message, reaction.emoji)}>
-                                <ReactionIcon emoji={reaction.emoji} /><small>{reaction.count}</small>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-
-                        {[...(workspace.reactions.get(message.id) ?? new Map<string, Set<string>>())].filter(([, users]) => users.size > 0).map(([emoji, users]) =>
-                          <button type="button" key={emoji} className={`message-reaction-bubble ${users.has(currentUserId) ? "is-selected" : ""}`} aria-pressed={users.has(currentUserId)} onClick={() => void addWorkspaceEvent({ kind: "reaction", id: message.id, emoji, active: !users.has(currentUserId) })}>{emoji} <small>{users.size}</small></button>)}
                         <div className="message-actions">
                           <button
                             type="button"
@@ -1295,44 +1235,6 @@ export default function ChatWorkspace({
 
                           <button type="button" className="message-reply-button" title="Antwortverlauf öffnen" aria-label="Antwortverlauf öffnen" onClick={() => setThreadRoot(message)}><ThreadIcon size={16} /></button>
                           <button type="button" className="message-reply-button" title="Nachricht anheften" aria-label="Nachricht anheften" onClick={() => void addWorkspaceEvent({ kind: "pin", id: message.id, active: true, excerpt: (message.body || message.attachment_name || "Anhang").slice(0, 1000), author: getUsername(message.profiles) })}><Pin size={16} /></button>
-                          <div className="message-reaction-picker">
-                            <button
-                              type="button"
-                              className="message-reaction-trigger"
-                              title="Mit Reaktion reagieren"
-                              aria-label="Mit Reaktion reagieren"
-                              aria-expanded={openReactionMessageId === message.id}
-                              onClick={() =>
-                                setOpenReactionMessageId(
-                                  openReactionMessageId === message.id ? null : message.id,
-                                )
-                              }
-                            >
-                              <Smile size={19} aria-hidden="true" />
-                            </button>
-
-                            {openReactionMessageId === message.id && (
-                              <div className="message-reaction-menu">
-                                {["👍", "❤️", "😂", "😮", "😢", "🔥", "🎉", "👏", "💡", "✅", "👀", "🙌"].map((emoji) => (
-                                  <button
-                                    type="button"
-                                    key={emoji}
-                                    title="Mit Reaktion antworten"
-                                    onClick={() => {
-                                      setOpenReactionMessageId(null);
-                                      if (["👍", "❤️", "😂", "😮", "😢", "🔥"].includes(emoji)) void toggleReaction(message, emoji);
-                                      else {
-                                        const active = workspace.reactions.get(message.id)?.get(emoji)?.has(currentUserId) ?? false;
-                                        void addWorkspaceEvent({ kind: "reaction", id: message.id, emoji, active: !active });
-                                      }
-                                    }}
-                                  >
-                                    {["👍", "❤️", "😂", "😮", "😢", "🔥"].includes(emoji) ? <ReactionIcon emoji={emoji} size={20} /> : <span>{emoji}</span>}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
                         </div>
                       </div>
                     </article>

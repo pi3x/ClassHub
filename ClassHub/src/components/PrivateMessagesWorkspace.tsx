@@ -763,7 +763,7 @@ export default function PrivateMessagesWorkspace({
                         </a>
                       )}
                       {message.attachment_url && isAudio && (
-                        <AudioMessagePlayer src={message.attachment_url} />
+                        <AudioMessagePlayer src={message.attachment_url} sourceKey={message.id} />
                       )}
                       {message.attachment_url && !isImage && !isAudio && (
                         <a
