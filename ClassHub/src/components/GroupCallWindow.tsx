@@ -13,6 +13,7 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
   const cursor = useRef<{ created_at: string; id: string } | null>(null);
   const processing = useRef(false);
   const offeredTo = useRef<Set<string>>(new Set());
+  const pendingCandidates = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const closed = useRef(false);
   const [remoteStreams, setRemoteStreams] = useState<{ id: string; stream: MediaStream }[]>([]);
   const [started, setStarted] = useState(false);
@@ -94,13 +95,23 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
           const peer = makePeer(item.sender_id);
           if (item.signal_type === "offer" && role === "callee" && !peer.remoteDescription) {
             await peer.setRemoteDescription(item.payload);
+            for (const candidate of pendingCandidates.current.get(item.sender_id) ?? []) await peer.addIceCandidate(candidate);
+            pendingCandidates.current.delete(item.sender_id);
             const answer = await peer.createAnswer();
             await peer.setLocalDescription(answer);
             await signal(item.sender_id, "answer", answer);
           } else if (item.signal_type === "answer" && role === "caller" && !peer.remoteDescription) {
             await peer.setRemoteDescription(item.payload);
+            for (const candidate of pendingCandidates.current.get(item.sender_id) ?? []) await peer.addIceCandidate(candidate);
+            pendingCandidates.current.delete(item.sender_id);
           } else if (item.signal_type === "ice_candidate") {
-            try { await peer.addIceCandidate(item.payload); } catch { /* verspäteter ICE-Kandidat */ }
+            if (peer.remoteDescription) {
+              try { await peer.addIceCandidate(item.payload); } catch { /* ungültiger ICE-Kandidat */ }
+            } else {
+              const queue = pendingCandidates.current.get(item.sender_id) ?? [];
+              queue.push(item.payload);
+              pendingCandidates.current.set(item.sender_id, queue);
+            }
           }
         }
         const statusResponse = await fetch(base, { cache: "no-store" });
