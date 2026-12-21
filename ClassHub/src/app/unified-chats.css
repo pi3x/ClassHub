@@ -172,3 +172,13 @@
   height: 19px;
   flex-shrink: 0;
 }
+
+.brand .brand-lockup {
+  display: block;
+  width: min(100%, 174px);
+  height: auto;
+  flex: 0 1 auto;
+  object-fit: contain;
+}
+.chat-logo .brand { min-width: 0; }
+.hero-art .layer-front img { object-fit: contain; }

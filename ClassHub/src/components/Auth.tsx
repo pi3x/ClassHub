@@ -46,13 +46,13 @@ export default function Auth() {
         </div>
         <div className="brand">
           <Image
-            className="brand-mark brand-logo"
-            src="/brand/logo.svg"
-            alt=""
-            width={38}
-            height={38}
+            className="brand-lockup"
+            src="/brand/lockup-dark.svg"
+            alt="ClassHub"
+            width={167}
+            height={41}
+            priority
           />
-          <span>ClassHub</span>
         </div>
         <div className="hero-intro">
           <div className="hero-kicker">Dein Klassenbereich</div>
