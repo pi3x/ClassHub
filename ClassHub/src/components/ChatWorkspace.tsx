@@ -473,7 +473,9 @@ export default function ChatWorkspace({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [activeGroupCall, setActiveGroupCall] = useState<{ groupId: string; callId: string; callType: "audio" | "video" } | null>(null);
+  const [activeGroupCall, setActiveGroupCall] = useState<{ groupId: string; callId: string; callType: "audio" | "video"; role: "caller" | "callee" } | null>(null);
+  const [availableGroupCall, setAvailableGroupCall] = useState<{ id: string; group_id: string; caller_id: string; call_type: "audio" | "video"; status: "ringing" | "active"; participants: { user_id: string; status: string }[] } | null>(null);
+  const [joiningGroupCall, setJoiningGroupCall] = useState(false);
   const [startingGroupCall, setStartingGroupCall] = useState<"audio" | "video" | null>(null);
 
   const [presence, setPresence] = useState<PresenceMember[]>([]);
@@ -508,11 +510,72 @@ export default function ChatWorkspace({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Gruppenanruf konnte nicht gestartet werden.");
-      setActiveGroupCall({ groupId: selectedGroup.id, callId: data.call.id, callType });
+      setActiveGroupCall({ groupId: selectedGroup.id, callId: data.call.id, callType, role: "caller" });
     } catch (callError) {
       setError(callError instanceof Error ? callError.message : "Gruppenanruf konnte nicht gestartet werden.");
     } finally {
       setStartingGroupCall(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!selectedId || activeGroupCall?.groupId === selectedId) {
+      setAvailableGroupCall(null);
+      return;
+    }
+
+    let alive = true;
+    async function checkActiveCall() {
+      try {
+        const response = await fetch(`/api/groups/${selectedId}/calls`, { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        const call = (data.calls ?? []).find((item: {
+          id: string;
+          group_id: string;
+          caller_id: string;
+          call_type: "audio" | "video";
+          status: "ringing" | "active";
+          participants: { user_id: string; status: string }[];
+        }) => ["ringing", "active"].includes(item.status) &&
+          item.participants?.some((participant) => participant.user_id === currentUserId && participant.status === "invited"));
+        if (alive) setAvailableGroupCall(call ?? null);
+      } catch {
+        // Beim nächsten Poll erneut versuchen.
+      }
+    }
+
+    void checkActiveCall();
+    const interval = window.setInterval(checkActiveCall, 3000);
+    return () => {
+      alive = false;
+      window.clearInterval(interval);
+    };
+  }, [selectedId, currentUserId, activeGroupCall?.groupId]);
+
+  async function joinActiveGroupCall() {
+    if (!selectedGroup || !availableGroupCall || joiningGroupCall || activeGroupCall) return;
+    setJoiningGroupCall(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/groups/${selectedGroup.id}/calls/${availableGroupCall.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "accept" }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Beitritt zum Gruppenanruf fehlgeschlagen.");
+      setActiveGroupCall({
+        groupId: selectedGroup.id,
+        callId: availableGroupCall.id,
+        callType: availableGroupCall.call_type,
+        role: "callee",
+      });
+      setAvailableGroupCall(null);
+    } catch (joinError) {
+      setError(joinError instanceof Error ? joinError.message : "Beitritt zum Gruppenanruf fehlgeschlagen.");
+    } finally {
+      setJoiningGroupCall(false);
     }
   }
 
@@ -1108,7 +1171,7 @@ export default function ChatWorkspace({
                   <p>Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder</p>
                 </div>
                 <div className="group-call-actions">
-                  <button type="button" className="group-call-button" title="Gruppen-Sprachanruf starten" aria-label="Gruppen-Sprachanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("audio")}>
+                  <button type="button" className="group-call-button" title="Gruppen-Sprachanruf starten" aria-label="Gruppen-Sprachanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || !!availableGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("audio")}>
                     <Phone size={18} aria-hidden="true" />
                   </button>
                   <button type="button" className="group-call-button" title="Gruppen-Videoanruf starten" aria-label="Gruppen-Videoanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("video")}>
@@ -1122,6 +1185,22 @@ export default function ChatWorkspace({
                 Code: <strong>{selectedGroup.join_code}</strong>
               </span>
             </header>
+
+            {availableGroupCall && (
+              <div className="active-group-call-banner" role="status">
+                <div className="active-group-call-copy">
+                  <strong>{availableGroupCall.call_type === "video" ? "Videoanruf läuft" : "Sprachanruf läuft"}</strong>
+                  <span>
+                    {groupMembers.find((member) => member.user_id === availableGroupCall.caller_id)
+                      ? getUsername(groupMembers.find((member) => member.user_id === availableGroupCall.caller_id)?.profiles ?? null)
+                      : "Ein Gruppenmitglied"} hat den Anruf gestartet.
+                  </span>
+                </div>
+                <button type="button" onClick={() => void joinActiveGroupCall()} disabled={joiningGroupCall}>
+                  {joiningGroupCall ? "Verbinde …" : "Beitreten"}
+                </button>
+              </div>
+            )}
 
             <div
               className="chat-messages"
@@ -1535,7 +1614,7 @@ export default function ChatWorkspace({
           groupId={activeGroupCall.groupId}
           callId={activeGroupCall.callId}
           callType={activeGroupCall.callType}
-          role="caller"
+          role={activeGroupCall.role}
           onClose={() => setActiveGroupCall(null)}
         />
       )}
