@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./studio.css";
 import GlobalCallListener from "@/components/GlobalCallListener";
 
 export const metadata: Metadata = {

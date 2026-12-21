@@ -1,17 +1,20 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
+import { MessagesSquare, Phone, Users } from "lucide-react";
 
 export default function Auth() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [successful, setSuccessful] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setMessage("");
+    setSuccessful(false);
     setBusy(true);
     try {
       const res = await fetch(`/api/auth/${mode}`, {
@@ -22,6 +25,7 @@ export default function Auth() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Das hat leider nicht geklappt.");
       setMessage(data.message || "Erfolgreich.");
+      setSuccessful(true);
       if (mode === "login") window.location.href = "/hub";
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Unbekannter Fehler.");
@@ -33,6 +37,13 @@ export default function Auth() {
   return (
     <main className="auth-shell">
       <section className="hero">
+        <div className="hero-art" aria-hidden="true">
+          <div className="hero-art-layer layer-back" />
+          <div className="hero-art-layer layer-middle" />
+          <div className="hero-art-layer layer-front">
+            <Image src="/brand/logo.svg" alt="" width={66} height={66} />
+          </div>
+        </div>
         <div className="brand">
           <Image
             className="brand-mark brand-logo"
@@ -43,7 +54,8 @@ export default function Auth() {
           />
           <span>ClassHub</span>
         </div>
-        <div>
+        <div className="hero-intro">
+          <div className="hero-kicker">Dein Klassenbereich</div>
           <h1>
             Your class.
             <br />
@@ -53,6 +65,11 @@ export default function Auth() {
             Ein Ort für eure Gruppen, Gespräche und Ideen. Einfach zusammenarbeiten – alles an einem
             Platz.
           </p>
+          <div className="hero-features" aria-label="Funktionen">
+            <span><Users size={16} aria-hidden="true" /> Gruppen</span>
+            <span><MessagesSquare size={16} aria-hidden="true" /> Nachrichten</span>
+            <span><Phone size={16} aria-hidden="true" /> Anrufe</span>
+          </div>
         </div>
         <div className="hero-foot">CLASSHUB · GEMEINSAM MEHR ERREICHEN</div>
       </section>
@@ -99,7 +116,7 @@ export default function Auth() {
             </button>
           </form>
           {message && (
-            <div className="error" role="status">
+            <div className={successful ? "auth-success" : "error"} role="status">
               {message}
             </div>
           )}

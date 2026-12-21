@@ -7,6 +7,7 @@ import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import GroupCallWindow from "@/components/GroupCallWindow";
+import { pollWhileVisible } from "@/lib/visible-polling";
 import {
   CornerUpLeft,
   Phone,
@@ -26,6 +27,8 @@ import {
   X,
   MessagesSquare,
   Download,
+  Hash,
+  Layers3,
 } from "lucide-react";
 
 type Group = {
@@ -466,6 +469,7 @@ export default function ChatWorkspace({
 }: Props) {
   const [groups, setGroups] = useState(initialGroups);
   const [selectedId, setSelectedId] = useState(initialGroups[0]?.id ?? "");
+  const [mobilePanel, setMobilePanel] = useState<"groups" | "members" | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
   const [replyToMessage, setReplyToMessage] = useState<Message | null>(null);
@@ -682,13 +686,8 @@ export default function ChatWorkspace({
   }, [selectedId]);
 
   useEffect(() => {
-    loadPresence();
-
     if (!selectedId) return;
-
-    const interval = window.setInterval(loadPresence, 5000);
-
-    return () => window.clearInterval(interval);
+    return pollWhileVisible(loadPresence, 5000);
   }, [selectedId, loadPresence]);
 
   useEffect(() => {
@@ -742,13 +741,8 @@ export default function ChatWorkspace({
 
   useEffect(() => {
     setTypingUsers([]);
-    loadTypingUsers();
-
     if (!selectedId) return;
-
-    const interval = window.setInterval(loadTypingUsers, 2000);
-
-    return () => window.clearInterval(interval);
+    return pollWhileVisible(loadTypingUsers, 2000);
   }, [selectedId, loadTypingUsers]);
 
   /* NACHRICHTEN LADEN – AUDIO-URLS STABIL HALTEN */
@@ -799,14 +793,8 @@ export default function ChatWorkspace({
   useEffect(() => {
     setMessages([]);
     setLoading(true);
-
-    loadMessages();
-
     if (!selectedId) return;
-
-    const interval = window.setInterval(loadMessages, 4000);
-
-    return () => window.clearInterval(interval);
+    return pollWhileVisible(loadMessages, 4000);
   }, [selectedId, loadMessages]);
 
   useEffect(() => {
@@ -1081,8 +1069,12 @@ export default function ChatWorkspace({
   }
 
   return (
-    <main className="chat-layout">
-      <aside className="chat-sidebar">
+    <main className="chat-layout" data-mobile-panel={mobilePanel ?? undefined}>
+      {mobilePanel && (
+        <button className="chat-panel-backdrop" aria-label="Seitenleiste schließen" onClick={() => setMobilePanel(null)} />
+      )}
+      <aside className="chat-sidebar" aria-label="Gruppen">
+        <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>Schließen</button>
         <div className="chat-logo">
           <div className="brand">
             <Image
@@ -1094,7 +1086,15 @@ export default function ChatWorkspace({
             />
             <span>ClassHub</span>
           </div>
+          <div className="workspace-label">Arbeitsbereich</div>
         </div>
+
+        <a href="/private" className="group-item private-messages-link" title="Private Nachrichten">
+          <span className="group-avatar">
+            <MessagesSquare size={18} aria-hidden="true" />
+          </span>
+          <span>Private Nachrichten</span>
+        </a>
 
         <div className="sidebar-heading">DEINE GRUPPEN</div>
 
@@ -1110,6 +1110,7 @@ export default function ChatWorkspace({
                 setMessageText("");
                 setSelectedFile(null);
                 setSelectedId(group.id);
+                setMobilePanel(null);
               }}
               title={group.name}
             >
@@ -1119,13 +1120,8 @@ export default function ChatWorkspace({
           ))}
         </div>
 
-        <a href="/private" className="group-item private-messages-link" title="Private Nachrichten">
-          <span className="group-avatar">
-            <MessagesSquare size={18} aria-hidden="true" />
-          </span>
-          <span>Private Nachrichten</span>
-        </a>
-
+        <details className="group-actions-disclosure">
+          <summary><Plus size={17} aria-hidden="true" /> Gruppe hinzufügen</summary>
         <div className="sidebar-heading">GRUPPE ERSTELLEN</div>
 
         <form action={createGroup} className="sidebar-form">
@@ -1149,6 +1145,7 @@ export default function ChatWorkspace({
           />
           <button type="submit">Beitreten</button>
         </form>
+        </details>
 
         <div className="sidebar-bottom">
           <ProfileModal
@@ -1162,11 +1159,16 @@ export default function ChatWorkspace({
       </aside>
 
       <section className="chat-main">
+        <nav className="chat-mobile-nav" aria-label="Chat-Navigation">
+          <button type="button" onClick={() => setMobilePanel("groups")}>Gruppen</button>
+          <button type="button" onClick={() => setMobilePanel("members")}>Mitglieder &amp; Einstellungen</button>
+        </nav>
         {selectedGroup ? (
           <>
             <header className="chat-header">
               <div className="chat-header-info">
                 <div>
+                  <div className="chat-context"><Hash size={14} aria-hidden="true" /> Gruppenraum</div>
                   <h1>{selectedGroup.name}</h1>
                   <p>Gemeinsamer Gruppenchat · {groupMembers.length} Mitglieder</p>
                 </div>
@@ -1215,6 +1217,7 @@ export default function ChatWorkspace({
                 <div className="empty-chat">Nachrichten werden geladen …</div>
               ) : messages.length === 0 ? (
                 <div className="empty-chat">
+                  <span className="empty-chat-symbol"><MessagesSquare size={26} aria-hidden="true" /></span>
                   <h2>Willkommen in {selectedGroup.name}!</h2>
                   <p>Hier ist noch nichts los. Schreib die erste Nachricht.</p>
                 </div>
@@ -1549,6 +1552,7 @@ export default function ChatWorkspace({
           </>
         ) : (
           <div className="empty-chat">
+            <span className="empty-chat-symbol"><Layers3 size={26} aria-hidden="true" /></span>
             <h2>Willkommen bei ClassHub, {username}!</h2>
             <p>Erstelle eine Gruppe oder tritt einer mit einem Code bei.</p>
           </div>
@@ -1557,7 +1561,9 @@ export default function ChatWorkspace({
 
       {/* RECHTE MITGLIEDERLISTE MIT ANKLICKBARER PROFILANSICHT */}
 
-      <aside className="chat-sidebar right">
+      <aside className="chat-sidebar right" aria-label="Mitglieder und Gruppeneinstellungen">
+        <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>Schließen</button>
+        <div className="members-panel-title">Mitglieder</div>
         <div className="sidebar-heading">GRUPPENMITGLIEDER</div>
 
       {selectedGroup && groupMembers.length ? (
