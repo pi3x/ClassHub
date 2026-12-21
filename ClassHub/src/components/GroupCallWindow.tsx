@@ -74,7 +74,10 @@ export default function GroupCallWindow({ groupId, callId, callType, role, onClo
           await signal(p.user_id, "offer", offer);
         }
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "Medien konnten nicht gestartet werden."); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Medien konnten nicht gestartet werden.");
+      await fetch(base, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "end" }) }).catch(() => undefined);
+    }
   }, [started, callType, base, role, makePeer, signal]);
 
   useEffect(() => {
