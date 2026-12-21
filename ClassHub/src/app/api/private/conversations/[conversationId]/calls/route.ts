@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getApprovedSessionUserId, isSameOriginRequest } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { sendPrivateCallPushNotification } from "@/lib/web-push";
 
 export const dynamic = "force-dynamic";
 
@@ -93,6 +94,13 @@ export async function POST(request: Request, context: Context) {
 
       throw callError;
     }
+
+    await sendPrivateCallPushNotification({
+      conversationId: conversation.id,
+      callerId: userId,
+      calleeId,
+      callType,
+    });
 
     return NextResponse.json(
       { call },
