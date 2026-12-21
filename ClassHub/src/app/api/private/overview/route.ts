@@ -105,17 +105,35 @@ export async function GET() {
       })
       .filter(Boolean);
 
+    const conversationIds = (conversationsResult.data ?? []).map((conversation) => conversation.id);
+    const latestResult = conversationIds.length
+      ? await supabaseAdmin.from("private_messages")
+          .select("conversation_id, sender_id, body, created_at, message_type")
+          .in("conversation_id", conversationIds)
+          .order("created_at", { ascending: false })
+          .limit(500)
+      : { data: [], error: null };
+    if (latestResult.error) throw latestResult.error;
+    const latestByConversation = new Map<string, NonNullable<typeof latestResult.data>[number]>();
+    for (const message of latestResult.data ?? []) {
+      if (!latestByConversation.has(message.conversation_id)) {
+        latestByConversation.set(message.conversation_id, message);
+      }
+    }
+
     const contacts = (conversationsResult.data ?? [])
       .map((conversation) => {
         const peerId =
           conversation.user_one_id === userId ? conversation.user_two_id : conversation.user_one_id;
         const profile = profilesById.get(peerId);
+        const last = latestByConversation.get(conversation.id);
         return profile
           ? {
               conversationId: conversation.id,
               userId: profile.id,
               username: profile.username,
               avatarUrl: profile.avatar_url ?? null,
+              lastMessage: last ? { body: last.body, createdAt: last.created_at, senderId: last.sender_id, type: last.message_type } : null,
             }
           : null;
       })

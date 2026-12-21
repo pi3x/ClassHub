@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
@@ -11,6 +10,8 @@ import GroupCallWindow from "@/components/GroupCallWindow";
 import CopyGroupCode from "@/components/CopyGroupCode";
 import GroupMark, { groupTone } from "@/components/GroupMark";
 import WorkspaceOverview from "@/components/WorkspaceOverview";
+import PrivateMessagesWorkspace, { type PrivateOverview } from "@/components/PrivateMessagesWorkspace";
+import UnifiedContactsManager from "@/components/UnifiedContactsManager";
 import ChatPreferences, { accentStyle, useChatPreferences } from "@/components/ChatPreferences";
 import ChatMuteButton from "@/components/ChatMuteButton";
 import AudioMessagePlayer from "@/components/AudioMessagePlayer";
@@ -155,6 +156,20 @@ export default function ChatWorkspace({
 }: Props) {
   const [groups, setGroups] = useState(initialGroups);
   const [selectedId, setSelectedId] = useState("");
+  const [selectedPrivateId, setSelectedPrivateId] = useState("");
+  const [privateOverview, setPrivateOverview] = useState<PrivateOverview | null>(null);
+  const [contactsError, setContactsError] = useState(false);
+  const [sidebarQuery, setSidebarQuery] = useState("");
+  const [privateSeen, setPrivateSeen] = useState<Record<string, string>>({});
+  const refreshContacts = useCallback(async () => {
+    try {
+      const response = await fetch("/api/private/overview", { cache: "no-store" });
+      if (!response.ok) throw new Error("Kontakte konnten nicht geladen werden.");
+      setPrivateOverview(await response.json());
+      setContactsError(false);
+    } catch { setContactsError(true); }
+  }, []);
+  useEffect(() => pollWhileVisible(refreshContacts, 15000), [refreshContacts]);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [overlay, setOverlay] = useState<"search" | "saved" | "notifications" | "shortcuts" | null>(null);
   const [threadRoot, setThreadRoot] = useState<Message | null>(null);
@@ -169,7 +184,17 @@ export default function ChatWorkspace({
   const { preferences, update: updatePreferences, reset: resetPreferences } = useChatPreferences(currentUserId, selectedId);
   const [mobilePanel, setMobilePanel] = useState<"groups" | "members" | null>(null);
   useEffect(() => {
-    const panel = new URLSearchParams(window.location.search).get("panel");
+    const params = new URLSearchParams(window.location.search);
+    const panel = params.get("panel");
+    const conversationId = params.get("conversationId");
+    if (conversationId) setSelectedPrivateId(conversationId);
+    if (panel === "contacts") {
+      if (window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
+      window.setTimeout(() => {
+        const details = document.querySelector<HTMLDetailsElement>(".unified-contact-manager");
+        if (details) { details.open = true; details.scrollIntoView({ block: "nearest" }); }
+      }, 100);
+    }
     if (panel === "groups" && window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
     if (panel === "notifications") setOverlay("notifications");
   }, []);
@@ -291,6 +316,7 @@ export default function ChatWorkspace({
     setSaved(readLocal(`saved:${currentUserId}`, []));
     setFavorites(readLocal(`favorites:${currentUserId}`, []));
     setSeen(readLocal(`seen:${currentUserId}`, {}));
+    setPrivateSeen(readLocal(`private-seen:${currentUserId}`, {}));
   }, [currentUserId]);
 
   useEffect(() => {
@@ -396,7 +422,7 @@ export default function ChatWorkspace({
           const nextSeen = { ...old, ...(selectedId ? { [selectedId]: new Date().toISOString() } : {}), [id]: new Date().toISOString() };
           writeLocal(`seen:${currentUserId}`, nextSeen); return nextSeen;
         });
-        setSelectedId(id); setReplyToMessage(null); setSelectedFile(null); setFocusMessage(""); setMobilePanel(null);
+        setSelectedPrivateId(""); setSelectedId(id); setReplyToMessage(null); setSelectedFile(null); setFocusMessage(""); setMobilePanel(null);
       }
     };
     window.addEventListener("keydown", handle);
@@ -405,6 +431,17 @@ export default function ChatWorkspace({
 
   const workspace = workspaceSnapshot(workspaceRecords);
   const selectedGroup = groups.find((group) => group.id === selectedId);
+  const selectedContact = privateOverview?.contacts.find((contact) => contact.conversationId === selectedPrivateId);
+  const selectedLastCreatedAt = selectedContact?.lastMessage?.createdAt;
+  useEffect(() => {
+    if (!selectedPrivateId || !selectedLastCreatedAt) return;
+    setPrivateSeen((old) => {
+      if ((old[selectedPrivateId] ?? "") >= selectedLastCreatedAt) return old;
+      const next = { ...old, [selectedPrivateId]: selectedLastCreatedAt };
+      writeLocal(`private-seen:${currentUserId}`, next);
+      return next;
+    });
+  }, [selectedPrivateId, selectedLastCreatedAt, currentUserId]);
 
   const groupMembers = members.filter((member) => member.group_id === selectedId);
 
@@ -918,7 +955,37 @@ export default function ChatWorkspace({
     typingText = `${typingNames[0]}, ${typingNames[1]} und ${typingNames.length - 2} weitere schreiben gerade`;
   }
 
+  function selectContact(id: string) {
+    selectGroup("");
+    setSelectedPrivateId(id);
+    window.history.replaceState(null, "", `/hub?conversationId=${encodeURIComponent(id)}`);
+    setOverlay(null);
+  }
+
+  function openContacts() {
+    if (window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
+    setOverlay(null);
+    window.setTimeout(() => {
+      const details = document.querySelector<HTMLDetailsElement>(".unified-contact-manager");
+      if (details) { details.open = true; details.scrollIntoView({ block: "nearest" }); }
+    }, 50);
+  }
+
+  function showGroupList() {
+    if (window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
+    window.setTimeout(() => document.getElementById("unified-groups-heading")?.scrollIntoView({ block: "nearest" }), 50);
+  }
+
+  function showContactList() {
+    if (window.matchMedia("(max-width: 700px)").matches) setMobilePanel("groups");
+    window.setTimeout(() => document.getElementById("unified-contacts-heading")?.scrollIntoView({ block: "nearest" }), 50);
+  }
+
   function selectGroup(id: string) {
+    if (new URLSearchParams(window.location.search).has("conversationId") || new URLSearchParams(window.location.search).has("panel")) {
+      window.history.replaceState(null, "", "/hub");
+    }
+    setSelectedPrivateId("");
     if (recording) stopRecording(true);
     setIsTyping(false);
     setMessageText(id ? readLocal(`draft:${currentUserId}:${id}`, "") : "");
@@ -963,19 +1030,20 @@ export default function ChatWorkspace({
   }
 
   return (
-    <main className="chat-layout" style={{ ...appearanceStyle(preferences.accent === "auto" && selectedGroup ? appearances[selectedGroup.id] : undefined), ...accentStyle(preferences) }} data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-banner={preferences.banner} data-mobile-panel={mobilePanel ?? undefined}>
+    <main className="chat-layout" style={{ ...appearanceStyle(preferences.accent === "auto" && selectedGroup ? appearances[selectedGroup.id] : undefined), ...accentStyle(preferences) }} data-view={selectedPrivateId ? "private" : selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-banner={preferences.banner} data-mobile-panel={mobilePanel ?? undefined}>
       {selectedId && <GroupWorkspaceTools groupId={selectedId} userId={currentUserId} messages={messages} memberNames={Object.fromEntries(groupMembers.map((m) => [m.user_id, getUsername(m.profiles)]))} refresh={0} open={toolsOpen} onClose={() => setToolsOpen(false)} />}
-      <MobileNavigation active={selectedGroup ? "groups" : "overview"}
+      <MobileNavigation active={selectedPrivateId ? "private" : selectedGroup ? "groups" : "overview"}
         onOverview={() => selectGroup("")}
-        onGroups={() => setMobilePanel("groups")}
+        onGroups={showGroupList}
+        onPrivate={showContactList}
         onActivity={() => { setMobilePanel(null); setOverlay("notifications"); }} />
       {threadRoot && selectedId && <MessageThread groupId={selectedId} root={threadRoot} messages={messages} onClose={() => setThreadRoot(null)} onRefresh={async () => { await loadMessages(); }} />}
-      {overlay && overlay !== "shortcuts" && <WorkspaceSearch key={overlay} mode={overlay} groups={groups} saved={saved} summaries={summaries} username={username} currentUserId={currentUserId} onClose={() => setOverlay(null)} onSelect={selectResult} />}
+      {overlay && overlay !== "shortcuts" && <WorkspaceSearch key={overlay} mode={overlay} groups={groups} saved={saved} summaries={summaries} username={username} currentUserId={currentUserId} onClose={() => setOverlay(null)} onSelect={selectResult} onSelectContact={selectContact} onOpenContacts={openContacts} />}
       {overlay === "shortcuts" && <div className="workspace-overlay"><section className="workspace-dialog" role="dialog" aria-modal="true" aria-label="Tastenkürzel"><header><h2>Tastenkürzel</h2><button className="workspace-icon" onClick={() => setOverlay(null)} aria-label="Schließen"><X size={20} /></button></header><div className="workspace-content"><p>⌘ / Ctrl + K · Suche öffnen</p><p>Alt + Pfeil hoch / runter · Gruppe wechseln</p><p>Enter · Senden</p><p>Shift + Enter · Zeilenumbruch</p></div></section></div>}
       {mobilePanel && (
         <button className="chat-panel-backdrop" aria-label="Seitenleiste schließen" onClick={() => setMobilePanel(null)} />
       )}
-      <aside className="chat-sidebar" aria-label="Gruppen">
+      <aside className="chat-sidebar" aria-label="Chats und Kontakte">
         <button type="button" className="chat-panel-close" onClick={() => setMobilePanel(null)}>Schließen</button>
         <div className="chat-logo">
           <div className="brand">
@@ -990,17 +1058,10 @@ export default function ChatWorkspace({
           </div>
         </div>
 
-        <button type="button" className={`group-item overview-nav ${!selectedGroup ? "active" : ""}`} onClick={() => selectGroup("")} aria-current={!selectedGroup ? "page" : undefined}>
+        <button type="button" className={`group-item overview-nav ${!selectedGroup && !selectedPrivateId ? "active" : ""}`} onClick={() => selectGroup("")} aria-current={!selectedGroup && !selectedPrivateId ? "page" : undefined}>
           <span className="group-avatar"><LayoutGrid size={18} aria-hidden="true" /></span>
           <span>Übersicht</span>
         </button>
-        <Link href="/private" prefetch={false} className="group-item private-messages-link" title="Private Nachrichten">
-          <span className="group-avatar">
-            <MessagesSquare size={18} aria-hidden="true" />
-          </span>
-          <span>Private Nachrichten</span>
-        </Link>
-
         <div className="workspace-sidebar-tools compact-tools">
           <button type="button" className="sidebar-search" onClick={() => setOverlay("search")}><Search size={16} /> <span>Suche</span><kbd>⌘/Ctrl K</kbd></button>
           <div className="sidebar-tool-row">
@@ -1009,10 +1070,15 @@ export default function ChatWorkspace({
             <button type="button" title="Tastenkürzel" aria-label="Tastenkürzel" onClick={() => setOverlay("shortcuts")}><Keyboard size={17} /></button>
           </div>
         </div>
-        <div className="sidebar-heading">DEINE GRUPPEN</div>
+        <label className="unified-sidebar-search">
+          <Search size={16} aria-hidden="true" />
+          <input value={sidebarQuery} onChange={(event) => setSidebarQuery(event.target.value)} placeholder="Chats filtern" aria-label="Gruppen und Kontakte filtern" />
+          {sidebarQuery && <button type="button" aria-label="Filter löschen" onClick={() => setSidebarQuery("")}><X size={14} /></button>}
+        </label>
+        <div id="unified-groups-heading" className="sidebar-heading">GRUPPEN</div>
 
         <div className="group-list">
-          {groups.map((group) => (
+          {groups.filter((group) => group.name.toLocaleLowerCase().includes(sidebarQuery.trim().toLocaleLowerCase())).map((group) => (
             <button
               key={group.id}
               className={`group-item ${selectedId === group.id ? "active" : ""}`}
@@ -1026,6 +1092,28 @@ export default function ChatWorkspace({
             </button>
           ))}
         </div>
+
+        <div id="unified-contacts-heading" className="sidebar-heading unified-contacts-heading">KONTAKTE <span>{privateOverview?.contacts.length ?? 0}</span></div>
+        <div className="group-list unified-contact-list">
+          {privateOverview?.contacts
+            .filter((contact) => contact.username.toLocaleLowerCase().includes(sidebarQuery.trim().toLocaleLowerCase()))
+            .sort((a, b) => (b.lastMessage?.createdAt ?? "").localeCompare(a.lastMessage?.createdAt ?? "") || a.username.localeCompare(b.username))
+            .map((contact) => {
+              const last = contact.lastMessage;
+              const unread = !!last && last.senderId !== currentUserId && last.createdAt > (privateSeen[contact.conversationId] ?? "") && selectedPrivateId !== contact.conversationId;
+              const preview = last ? (last.type === "audio" ? "Sprachnachricht" : last.body || "Anhang") : "Chat starten";
+              return <button type="button" key={contact.conversationId}
+                className={`group-item unified-contact-row ${selectedPrivateId === contact.conversationId ? "active" : ""}`}
+                onClick={() => selectContact(contact.conversationId)} aria-current={selectedPrivateId === contact.conversationId ? "page" : undefined}>
+                <span className="unified-avatar">{contact.avatarUrl ? <Image src={contact.avatarUrl} alt="" width={36} height={36} unoptimized /> : contact.username.slice(0, 1).toUpperCase()}</span>
+                <span className="unified-row-copy"><strong>{contact.username}</strong><small>{preview}</small></span>
+                {unread && <span className="unified-unread-dot" aria-label="Ungelesene Nachricht" />}
+              </button>;
+            })}
+          {contactsError && <p className="unified-sidebar-note">Kontakte konnten gerade nicht geladen werden.</p>}
+          {!contactsError && privateOverview && !privateOverview.contacts.length && <p className="unified-sidebar-note">Noch keine Kontakte.</p>}
+        </div>
+        <UnifiedContactsManager code={privateOverview?.privateCode ?? ""} requests={privateOverview?.incomingRequests ?? []} onChanged={refreshContacts} onOpen={selectContact} />
 
         <details className="group-actions-disclosure">
           <summary><Plus size={17} aria-hidden="true" /> Gruppe hinzufügen</summary>
@@ -1071,7 +1159,10 @@ export default function ChatWorkspace({
           <button type="button" onClick={() => setMobilePanel("groups")}>Gruppen</button>
           {selectedGroup && <button type="button" onClick={() => setMobilePanel("members")}>Mitglieder &amp; Einstellungen</button>}
         </nav>
-        {selectedGroup ? (
+        {selectedPrivateId ? (
+          selectedContact ? <PrivateMessagesWorkspace key={selectedPrivateId} currentUserId={currentUserId} username={username} embeddedContact={selectedContact} onBack={showContactList} />
+            : <div className="unified-loading">{contactsError ? "Kontakte konnten nicht geladen werden." : privateOverview ? "Dieser Kontakt ist nicht verfügbar." : "Kontakt wird geladen …"} <button type="button" onClick={() => selectGroup("")}>Zur Übersicht</button></div>
+        ) : selectedGroup ? (
           <>
             <header key={selectedGroup.id} className="chat-header workspace-group-banner">
               <BannerArtwork seed={selectedGroup.id} pattern={appearances[selectedGroup.id]?.pattern} />
@@ -1460,7 +1551,7 @@ export default function ChatWorkspace({
             </div>
           </>
         ) : (
-          <WorkspaceOverview appearances={appearances} username={username} summaries={summaries} seen={seen} currentUserId={currentUserId} onSelectMessage={selectResult} groups={groups.slice().sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(summaries[a.id]?.[0]?.created_at ?? ""))} onSelectGroup={selectGroup} />
+          <WorkspaceOverview contacts={privateOverview?.contacts ?? []} contactsError={contactsError} onSelectContact={selectContact} onOpenContacts={showContactList} appearances={appearances} username={username} summaries={summaries} seen={seen} currentUserId={currentUserId} onSelectMessage={selectResult} groups={groups.slice().sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(summaries[a.id]?.[0]?.created_at ?? ""))} onSelectGroup={selectGroup} />
         )}
       </section>
 

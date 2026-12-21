@@ -23,18 +23,18 @@ export default function MobileNavigation({ active, onOverview, onGroups, onPriva
       )}
       {onGroups ? (
         <button type="button" aria-current={active === "groups" ? "page" : undefined} onClick={onGroups}>
-          <Users size={21} /><span>Gruppen</span>
+          <Users size={21} /><span>Chats</span>
         </button>
       ) : (
-        <Link href="/hub?panel=groups" prefetch={false}><Users size={21} /><span>Gruppen</span></Link>
+        <Link href="/hub?panel=groups" prefetch={false}><Users size={21} /><span>Chats</span></Link>
       )}
       {onPrivate ? (
         <button type="button" aria-current={active === "private" ? "page" : undefined} onClick={onPrivate}>
-          <MessagesSquare size={21} /><span>Privat</span>
+          <MessagesSquare size={21} /><span>Kontakte</span>
         </button>
       ) : (
         <Link href="/private" prefetch={false} aria-current={active === "private" ? "page" : undefined}>
-          <MessagesSquare size={21} /><span>Privat</span>
+          <MessagesSquare size={21} /><span>Kontakte</span>
         </Link>
       )}
       {onActivity ? (

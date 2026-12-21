@@ -10,6 +10,7 @@ import MobileNavigation from "@/components/MobileNavigation";
 import OfflineDraftNotice from "@/components/OfflineDraftNotice";
 import { readLocal, writeLocal } from "@/lib/personal-workspace";
 import Link from "next/link";
+import Image from "next/image";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
   ChevronLeft,
@@ -37,14 +38,15 @@ import {
   type KeyboardEvent,
 } from "react";
 
-type Contact = {
+export type Contact = {
   conversationId: string;
   userId: string;
   username: string;
   avatarUrl: string | null;
+  lastMessage?: { body: string; createdAt: string; senderId: string; type: string } | null;
 };
 
-type IncomingRequest = {
+export type IncomingRequest = {
   id: string;
   userId: string;
   username: string;
@@ -66,7 +68,7 @@ type PrivateMessage = {
   optimistic?: boolean;
 };
 
-type Overview = {
+export type PrivateOverview = {
   privateCode: string;
   incomingRequests: IncomingRequest[];
   contacts: Contact[];
@@ -97,12 +99,16 @@ function formatFileSize(size?: number | null) {
 export default function PrivateMessagesWorkspace({
   currentUserId,
   username,
+  embeddedContact,
+  onBack,
 }: {
   currentUserId: string;
   username: string;
+  embeddedContact?: Contact;
+  onBack?: () => void;
 }) {
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [selectedConversationId, setSelectedConversationId] = useState("");
+  const [overview, setOverview] = useState<PrivateOverview | null>(null);
+  const [selectedConversationId, setSelectedConversationId] = useState(embeddedContact?.conversationId ?? "");
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [messages, setMessages] = useState<PrivateMessage[]>([]);
   const [codeInput, setCodeInput] = useState("");
@@ -135,9 +141,9 @@ export default function PrivateMessagesWorkspace({
 
   const selectedContact = useMemo(
     () =>
-      overview?.contacts.find((contact) => contact.conversationId === selectedConversationId) ??
+      embeddedContact ?? overview?.contacts.find((contact) => contact.conversationId === selectedConversationId) ??
       null,
-    [overview, selectedConversationId],
+    [embeddedContact, overview, selectedConversationId],
   );
 
   const loadOverview = useCallback(async () => {
@@ -190,16 +196,18 @@ export default function PrivateMessagesWorkspace({
   }, []);
 
   useEffect(() => {
+    if (embeddedContact) return;
     const requestedConversationId = new URLSearchParams(window.location.search).get("conversationId");
     if (requestedConversationId) {
       setSelectedConversationId(requestedConversationId);
       setMobileShowChat(true);
     }
-  }, []);
+  }, [embeddedContact]);
 
   useEffect(() => {
+    if (embeddedContact) return;
     return pollWhileVisible(loadOverview, 30000);
-  }, [loadOverview]);
+  }, [embeddedContact, loadOverview]);
 
   useEffect(() => {
     cancelRecordingRef.current = true;
@@ -551,9 +559,10 @@ export default function PrivateMessagesWorkspace({
     }
   }
 
+  const Layout = embeddedContact ? "div" : "main";
   return (
-    <main className="private-layout" data-mobile-chat={mobileShowChat ? "open" : "closed"}>
-      <MobileNavigation active="private" onPrivate={() => setMobileShowChat(false)} />
+    <Layout className={embeddedContact ? "embedded-private-layout" : "private-layout"} data-mobile-chat={mobileShowChat ? "open" : "closed"}>
+      {!embeddedContact && <><MobileNavigation active="private" onPrivate={() => setMobileShowChat(false)} />
       <aside className="private-sidebar">
         <header className="private-brand-row">
           <Link href="/hub" prefetch={false} className="private-back-link" aria-label="Zurück zum Gruppenchat">
@@ -658,7 +667,7 @@ export default function PrivateMessagesWorkspace({
           Angemeldet als <strong>{username}</strong>
           <div className="device-push-setting"><span>Push auf diesem Gerät</span><PushNotificationToggle /></div>
         </footer>
-      </aside>
+      </aside></>}
 
       <section className="private-chat-panel">
         {selectedContact ? (
@@ -667,13 +676,13 @@ export default function PrivateMessagesWorkspace({
               <button
                 type="button"
                 className="private-mobile-back"
-                onClick={() => setMobileShowChat(false)}
+                onClick={() => onBack ? onBack() : setMobileShowChat(false)}
                 aria-label="Zurück zu den Kontakten"
               >
                 <ChevronLeft size={20} aria-hidden="true" />
               </button>
               <span className="private-avatar large">
-                {selectedContact.username.slice(0, 1).toUpperCase()}
+                {selectedContact.avatarUrl ? <Image src={selectedContact.avatarUrl} alt="" width={48} height={48} unoptimized /> : selectedContact.username.slice(0, 1).toUpperCase()}
               </span>
               <div className="private-chat-heading">
                 <h1>{formatDisplayName(selectedContact.username)}</h1>
@@ -953,6 +962,6 @@ export default function PrivateMessagesWorkspace({
           </div>
         )}
       </section>
-    </main>
+    </Layout>
   );
 }

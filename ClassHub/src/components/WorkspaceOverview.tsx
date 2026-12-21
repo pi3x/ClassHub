@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import type { Contact } from "@/components/PrivateMessagesWorkspace";
 import { ArrowUpRight, MessagesSquare, Sparkles } from "lucide-react";
-import Link from "next/link";
 import GroupMark, { groupTone } from "@/components/GroupMark";
 import { BannerArtwork, OverviewArtwork } from "@/components/SpaceArtwork";
 import { appearanceStyle, type GroupAppearance } from "@/lib/group-appearance";
 
 type Props = {
+  contacts: Contact[]; contactsError: boolean;
+  onSelectContact: (id: string) => void; onOpenContacts: () => void;
   username: string;
   appearances: Record<string, GroupAppearance>;
   groups: { id: string; name: string; role: string }[];
@@ -18,22 +19,7 @@ type Props = {
   currentUserId: string;
 };
 
-export default function WorkspaceOverview({ username, groups, onSelectGroup, onSelectMessage, summaries, seen, currentUserId, appearances }: Props) {
-  const [contacts, setContacts] = useState<{ conversationId: string; username: string }[]>([]);
-  const [contactsError, setContactsError] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/private/overview", { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Kontakte nicht verfügbar");
-        const data = await response.json();
-        if (!controller.signal.aborted) setContacts(data.contacts ?? []);
-      })
-      .catch(() => { if (!controller.signal.aborted) setContactsError(true); });
-    return () => controller.abort();
-  }, []);
-
+export default function WorkspaceOverview({ username, groups, onSelectGroup, onSelectMessage, summaries, seen, currentUserId, appearances, contacts, contactsError, onSelectContact, onOpenContacts }: Props) {
   return (
     <section className="workspace-overview" aria-label="Arbeitsbereich Übersicht">
       <div className="overview-hero">
@@ -41,9 +27,9 @@ export default function WorkspaceOverview({ username, groups, onSelectGroup, onS
         <div className="overview-kicker"><Sparkles size={15} aria-hidden="true" /> Dein Arbeitsbereich</div>
         <h1>Hallo, {username}.</h1>
         <p>Deine Gruppen und Gespräche an einem Ort.</p>
-        <Link href="/private" prefetch={false} className="overview-private-link">
-          <MessagesSquare size={18} aria-hidden="true" /> Private Nachrichten <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
+        <button type="button" onClick={onOpenContacts} className="overview-private-link">
+          <MessagesSquare size={18} aria-hidden="true" /> Kontakte anzeigen <ArrowUpRight size={16} aria-hidden="true" />
+        </button>
       </div>
       <div className="overview-section-heading">
         <div><span className="overview-label">ARBEITSBEREICH</span><h2>Deine Gruppen</h2></div>
@@ -75,16 +61,16 @@ export default function WorkspaceOverview({ username, groups, onSelectGroup, onS
           </button>)}
       </div>
       <div className="overview-section-heading">
-        <div><span className="overview-label">DIREKTKONTAKTE</span><h2>Private Nachrichten</h2></div>
-        <Link href="/private" prefetch={false} className="overview-all-contacts">Alle Kontakte <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        <div><span className="overview-label">DIREKTKONTAKTE</span><h2>Deine Kontakte</h2></div>
+        <button type="button" onClick={onOpenContacts} className="overview-all-contacts">Alle Kontakte <ArrowUpRight size={15} aria-hidden="true" /></button>
       </div>
       {contactsError ? <p className="overview-empty">Kontakte konnten gerade nicht geladen werden.</p> : contacts.length ? (
         <div className="overview-grid">
           {contacts.map((contact) => (
-            <Link key={contact.conversationId} href={`/private?conversationId=${encodeURIComponent(contact.conversationId)}`} prefetch={false} className="overview-contact">
+            <button type="button" key={contact.conversationId} onClick={() => onSelectContact(contact.conversationId)} className="overview-contact">
               <span className="message-avatar">{contact.username.slice(0, 1).toUpperCase()}</span>
               <strong>{contact.username}</strong><ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
+            </button>
           ))}
         </div>
       ) : <p className="overview-empty">Deine privaten Kontakte erscheinen hier, sobald eine Anfrage angenommen wurde.</p>}

@@ -1,0 +1,120 @@
+.chat-layout[data-view="private"] > .chat-sidebar.right,
+.chat-layout[data-view="private"] .chat-mobile-nav { display: none; }
+
+@media (min-width: 901px) {
+  .chat-layout[data-view="private"] { grid-template-columns: 252px minmax(0, 1fr); }
+  .chat-layout[data-view="private"] > .chat-main { grid-column: 2; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .chat-layout[data-view="private"] { grid-template-columns: 210px minmax(0, 1fr); }
+}
+
+.embedded-private-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.embedded-private-layout > .private-chat-panel { flex: 1; }
+.embedded-private-layout .private-message-list { overscroll-behavior: contain; }
+.embedded-private-layout .private-chat-header { flex-shrink: 0; }
+
+.unified-sidebar-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 9px;
+  margin: 4px 0;
+  color: #aab4cf;
+  background: #191f30;
+  border: 1px solid #343c54;
+  border-radius: 10px;
+}
+.unified-sidebar-search:focus-within { border-color: #a5a1ff; }
+.unified-sidebar-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #e8ebfa;
+  font: inherit;
+  font-size: 13px;
+}
+.unified-sidebar-search button {
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.unified-contacts-heading { display: flex; align-items: center; gap: 7px; }
+.unified-contacts-heading span { color: #a9b3ce; letter-spacing: 0; }
+.unified-contact-row { min-width: 0; padding: 7px 8px; gap: 9px; }
+.unified-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  overflow: hidden;
+  border-radius: 12px;
+  color: #d7d4ff;
+  background: linear-gradient(140deg, #34315d, #504c99);
+  font-weight: 700;
+}
+.unified-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.unified-row-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.unified-row-copy strong, .unified-row-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unified-row-copy strong { font-size: 13px; font-weight: 650; color: #e2e6f8; }
+.unified-row-copy small { font-size: 11px; color: #98a4bf; }
+.unified-unread-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #b6b1ff; }
+.unified-sidebar-note, .unified-contact-content p { margin: 4px 8px; font-size: 12px; color: #aab4cf; }
+.unified-contact-manager { margin: 8px 0; border-top: 1px solid #343c54; }
+.unified-contact-manager summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 8px;
+  color: #c8c9ff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.unified-contact-content, .unified-contact-content form, .unified-personal-code, .unified-request { display: grid; gap: 7px; }
+.unified-contact-content { padding: 6px 8px 12px; font-size: 12px; color: #bdc6df; }
+.unified-contact-content input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #434c66;
+  border-radius: 8px;
+  background: #171c2b;
+  color: #e8ebfa;
+}
+.unified-contact-content button, .unified-loading button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #454d69;
+  border-radius: 8px;
+  background: #292f47;
+  color: #e0dfff;
+  cursor: pointer;
+  font-size: 12px;
+}
+.unified-personal-code strong { overflow-wrap: anywhere; color: #e2e6f8; }
+.unified-request { padding: 8px 0; border-top: 1px solid #343c54; }
+.unified-request > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.unified-loading { padding: 20px; color: #aab4cf; }
+.overview-private-link, .overview-all-contacts, .overview-contact { cursor: pointer; font-family: inherit; }
+.overview-private-link, .overview-all-contacts { border: 0; }
+
+.embedded-private-layout .private-avatar { overflow: hidden; }
+.embedded-private-layout .private-avatar img { width: 100%; height: 100%; object-fit: cover; }
