@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getApprovedSessionUserId, isSameOriginRequest } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendGroupPushNotifications } from "@/lib/web-push";
+import { WORKSPACE_PREFIX } from "@/lib/workspace-events";
 
 export const dynamic = "force-dynamic";
 
@@ -144,7 +145,7 @@ async function addSignedUrls(messages: MessageRecord[]) {
   );
 }
 
-export async function GET(_req: Request, context: Context) {
+export async function GET(req: Request, context: Context) {
   try {
     const userId = await getApprovedSessionUserId();
 
@@ -161,7 +162,78 @@ export async function GET(_req: Request, context: Context) {
       return NextResponse.json({ error: "Kein Zugriff auf diese Gruppe." }, { status: 403 });
     }
 
-    const { data, error } = await supabaseAdmin
+    const params = new URL(req.url).searchParams;
+    if (params.get("workspace") === "1") {
+      let query = supabaseAdmin.from("messages")
+        .select("id, user_id, body, created_at")
+        .eq("room_id", room.id)
+        .like("body", WORKSPACE_PREFIX + "%")
+        .order("created_at", { ascending: false }).limit(500);
+      const before = params.get("before");
+      if (before) query = query.lt("created_at", before);
+      const { data, error } = await query;
+      if (error) throw error;
+      const rows = data ?? [];
+      return NextResponse.json({ records: rows.slice().reverse(), next: rows.length === 500 ? rows[rows.length - 1].created_at : null });
+    }
+
+    const thread = params.get("thread");
+    if (thread && UUID.test(thread)) {
+      const { data, error } = await supabaseAdmin.from("messages")
+        .select("id, body, created_at, user_id, reply_to_message_id, profiles!messages_user_id_fkey(username)")
+        .eq("room_id", room.id).or(`id.eq.${thread},reply_to_message_id.eq.${thread}`)
+        .not("body", "like", WORKSPACE_PREFIX + "%").order("created_at", { ascending: true }).limit(500);
+      if (error) throw error;
+      return NextResponse.json({ messages: data ?? [] });
+    }
+
+    if (params.get("media") === "1") {
+      let query = supabaseAdmin.from("messages")
+        .select("id, body, created_at, user_id, profiles!messages_user_id_fkey(username), attachment_path, attachment_name, attachment_type, attachment_size")
+        .eq("room_id", room.id).not("attachment_path", "is", null)
+        .order("created_at", { ascending: false }).limit(50);
+      const before = params.get("before");
+      if (before) query = query.lt("created_at", before);
+      const { data, error } = await query;
+      if (error) throw error;
+      const rows = (data ?? []) as MessageRecord[];
+      return NextResponse.json({ messages: await addSignedUrls(rows), next: rows.length === 50 ? rows[rows.length - 1].created_at : null });
+    }
+
+    if (params.get("summary") === "1") {
+      const { data, error } = await supabaseAdmin.from("messages")
+        .select("id, user_id, body, created_at, reply_to_message_id")
+        .eq("room_id", room.id).not("body", "like", WORKSPACE_PREFIX + "%")
+        .order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      const parentIds = [...new Set((data ?? []).map((m) => m.reply_to_message_id).filter((id): id is string => Boolean(id)))];
+      const parents = parentIds.length ? await supabaseAdmin.from("messages").select("id, user_id").in("id", parentIds) : { data: [], error: null };
+      if (parents.error) throw parents.error;
+      const ownIds = new Set((parents.data ?? []).filter((p) => p.user_id === userId).map((p) => p.id));
+      return NextResponse.json({ messages: (data ?? []).map((m) => ({ ...m, reply_to_me: !!m.reply_to_message_id && ownIds.has(m.reply_to_message_id) })) });
+    }
+
+    const search = params.get("search")?.trim().slice(0, 100);
+    if (search) {
+      const { data, error } = await supabaseAdmin.from("messages")
+        .select("id, user_id, body, created_at, profiles!messages_user_id_fkey(username)")
+        .eq("room_id", room.id)
+        .not("body", "like", WORKSPACE_PREFIX + "%")
+        .ilike("body", "%" + search.replace(/[%_]/g, "") + "%")
+        .order("created_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      return NextResponse.json({ messages: data ?? [] });
+    }
+
+    let anchorTime: string | null = null;
+    const around = params.get("around");
+    if (around && UUID.test(around)) {
+      const anchor = await supabaseAdmin.from("messages").select("created_at")
+        .eq("room_id", room.id).eq("id", around).maybeSingle();
+      if (anchor.error) throw anchor.error;
+      anchorTime = anchor.data?.created_at ?? null;
+    }
+    let messageQuery = supabaseAdmin
       .from("messages")
       .select(
         `
@@ -178,12 +250,15 @@ export async function GET(_req: Request, context: Context) {
       `,
       )
       .eq("room_id", room.id)
-      .order("created_at", { ascending: true })
+      .not("body", "like", WORKSPACE_PREFIX + "%")
+      .order("created_at", { ascending: false })
       .limit(100);
+    if (anchorTime) messageQuery = messageQuery.lte("created_at", anchorTime);
+    const { data, error } = await messageQuery;
 
     if (error) throw error;
 
-    const baseMessages = data ?? [];
+    const baseMessages = (data ?? []).slice().reverse();
     const parentIds = [
       ...new Set(
         baseMessages
@@ -429,7 +504,7 @@ export async function POST(req: Request, context: Context) {
     const [result] = await addSignedUrls([data]);
 
     // Push ist unabhängig vom Speichern der Nachricht.
-    try {
+    if (!message.startsWith(WORKSPACE_PREFIX)) try {
       await sendGroupPushNotifications({
         groupId,
         senderId: userId,

@@ -9,9 +9,13 @@ type Props = {
   username: string;
   groups: { id: string; name: string; role: string }[];
   onSelectGroup: (id: string) => void;
+  onSelectMessage: (id: string, messageId?: string) => void;
+  summaries: Record<string, { id: string; user_id: string; body: string; created_at: string }[]>;
+  seen: Record<string, string>;
+  currentUserId: string;
 };
 
-export default function WorkspaceOverview({ username, groups, onSelectGroup }: Props) {
+export default function WorkspaceOverview({ username, groups, onSelectGroup, onSelectMessage, summaries, seen, currentUserId }: Props) {
   const [contacts, setContacts] = useState<{ conversationId: string; username: string }[]>([]);
   const [contactsError, setContactsError] = useState(false);
 
@@ -47,6 +51,7 @@ export default function WorkspaceOverview({ username, groups, onSelectGroup }: P
             <button type="button" className="overview-group" key={group.id} data-tone={groupTone(group.id)} onClick={() => onSelectGroup(group.id)}>
               <span className="overview-card-top"><GroupMark id={group.id} /><ArrowUpRight size={17} aria-hidden="true" /></span>
               <strong>{group.name}</strong>
+              {(summaries[group.id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[group.id] || "")).length > 0 && <small className="overview-unread">{(summaries[group.id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[group.id] || "")).length} ungelesen</small>}
               <span>{group.role === "owner" ? "Owner" : group.role === "admin" ? "Admin" : "Mitglied"} · Gruppenchat</span>
             </button>
           ))}
@@ -54,6 +59,16 @@ export default function WorkspaceOverview({ username, groups, onSelectGroup }: P
       ) : (
         <p className="overview-empty">Du hast noch keine Gruppen. Über „Gruppe hinzufügen“ kannst du eine erstellen oder einem Code beitreten.</p>
       )}
+      <div className="overview-section-heading">
+        <div><span className="overview-label">AKTUELL</span><h2>Letzte Gruppenaktivität</h2></div>
+      </div>
+      <div className="overview-activity">
+        {groups.flatMap((g) => (summaries[g.id] ?? []).slice(0, 3).map((m) => ({ ...m, group: g })))
+          .sort((a,b) => b.created_at.localeCompare(a.created_at)).slice(0, 6)
+          .map((m) => <button type="button" key={m.id} onClick={() => onSelectMessage(m.group.id, m.id)}>
+            <strong>{m.group.name}</strong><span>{m.body || "Anhang"}</span><small>{new Date(m.created_at).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</small>
+          </button>)}
+      </div>
       <div className="overview-section-heading">
         <div><span className="overview-label">DIREKTKONTAKTE</span><h2>Private Nachrichten</h2></div>
         <Link href="/private" prefetch={false} className="overview-all-contacts">Alle Kontakte <ArrowUpRight size={15} aria-hidden="true" /></Link>

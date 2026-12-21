@@ -15,6 +15,7 @@ export type ChatPreferencesValue = {
   wallpaper: "plain" | "grid" | "glow";
   bubbles: boolean;
   timestamps: boolean;
+  banner: "gradient" | "glow" | "plain";
 };
 
 const defaults: ChatPreferencesValue = {
@@ -27,6 +28,7 @@ const defaults: ChatPreferencesValue = {
   wallpaper: "glow",
   bubbles: true,
   timestamps: true,
+  banner: "gradient",
 };
 
 const presets = [
@@ -69,6 +71,7 @@ export function useChatPreferences(userId: string, groupId: string) {
         wallpaper: ["plain", "grid", "glow"].includes(saved.wallpaper) ? saved.wallpaper : defaults.wallpaper,
         bubbles: typeof saved.bubbles === "boolean" ? saved.bubbles : defaults.bubbles,
         timestamps: typeof saved.timestamps === "boolean" ? saved.timestamps : defaults.timestamps,
+        banner: ["gradient", "glow", "plain"].includes(saved.banner) ? saved.banner : defaults.banner,
       });
     } catch { setPreferences(defaults); }
   }, [key, groupId]);
@@ -167,11 +170,18 @@ export default function ChatPreferences({
         Gruppenfarbe verwenden
       </button>
       <div className="studio-heading"><AlignJustify size={15} aria-hidden="true" /> Darstellung</div>
+      <label className="studio-select">Gruppenbanner
+        <select value={value.banner} onChange={(e) => onChange({ ...value, banner: e.target.value as ChatPreferencesValue["banner"] })}>
+          <option value="gradient">Farbverlauf</option><option value="glow">Leuchten</option><option value="plain">Einfarbig</option>
+        </select>
+      </label>
       <label className="studio-select">Schnell-Look
         <select defaultValue="" onChange={(event) => {
           const look = event.target.value;
           if (look === "calm") onChange({ ...value, accent: "custom", hue: 265, saturation: 65, lightness: 78, wallpaper: "glow", density: "comfortable", bubbles: true });
           if (look === "focus") onChange({ ...value, accent: "custom", hue: 205, saturation: 72, lightness: 76, wallpaper: "plain", density: "compact", bubbles: false });
+          if (look === "rose") onChange({ ...value, accent: "custom", hue: 330, saturation: 65, lightness: 78, wallpaper: "glow", banner: "glow", density: "comfortable", bubbles: true });
+          if (look === "peach") onChange({ ...value, accent: "custom", hue: 28, saturation: 78, lightness: 77, wallpaper: "grid", banner: "gradient", density: "compact", bubbles: true });
           if (look === "mint") onChange({ ...value, accent: "custom", hue: 155, saturation: 55, lightness: 73, wallpaper: "grid", density: "comfortable", bubbles: true });
           event.target.value = "";
         }}>

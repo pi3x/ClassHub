@@ -13,6 +13,12 @@ import GroupMark, { groupTone } from "@/components/GroupMark";
 import WorkspaceOverview from "@/components/WorkspaceOverview";
 import ChatPreferences, { accentStyle, useChatPreferences } from "@/components/ChatPreferences";
 import ChatMuteButton from "@/components/ChatMuteButton";
+import GroupWorkspaceTools, { publishWorkspaceEvent } from "@/components/GroupWorkspaceTools";
+import WorkspaceSearch from "@/components/WorkspaceSearch";
+import MessageThread from "@/components/MessageThread";
+import FormattedMessage from "@/components/FormattedMessage";
+import { readLocal, writeLocal, type SavedMessage } from "@/lib/personal-workspace";
+import { workspaceSnapshot, type WorkspaceRecord } from "@/lib/workspace-events";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
   CornerUpLeft,
@@ -34,7 +40,7 @@ import {
   MessagesSquare,
   Download,
   Hash,
-  LayoutGrid,
+  LayoutGrid, Search, Bookmark, Bell, Pin, MessagesSquare as ThreadIcon, PanelsTopLeft, Star, Keyboard,
 } from "lucide-react";
 
 type Group = {
@@ -200,6 +206,7 @@ function AudioMessagePlayer({ src }: { src: string }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [audioError, setAudioError] = useState("");
+  const [speed, setSpeed] = useState(1);
 
   const [waveform, setWaveform] = useState<number[]>(Array.from({ length: 48 }, () => 10));
 
@@ -418,6 +425,12 @@ function AudioMessagePlayer({ src }: { src: string }) {
         )}
       </button>
 
+      <button type="button" className="voice-speed" aria-label="Wiedergabegeschwindigkeit ändern" onClick={() => {
+        const speeds = [1, 1.25, 1.5, 2];
+        const next = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
+        if (audioRef.current) audioRef.current.playbackRate = next;
+        setSpeed(next);
+      }}>{speed.toLocaleString("de-DE")}×</button>
       <div className="voice-player-content">
         <div
           ref={waveformRef}
@@ -476,6 +489,15 @@ export default function ChatWorkspace({
 }: Props) {
   const [groups, setGroups] = useState(initialGroups);
   const [selectedId, setSelectedId] = useState("");
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [overlay, setOverlay] = useState<"search" | "saved" | "notifications" | "shortcuts" | null>(null);
+  const [threadRoot, setThreadRoot] = useState<Message | null>(null);
+  const [saved, setSaved] = useState<SavedMessage[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [seen, setSeen] = useState<Record<string, string>>({});
+  const [summaries, setSummaries] = useState<Record<string, { id: string; user_id: string; body: string; created_at: string; reply_to_me?: boolean }[]>>({});
+  const [workspaceRecords, setWorkspaceRecords] = useState<WorkspaceRecord[]>([]);
+  const [focusMessage, setFocusMessage] = useState("");
   const { preferences, update: updatePreferences, reset: resetPreferences } = useChatPreferences(currentUserId, selectedId);
   const [mobilePanel, setMobilePanel] = useState<"groups" | "members" | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -591,6 +613,82 @@ export default function ChatWorkspace({
     }
   }
 
+  useEffect(() => {
+    setSaved(readLocal(`saved:${currentUserId}`, []));
+    setFavorites(readLocal(`favorites:${currentUserId}`, []));
+    setSeen(readLocal(`seen:${currentUserId}`, {}));
+  }, [currentUserId]);
+
+  useEffect(() => {
+    if (selectedId) writeLocal(`draft:${currentUserId}:${selectedId}`, messageText);
+  }, [currentUserId, selectedId, messageText]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function refreshSummaries() {
+      const entries = await Promise.all(groups.map(async (group) => {
+        try {
+          const r = await fetch(`/api/groups/${group.id}/messages?summary=1`, { cache: "no-store" });
+          if (!r.ok) return [group.id, []] as const;
+          const data = await r.json();
+          return [group.id, data.messages ?? []] as const;
+        } catch { return [group.id, []] as const; }
+      }));
+      if (!cancelled) setSummaries(Object.fromEntries(entries));
+    }
+    void refreshSummaries();
+    const timer = window.setInterval(() => void refreshSummaries(), 60000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [groups]);
+
+  useEffect(() => {
+    setWorkspaceRecords([]);
+    if (!selectedId) return;
+    const controller = new AbortController();
+    async function refreshWorkspace() {
+      try {
+        const pages: WorkspaceRecord[][] = [];
+        let before: string | null = null;
+        do {
+          const params = new URLSearchParams({ workspace: "1" });
+          if (before) params.set("before", before);
+          const r = await fetch(`/api/groups/${selectedId}/messages?${params}`, { cache: "no-store", signal: controller.signal });
+          if (!r.ok) return;
+          const data = await r.json();
+          pages.unshift(data.records ?? []); before = data.next ?? null;
+        } while (before);
+        if (!controller.signal.aborted) setWorkspaceRecords(pages.flat());
+      } catch { /* Beim nächsten Intervall erneut laden */ }
+    }
+    void refreshWorkspace();
+    const timer = window.setInterval(() => void refreshWorkspace(), 30000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [selectedId, toolsOpen]);
+
+  useEffect(() => {
+    const handle = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault(); setOverlay("search");
+      }
+      if (event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp") && groups.length) {
+        event.preventDefault();
+        const index = groups.findIndex((g) => g.id === selectedId);
+        const next = (index + (event.key === "ArrowDown" ? 1 : -1) + groups.length) % groups.length;
+        if (recording) return;
+        const id = groups[next].id;
+        setMessageText(readLocal(`draft:${currentUserId}:${id}`, ""));
+        setSeen((old) => {
+          const nextSeen = { ...old, ...(selectedId ? { [selectedId]: new Date().toISOString() } : {}), [id]: new Date().toISOString() };
+          writeLocal(`seen:${currentUserId}`, nextSeen); return nextSeen;
+        });
+        setSelectedId(id); setReplyToMessage(null); setSelectedFile(null); setFocusMessage(""); setMobilePanel(null);
+      }
+    };
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, [groups, selectedId, currentUserId, recording]);
+
+  const workspace = workspaceSnapshot(workspaceRecords);
   const selectedGroup = groups.find((group) => group.id === selectedId);
 
   const groupMembers = members.filter((member) => member.group_id === selectedId);
@@ -759,7 +857,7 @@ export default function ChatWorkspace({
     if (!selectedId) return;
 
     try {
-      const response = await fetch(`/api/groups/${selectedId}/messages`, { cache: "no-store" });
+      const response = await fetch(`/api/groups/${selectedId}/messages${focusMessage ? "?around=" + encodeURIComponent(focusMessage) : ""}`, { cache: "no-store" });
 
       const data = await response.json();
 
@@ -796,7 +894,7 @@ export default function ChatWorkspace({
     } finally {
       setLoading(false);
     }
-  }, [selectedId]);
+  }, [selectedId, focusMessage]);
 
   useEffect(() => {
     setMessages([]);
@@ -817,13 +915,18 @@ export default function ChatWorkspace({
     if (!container || !lastId || lastId === lastScrolledMessageId.current) return;
     const initialScroll = !lastScrolledMessageId.current;
     lastScrolledMessageId.current = lastId;
+    if (focusMessage) {
+      const target = container.querySelector(`[data-message-id="${focusMessage}"]`);
+      target?.scrollIntoView({ block: "center" });
+      return;
+    }
     if (!shouldAutoScrollRef.current) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     container.scrollTo({
       top: container.scrollHeight,
       behavior: initialScroll || reducedMotion ? "auto" : "smooth",
     });
-  }, [messages]);
+  }, [messages, focusMessage]);
 
   /* DATEIEN HOCHLADEN */
 
@@ -1088,15 +1191,53 @@ export default function ChatWorkspace({
   function selectGroup(id: string) {
     if (recording) stopRecording(true);
     setIsTyping(false);
-    setMessageText("");
+    setMessageText(id ? readLocal(`draft:${currentUserId}:${id}`, "") : "");
     setSelectedFile(null);
     setReplyToMessage(null);
+    setFocusMessage("");
+    setThreadRoot(null); setToolsOpen(false); setOverlay(null);
+    if (id || selectedId) {
+      const nextSeen = { ...seen, ...(selectedId ? { [selectedId]: new Date().toISOString() } : {}), ...(id ? { [id]: new Date().toISOString() } : {}) };
+      setSeen(nextSeen); writeLocal(`seen:${currentUserId}`, nextSeen);
+    }
     setSelectedId(id);
     setMobilePanel(null);
   }
 
+  function selectResult(id: string, messageId?: string) {
+    selectGroup(id);
+    if (messageId) setFocusMessage(messageId);
+  }
+
+  function toggleSaved(message: Message) {
+    const next = saved.some((m) => m.id === message.id) ? saved.filter((m) => m.id !== message.id)
+      : [...saved, { id: message.id, groupId: selectedId, body: message.body, author: getUsername(message.profiles), created_at: message.created_at }];
+    setSaved(next); writeLocal(`saved:${currentUserId}`, next);
+  }
+
+  function toggleFavorite(id: string) {
+    const next = favorites.includes(id) ? favorites.filter((v) => v !== id) : [...favorites, id];
+    setFavorites(next); writeLocal(`favorites:${currentUserId}`, next);
+  }
+
+  async function addWorkspaceEvent(event: Parameters<typeof publishWorkspaceEvent>[1]) {
+    try {
+      const record = await publishWorkspaceEvent(selectedId, event);
+      setWorkspaceRecords((old) => [...old, record]);
+    } catch (err) { setError(err instanceof Error ? err.message : "Änderung fehlgeschlagen."); }
+  }
+
+  function unreadCount(id: string) {
+    if (id === selectedId) return 0;
+    return (summaries[id] ?? []).filter((m) => m.user_id !== currentUserId && m.created_at > (seen[id] || "")).length;
+  }
+
   return (
-    <main className="chat-layout" style={accentStyle(preferences)} data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-mobile-panel={mobilePanel ?? undefined}>
+    <main className="chat-layout" style={accentStyle(preferences)} data-view={selectedGroup ? "group" : "overview"} data-tone={preferences.accent === "auto" ? (selectedGroup ? groupTone(selectedGroup.id) : 0) : preferences.accent} data-density={preferences.density} data-text-size={preferences.textSize} data-wallpaper={preferences.wallpaper} data-bubbles={preferences.bubbles ? "on" : "off"} data-timestamps={preferences.timestamps ? "on" : "off"} data-banner={preferences.banner} data-mobile-panel={mobilePanel ?? undefined}>
+      {selectedId && <GroupWorkspaceTools groupId={selectedId} userId={currentUserId} messages={messages} memberNames={Object.fromEntries(groupMembers.map((m) => [m.user_id, getUsername(m.profiles)]))} refresh={0} open={toolsOpen} onClose={() => setToolsOpen(false)} />}
+      {threadRoot && selectedId && <MessageThread groupId={selectedId} root={threadRoot} messages={messages} onClose={() => setThreadRoot(null)} onRefresh={loadMessages} />}
+      {overlay && overlay !== "shortcuts" && <WorkspaceSearch key={overlay} mode={overlay} groups={groups} saved={saved} summaries={summaries} username={username} currentUserId={currentUserId} onClose={() => setOverlay(null)} onSelect={selectResult} />}
+      {overlay === "shortcuts" && <div className="workspace-overlay"><section className="workspace-dialog" role="dialog" aria-modal="true" aria-label="Tastenkürzel"><header><h2>Tastenkürzel</h2><button className="workspace-icon" onClick={() => setOverlay(null)} aria-label="Schließen"><X size={20} /></button></header><div className="workspace-content"><p>⌘ / Ctrl + K · Suche öffnen</p><p>Alt + Pfeil hoch / runter · Gruppe wechseln</p><p>Enter · Senden</p><p>Shift + Enter · Zeilenumbruch</p></div></section></div>}
       {mobilePanel && (
         <button className="chat-panel-backdrop" aria-label="Seitenleiste schließen" onClick={() => setMobilePanel(null)} />
       )}
@@ -1126,6 +1267,12 @@ export default function ChatWorkspace({
           <span>Private Nachrichten</span>
         </Link>
 
+        <div className="workspace-sidebar-tools">
+          <button type="button" onClick={() => setOverlay("search")}><Search size={16} /> Suche <kbd>⌘/Ctrl K</kbd></button>
+          <button type="button" onClick={() => setOverlay("saved")}><Bookmark size={16} /> Gespeichert</button>
+          <button type="button" onClick={() => setOverlay("notifications")}><Bell size={16} /> Benachrichtigungen</button>
+          <button type="button" onClick={() => setOverlay("shortcuts")}><Keyboard size={16} /> Tastenkürzel</button>
+        </div>
         <div className="sidebar-heading">DEINE GRUPPEN</div>
 
         <div className="group-list">
@@ -1138,6 +1285,8 @@ export default function ChatWorkspace({
             >
               <GroupMark id={group.id} />
               <span>{group.name}</span>
+              {favorites.includes(group.id) && <Star size={13} aria-label="Favorit" fill="currentColor" />}
+              {unreadCount(group.id) > 0 && <span className="workspace-badge">{unreadCount(group.id)}</span>}
             </button>
           ))}
         </div>
@@ -1188,7 +1337,7 @@ export default function ChatWorkspace({
         </nav>
         {selectedGroup ? (
           <>
-            <header className="chat-header">
+            <header className="chat-header workspace-group-banner">
               <div className="chat-header-info">
                 <div>
                   <div className="chat-context"><Hash size={14} aria-hidden="true" /> Gruppenraum</div>
@@ -1202,6 +1351,8 @@ export default function ChatWorkspace({
                   <button type="button" className="group-call-button" title="Gruppen-Videoanruf starten" aria-label="Gruppen-Videoanruf starten" disabled={!!startingGroupCall || !!activeGroupCall || groupMembers.length < 2} onClick={() => void startGroupCall("video")}>
                     <Video size={18} aria-hidden="true" />
                   </button>
+                  <button type="button" className="group-call-button" title="Gruppenwerkzeuge" aria-label="Gruppenwerkzeuge" onClick={() => setToolsOpen(true)}><PanelsTopLeft size={18} /></button>
+                  <button type="button" className="group-call-button" title="Favorit umschalten" aria-label="Favorit umschalten" aria-pressed={favorites.includes(selectedGroup.id)} onClick={() => toggleFavorite(selectedGroup.id)}><Star size={18} fill={favorites.includes(selectedGroup.id) ? "currentColor" : "none"} /></button>
                   <ChatMuteButton tag={`classhub-group-${selectedGroup.id}`} />
                 </div>
               </div>
@@ -1209,6 +1360,7 @@ export default function ChatWorkspace({
               <CopyGroupCode code={selectedGroup.join_code} />
             </header>
 
+            {focusMessage && <button type="button" className="workspace-latest" onClick={() => setFocusMessage("")}>Zu den neuesten Nachrichten</button>}
             {availableGroupCall && (
               <div className="active-group-call-banner" role="status">
                 <div className="active-group-call-copy">
@@ -1248,7 +1400,7 @@ export default function ChatWorkspace({
                   const isAudio = message.attachment_type?.startsWith("audio/");
 
                   return (
-                    <article className={`chat-message ${message.user_id === currentUserId ? "is-own" : ""}`} key={message.id}>
+                    <article data-message-id={message.id} className={`chat-message ${message.user_id === currentUserId ? "is-own" : ""}`} key={message.id}>
                       <div className="message-avatar" data-tone={groupTone(message.user_id)}>
                         {getUsername(message.profiles).slice(0, 1).toUpperCase()}
                       </div>
@@ -1274,19 +1426,7 @@ export default function ChatWorkspace({
                           </div>
                         )}
 
-                        {message.body && (
-                          <p className="message-body">
-                            {message.body.split(/(@[a-zA-Z0-9_.-]+)/g).map((part, index) =>
-                              part.startsWith("@") ? (
-                                <span className="message-mention" key={index}>
-                                  {part}
-                                </span>
-                              ) : (
-                                <span key={index}>{part}</span>
-                              ),
-                            )}
-                          </p>
-                        )}
+                        {message.body && <FormattedMessage text={message.body} />}
 
                         {message.attachment_url && isImage && (
                           <a href={message.attachment_url} target="_blank" rel="noreferrer">
@@ -1343,6 +1483,8 @@ export default function ChatWorkspace({
                           </div>
                         )}
 
+                        {[...(workspace.reactions.get(message.id) ?? new Map<string, Set<string>>())].filter(([, users]) => users.size > 0).map(([emoji, users]) =>
+                          <button type="button" key={emoji} className={`message-reaction-bubble ${users.has(currentUserId) ? "is-selected" : ""}`} aria-pressed={users.has(currentUserId)} onClick={() => void addWorkspaceEvent({ kind: "reaction", id: message.id, emoji, active: !users.has(currentUserId) })}>{emoji} <small>{users.size}</small></button>)}
                         <div className="message-actions">
                           <button
                             type="button"
@@ -1352,6 +1494,9 @@ export default function ChatWorkspace({
                             <CornerUpLeft size={16} aria-hidden="true" /> Antworten
                           </button>
 
+                          <button type="button" className="message-reply-button" title="Antwortverlauf öffnen" aria-label="Antwortverlauf öffnen" onClick={() => setThreadRoot(message)}><ThreadIcon size={16} /></button>
+                          <button type="button" className="message-reply-button" title="Lesezeichen umschalten" aria-label="Lesezeichen umschalten" aria-pressed={saved.some((m) => m.id === message.id)} onClick={() => toggleSaved(message)}><Bookmark size={16} fill={saved.some((m) => m.id === message.id) ? "currentColor" : "none"} /></button>
+                          <button type="button" className="message-reply-button" title="Nachricht anheften" aria-label="Nachricht anheften" onClick={() => void addWorkspaceEvent({ kind: "pin", id: message.id, active: true, excerpt: (message.body || message.attachment_name || "Anhang").slice(0, 1000), author: getUsername(message.profiles) })}><Pin size={16} /></button>
                           <div className="message-reaction-picker">
                             <button
                               type="button"
@@ -1370,17 +1515,21 @@ export default function ChatWorkspace({
 
                             {openReactionMessageId === message.id && (
                               <div className="message-reaction-menu">
-                                {["👍", "❤️", "😂", "😮", "😢", "🔥"].map((emoji) => (
+                                {["👍", "❤️", "😂", "😮", "😢", "🔥", "🎉", "👏", "💡", "✅", "👀", "🙌"].map((emoji) => (
                                   <button
                                     type="button"
                                     key={emoji}
                                     title="Mit Reaktion antworten"
                                     onClick={() => {
                                       setOpenReactionMessageId(null);
-                                      toggleReaction(message, emoji);
+                                      if (["👍", "❤️", "😂", "😮", "😢", "🔥"].includes(emoji)) void toggleReaction(message, emoji);
+                                      else {
+                                        const active = workspace.reactions.get(message.id)?.get(emoji)?.has(currentUserId) ?? false;
+                                        void addWorkspaceEvent({ kind: "reaction", id: message.id, emoji, active: !active });
+                                      }
                                     }}
                                   >
-                                    <ReactionIcon emoji={emoji} size={20} />
+                                    {["👍", "❤️", "😂", "😮", "😢", "🔥"].includes(emoji) ? <ReactionIcon emoji={emoji} size={20} /> : <span>{emoji}</span>}
                                   </button>
                                 ))}
                               </div>
@@ -1567,7 +1716,7 @@ export default function ChatWorkspace({
             </div>
           </>
         ) : (
-          <WorkspaceOverview username={username} groups={groups} onSelectGroup={selectGroup} />
+          <WorkspaceOverview username={username} summaries={summaries} seen={seen} currentUserId={currentUserId} onSelectMessage={selectResult} groups={groups.slice().sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || (summaries[b.id]?.[0]?.created_at ?? "").localeCompare(summaries[a.id]?.[0]?.created_at ?? ""))} onSelectGroup={selectGroup} />
         )}
       </section>
 
@@ -1595,6 +1744,7 @@ export default function ChatWorkspace({
 
             return (
               <div className="member-item" key={member.user_id}>
+                {workspace.statuses.has(member.user_id) && <span className="workspace-member-status">{({ online: "Online", lernen: "Beim Lernen", beschaeftigt: "Beschäftigt", abwesend: "Abwesend" } as Record<string, string>)[workspace.statuses.get(member.user_id) ?? ""] || ""}</span>}
                 <ProfileModal
                   username={name}
                   initialDescription={profile?.description ?? ""}
