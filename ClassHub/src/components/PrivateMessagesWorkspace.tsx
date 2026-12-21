@@ -1,6 +1,7 @@
 "use client";
 
 import PrivateCallWindow from "@/components/PrivateCallWindow";
+import PushNotificationToggle from "@/components/PushNotificationToggle";
 import {
   ChevronLeft,
   ChevronRight,
@@ -164,6 +165,11 @@ export default function PrivateMessagesWorkspace({
       if (!quiet)
         setError(err instanceof Error ? err.message : "Nachrichten konnten nicht geladen werden.");
     }
+  }, []);
+
+  useEffect(() => {
+    const requestedConversationId = new URLSearchParams(window.location.search).get("conversationId");
+    if (requestedConversationId) setSelectedConversationId(requestedConversationId);
   }, []);
 
   useEffect(() => {
@@ -623,6 +629,7 @@ export default function PrivateMessagesWorkspace({
                 <p>Privater Chat</p>
               </div>
               <div className="private-call-actions">
+                <PushNotificationToggle />
                 <button
                   type="button"
                   title="Sprachanruf starten"
