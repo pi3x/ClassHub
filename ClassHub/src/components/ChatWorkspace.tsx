@@ -9,6 +9,8 @@ import GroupManagementPanel from "@/components/GroupManagementPanel";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import GroupCallWindow from "@/components/GroupCallWindow";
 import CopyGroupCode from "@/components/CopyGroupCode";
+import GroupMark, { groupTone } from "@/components/GroupMark";
+import WorkspaceOverview from "@/components/WorkspaceOverview";
 import { pollWhileVisible } from "@/lib/visible-polling";
 import {
   CornerUpLeft,
@@ -30,7 +32,7 @@ import {
   MessagesSquare,
   Download,
   Hash,
-  Layers3,
+  LayoutGrid,
 } from "lucide-react";
 
 type Group = {
@@ -470,7 +472,7 @@ export default function ChatWorkspace({
   joinGroup,
 }: Props) {
   const [groups, setGroups] = useState(initialGroups);
-  const [selectedId, setSelectedId] = useState(initialGroups[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState("");
   const [mobilePanel, setMobilePanel] = useState<"groups" | "members" | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageText, setMessageText] = useState("");
@@ -1070,8 +1072,18 @@ export default function ChatWorkspace({
     typingText = `${typingNames[0]}, ${typingNames[1]} und ${typingNames.length - 2} weitere schreiben gerade`;
   }
 
+  function selectGroup(id: string) {
+    if (recording) stopRecording(true);
+    setIsTyping(false);
+    setMessageText("");
+    setSelectedFile(null);
+    setReplyToMessage(null);
+    setSelectedId(id);
+    setMobilePanel(null);
+  }
+
   return (
-    <main className="chat-layout" data-mobile-panel={mobilePanel ?? undefined}>
+    <main className="chat-layout" data-view={selectedGroup ? "group" : "overview"} data-tone={selectedGroup ? groupTone(selectedGroup.id) : 0} data-mobile-panel={mobilePanel ?? undefined}>
       {mobilePanel && (
         <button className="chat-panel-backdrop" aria-label="Seitenleiste schließen" onClick={() => setMobilePanel(null)} />
       )}
@@ -1091,6 +1103,10 @@ export default function ChatWorkspace({
           <div className="workspace-label">Arbeitsbereich</div>
         </div>
 
+        <button type="button" className={`group-item overview-nav ${!selectedGroup ? "active" : ""}`} onClick={() => selectGroup("")} aria-current={!selectedGroup ? "page" : undefined}>
+          <span className="group-avatar"><LayoutGrid size={18} aria-hidden="true" /></span>
+          <span>Übersicht</span>
+        </button>
         <Link href="/private" prefetch={false} className="group-item private-messages-link" title="Private Nachrichten">
           <span className="group-avatar">
             <MessagesSquare size={18} aria-hidden="true" />
@@ -1105,18 +1121,10 @@ export default function ChatWorkspace({
             <button
               key={group.id}
               className={`group-item ${selectedId === group.id ? "active" : ""}`}
-              onClick={() => {
-                if (recording) stopRecording(true);
-
-                setIsTyping(false);
-                setMessageText("");
-                setSelectedFile(null);
-                setSelectedId(group.id);
-                setMobilePanel(null);
-              }}
+              onClick={() => selectGroup(group.id)}
               title={group.name}
             >
-              <span className="group-avatar">{group.name.slice(0, 1).toUpperCase()}</span>
+              <GroupMark id={group.id} />
               <span>{group.name}</span>
             </button>
           ))}
@@ -1163,7 +1171,7 @@ export default function ChatWorkspace({
       <section className="chat-main">
         <nav className="chat-mobile-nav" aria-label="Chat-Navigation">
           <button type="button" onClick={() => setMobilePanel("groups")}>Gruppen</button>
-          <button type="button" onClick={() => setMobilePanel("members")}>Mitglieder &amp; Einstellungen</button>
+          {selectedGroup && <button type="button" onClick={() => setMobilePanel("members")}>Mitglieder &amp; Einstellungen</button>}
         </nav>
         {selectedGroup ? (
           <>
@@ -1227,8 +1235,8 @@ export default function ChatWorkspace({
                   const isAudio = message.attachment_type?.startsWith("audio/");
 
                   return (
-                    <article className="chat-message" key={message.id}>
-                      <div className="message-avatar">
+                    <article className={`chat-message ${message.user_id === currentUserId ? "is-own" : ""}`} key={message.id}>
+                      <div className="message-avatar" data-tone={groupTone(message.user_id)}>
                         {getUsername(message.profiles).slice(0, 1).toUpperCase()}
                       </div>
 
@@ -1551,11 +1559,7 @@ export default function ChatWorkspace({
             </div>
           </>
         ) : (
-          <div className="empty-chat">
-            <span className="empty-chat-symbol"><Layers3 size={26} aria-hidden="true" /></span>
-            <h2>Willkommen bei ClassHub, {username}!</h2>
-            <p>Erstelle eine Gruppe oder tritt einer mit einem Code bei.</p>
-          </div>
+          <WorkspaceOverview username={username} groups={groups} onSelectGroup={selectGroup} />
         )}
       </section>
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./studio.css";
 import "./sidebar-fixes.css";
+import "./overview.css";
 import GlobalCallListener from "@/components/GlobalCallListener";
 
 export const metadata: Metadata = {
