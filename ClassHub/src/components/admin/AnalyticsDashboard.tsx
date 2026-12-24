@@ -204,6 +204,11 @@ function ActivityChart({
             );
           })}
           <polygon points={chart.area} className="analytics-chart-area" />
+          <polyline
+            points={chart.line}
+            className="analytics-chart-line"
+            fill="none"
+          />
           {chart.points.slice(0, -1).map((point, index) => {
             const next = chart.points[index + 1];
             return (
@@ -223,11 +228,6 @@ function ActivityChart({
               </line>
             );
           })}
-          <polyline
-            points={chart.line}
-            className="analytics-chart-line"
-            fill="none"
-          />
           {chart.points.map((point) => (
             <circle
               key={point.date}
