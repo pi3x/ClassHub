@@ -5,7 +5,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const ALLOWED_PERIODS = [7, 30, 90, 365] as const;
+
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,19 +21,21 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const requestedDays = Number(
-      request.nextUrl.searchParams.get("days") ?? "30",
-    );
-
-    const days = ALLOWED_PERIODS.includes(
-      requestedDays as (typeof ALLOWED_PERIODS)[number],
-    )
-      ? requestedDays
-      : 30;
+    const from = request.nextUrl.searchParams.get("from");
+    const to = request.nextUrl.searchParams.get("to");
+    const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+    const today = new Date().toISOString().slice(0, 10);
+    const endDate = to && datePattern.test(to) && to <= today ? to : today;
+    const candidateStart = from && datePattern.test(from) ? from : "";
+    const startDate = candidateStart && candidateStart <= endDate ? candidateStart : new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
+    const days = Math.floor((Date.parse(endDate + "T00:00:00Z") - Date.parse(startDate + "T00:00:00Z")) / 86400000) + 1;
+    if (days < 1 || days > 366) {
+      return NextResponse.json({ error: "Der Zeitraum muss zwischen 1 und 366 Tagen liegen." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
 
     const { data, error } = await supabaseAdmin.rpc(
       "admin_analytics_snapshot",
-      { p_days: days },
+      { p_start_date: startDate, p_end_date: endDate },
     );
 
     if (error) {
