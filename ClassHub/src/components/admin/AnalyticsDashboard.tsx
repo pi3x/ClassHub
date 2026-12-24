@@ -123,6 +123,7 @@ function ActivityChart({
 }: {
   data: AnalyticsData["series"];
 }) {
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; title: string; detail: string } | null>(null);
   const chart = useMemo(() => {
     const width = 720;
     const height = 230;
@@ -132,131 +133,87 @@ function ActivityChart({
     const bottom = 32;
     const plotWidth = width - left - right;
     const plotHeight = height - top - bottom;
-
-    const max = Math.max(
-      1,
-      ...data.map((item) => item.group_messages + item.private_messages),
-    );
-
+    const max = Math.max(1, ...data.map((item) => item.group_messages + item.private_messages));
     const points = data.map((item, index) => {
       const total = item.group_messages + item.private_messages;
-      const x =
-        left +
-        (data.length <= 1
-          ? plotWidth / 2
-          : (index / (data.length - 1)) * plotWidth);
+      const x = left + (data.length <= 1 ? plotWidth / 2 : (index / (data.length - 1)) * plotWidth);
       const y = top + plotHeight - (total / max) * plotHeight;
-
       return { x, y, total, group: item.group_messages, private: item.private_messages, date: item.date };
     });
-
-    return {
-      points,
-      line: points.map((point) => `${point.x},${point.y}`).join(" "),
-      area:
-        points.length > 0
-          ? `${left},${top + plotHeight} ${points.map((point) => `${point.x},${point.y}`).join(" ")} ${left + plotWidth},${top + plotHeight}`
-          : "",
-      max,
-      width,
-      height,
-      left,
-      top,
-      plotWidth,
-      plotHeight,
-    };
+    return { points, line: points.map((point) => `${point.x},${point.y}`).join(" "), area: points.length > 0 ? `${left},${top + plotHeight} ${points.map((point) => `${point.x},${point.y}`).join(" ")} ${left + plotWidth},${top + plotHeight}` : "", max, width, height, left, top, plotWidth, plotHeight };
   }, [data]);
 
-  const labels =
-    data.length <= 7
-      ? data
-      : data.filter((_, index) => {
-          const step = Math.max(1, Math.floor(data.length / 6));
-          return index % step === 0 || index === data.length - 1;
-        });
+  const labels = data.length <= 7 ? data : data.filter((_, index) => {
+    const step = Math.max(1, Math.floor(data.length / 6));
+    return index % step === 0 || index === data.length - 1;
+  });
+
+  function handlePointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    if (chart.points.length === 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const svgX = ((event.clientX - rect.left) / rect.width) * chart.width;
+    const svgY = ((event.clientY - rect.top) / rect.height) * chart.height;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    let bestIndex = 0;
+    for (let i = 0; i < chart.points.length; i++) {
+      const point = chart.points[i];
+      const distance = Math.hypot(svgX - point.x, svgY - point.y);
+      if (distance < bestDistance) { bestDistance = distance; bestIndex = i; }
+      if (i < chart.points.length - 1) {
+        const next = chart.points[i + 1];
+        const dx = next.x - point.x;
+        const dy = next.y - point.y;
+        const lengthSquared = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((svgX - point.x) * dx + (svgY - point.y) * dy) / lengthSquared));
+        const distanceToLine = Math.hypot(svgX - (point.x + t * dx), svgY - (point.y + t * dy));
+        if (distanceToLine < bestDistance) { bestDistance = distanceToLine; bestIndex = t < 0.5 ? i : i + 1; }
+      }
+    }
+    const nearest = chart.points[bestIndex];
+    const tooltipX = Math.max(12, Math.min(rect.width - 230, event.clientX - rect.left + 14));
+    const tooltipY = Math.max(8, event.clientY - rect.top - 62);
+    setTooltip({
+      x: tooltipX,
+      y: tooltipY,
+      title: formatDate(nearest.date),
+      detail: `${formatNumber(nearest.total)} Nachrichten · Gruppe: ${formatNumber(nearest.group)} · Privat: ${formatNumber(nearest.private)}`,
+    });
+  }
 
   return (
     <div className="analytics-chart-wrap">
       {data.length === 0 ? (
         <div className="analytics-empty">Noch keine Aktivitätsdaten vorhanden.</div>
       ) : (
-        <svg
-          className="analytics-chart"
-          viewBox={`0 0 ${chart.width} ${chart.height}`}
-          role="img"
-          aria-label="Nachrichtenaktivität im ausgewählten Zeitraum"
-        >
-          {[0, 1, 2, 3].map((line) => {
-            const y = chart.top + (chart.plotHeight / 3) * line;
-            return (
-              <g key={line}>
-                <line
-                  x1={chart.left}
-                  x2={chart.left + chart.plotWidth}
-                  y1={y}
-                  y2={y}
-                  className="analytics-grid-line"
-                />
-                <text x="0" y={y + 4} className="analytics-axis-label">
-                  {formatNumber(Math.round((chart.max * (3 - line)) / 3))}
-                </text>
-              </g>
-            );
-          })}
-          <polygon points={chart.area} className="analytics-chart-area" />
-          <polyline
-            points={chart.line}
-            className="analytics-chart-line"
-            fill="none"
-          />
-          {chart.points.slice(0, -1).map((point, index) => {
-            const next = chart.points[index + 1];
-            return (
-              <line
-                key={`hit-${point.date}`}
-                x1={point.x}
-                y1={point.y}
-                x2={next.x}
-                y2={next.y}
-                className="analytics-chart-hit-area"
-              >
-                <title>
-                  {formatDate(point.date)} – {formatDate(next.date)} · {formatNumber(point.total)} / {formatNumber(next.total)} Nachrichten
-                  {"\n"}Erster Tag: Gruppe {formatNumber(point.group)}, privat {formatNumber(point.private)}
-                  {"\n"}Zweiter Tag: Gruppe {formatNumber(next.group)}, privat {formatNumber(next.private)}
-                </title>
-              </line>
-            );
-          })}
-          {chart.points.map((point) => (
-            <circle
-              key={point.date}
-              cx={point.x}
-              cy={point.y}
-              r="3.5"
-              className="analytics-chart-point"
-            >
-              <title>
-                {formatDate(point.date)}: {formatNumber(point.total)} Nachrichten · Gruppe: {formatNumber(point.group)} · Privat: {formatNumber(point.private)}
-              </title>
-            </circle>
-          ))}
-          {labels.map((item) => {
-            const point = chart.points.find((entry) => entry.date === item.date);
-            if (!point) return null;
-            return (
-              <text
-                key={item.date}
-                x={point.x}
-                y={chart.height - 8}
-                textAnchor="middle"
-                className="analytics-axis-label"
-              >
-                {formatDate(item.date, true)}
-              </text>
-            );
-          })}
-        </svg>
+        <div className="analytics-chart-interactive">
+          <svg
+            className="analytics-chart"
+            viewBox={`0 0 ${chart.width} ${chart.height}`}
+            role="img"
+            aria-label="Nachrichtenaktivität im ausgewählten Zeitraum"
+            onPointerMove={handlePointerMove}
+            onPointerLeave={() => setTooltip(null)}
+          >
+            {[0, 1, 2, 3].map((line) => {
+              const y = chart.top + (chart.plotHeight / 3) * line;
+              return <g key={line}>
+                <line x1={chart.left} x2={chart.left + chart.plotWidth} y1={y} y2={y} className="analytics-grid-line" />
+                <text x="0" y={y + 4} className="analytics-axis-label">{formatNumber(Math.round((chart.max * (3 - line)) / 3))}</text>
+              </g>;
+            })}
+            <polygon points={chart.area} className="analytics-chart-area" />
+            <polyline points={chart.line} className="analytics-chart-line" fill="none" />
+            {chart.points.map((point) => <circle key={point.date} cx={point.x} cy={point.y} r="3.5" className="analytics-chart-point" />)}
+            {labels.map((item) => {
+              const point = chart.points.find((entry) => entry.date === item.date);
+              if (!point) return null;
+              return <text key={item.date} x={point.x} y={chart.height - 8} textAnchor="middle" className="analytics-axis-label">{formatDate(item.date, true)}</text>;
+            })}
+          </svg>
+          {tooltip && <div className="analytics-chart-tooltip" style={{ left: tooltip.x, top: tooltip.y }}>
+            <strong>{tooltip.title}</strong><span>{tooltip.detail}</span>
+          </div>}
+        </div>
       )}
     </div>
   );
