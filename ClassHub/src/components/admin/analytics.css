@@ -772,3 +772,10 @@
 .analytics-brand img { width:167px; height:auto; object-fit:contain; }
 .analytics-brand small { flex-basis:100%; margin-left:2px; }
 @media (max-width:700px) { .analytics-date-actions { display:grid; grid-template-columns:1fr 1fr; } .analytics-date-field input { min-width:0; width:100%; } .analytics-hourly-heading { align-items:flex-start; flex-direction:column; } .analytics-hourly-chart { gap:3px; } .analytics-hourly-track { max-width:14px; } }
+
+/* Reliable pointer-following tooltip for the complete activity chart */
+.analytics-chart-interactive { position: relative; width: 100%; }
+.analytics-chart-interactive .analytics-chart { display: block; touch-action: pan-y; cursor: crosshair; }
+.analytics-chart-tooltip { position: absolute; z-index: 5; display: grid; gap: 5px; max-width: 220px; padding: 10px 12px; border: 1px solid rgba(145,170,255,.28); border-radius: 9px; color: #eaf0ff; background: #17243b; box-shadow: 0 8px 24px rgba(0,0,0,.32); pointer-events: none; font-size: 10px; white-space: normal; }
+.analytics-chart-tooltip strong { color: #a9bdff; font-size: 11px; }
+.analytics-chart-tooltip span { color: #d3def3; }
