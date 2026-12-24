@@ -1,0 +1,727 @@
+/* CLASSHUB NEXT — MIDNIGHT AURORA
+   Shared color and interaction layer for the existing functional workspace. */
+:root {
+  color-scheme: dark;
+  --bg: #080d18;
+  --panel: #0d1525;
+  --panel2: #131e32;
+  --line: #24334b;
+  --text: #f4f7ff;
+  --foreground: #f4f7ff;
+  --muted: #91a0b8;
+  --accent: #438bff;
+  --green: #36d6a0;
+  --studio-border: rgba(118, 145, 190, 0.2);
+  --studio-glow: rgba(67, 139, 255, 0.16);
+  --studio-ink: #e8f0ff;
+  --surface-base: #0d1525;
+  --surface-raised: #131e32;
+  --surface-hover: #1b2a43;
+  --surface-line: #24334b;
+  --surface-border: rgba(118, 145, 190, 0.2);
+  --ink-secondary: #a7b5ca;
+  --accent-soft: #8db9ff;
+  --focus-ring: #73aaff;
+  --ipad-bg: #080d18;
+  --ipad-panel: rgba(13, 21, 37, 0.96);
+  --ipad-panel-strong: #131e32;
+  --ipad-line: rgba(118, 145, 190, 0.2);
+  --ipad-accent: #438bff;
+  --ipad-accent-strong: #2f78ec;
+  --ipad-text: #f4f7ff;
+  --ipad-muted: #91a0b8;
+  --radius-control: 11px;
+  --radius-card: 16px;
+  --ease-ui: cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family:
+    Inter,
+    "DM Sans",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+
+::selection {
+  color: #fff;
+  background: rgba(67, 139, 255, 0.38);
+}
+
+:where(button, a, input, textarea, select, summary):focus-visible {
+  outline-color: var(--focus-ring);
+}
+
+/* Authentication */
+.auth-shell {
+  background: #080d18;
+}
+
+.auth-shell .hero {
+  background:
+    radial-gradient(ellipse at 18% 14%, rgba(67, 139, 255, 0.25), transparent 48%),
+    radial-gradient(ellipse at 90% 86%, rgba(146, 116, 255, 0.13), transparent 42%),
+    linear-gradient(145deg, #111e34, #0a1220 74%);
+}
+
+.auth-shell .hero::before {
+  opacity: 0.14;
+  background-image:
+    linear-gradient(rgba(159, 190, 239, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(159, 190, 239, 0.2) 1px, transparent 1px);
+}
+
+.auth-shell .hero h1 {
+  background: linear-gradient(150deg, #fff 20%, #a9ccff 90%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.auth-shell .hero p,
+.auth-shell .hero-foot {
+  color: #aebbd0;
+}
+
+.auth-shell .hero-kicker,
+.auth-card .eyebrow {
+  color: #83b4ff;
+}
+
+.hero-features span {
+  border-color: rgba(132, 174, 237, 0.22);
+  background: rgba(67, 139, 255, 0.09);
+  color: #d7e5fb;
+}
+
+.hero-art-layer {
+  border-color: rgba(133, 177, 245, 0.3);
+}
+
+.hero-art .layer-back {
+  background: linear-gradient(140deg, #315c99, #1d3156);
+}
+
+.hero-art .layer-middle {
+  background: linear-gradient(140deg, #4a78b8, #263d6e);
+}
+
+.hero-art .layer-front {
+  background: linear-gradient(145deg, #6ea7f4, #3676d2);
+}
+
+.auth-panel {
+  background: radial-gradient(ellipse at 90% 5%, rgba(67, 139, 255, 0.1), transparent 45%), #080d18;
+}
+
+.auth-card {
+  border-color: var(--surface-border);
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(19, 30, 50, 0.96), rgba(11, 18, 31, 0.98));
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.35),
+    inset 0 1px rgba(255, 255, 255, 0.035);
+}
+
+.auth-card h2 {
+  color: var(--text);
+}
+
+.auth-card .field label {
+  color: #d5deed;
+}
+
+.auth-card .field input,
+.sidebar-form input,
+.private-add-section input {
+  border-color: var(--surface-line);
+  background: #0b1423;
+}
+
+.auth-card .field input:focus,
+.sidebar-form input:focus,
+.private-add-section input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(67, 139, 255, 0.14);
+}
+
+.primary,
+.primary-button,
+.private-send-button,
+.composer-inner button[type="submit"] {
+  background: linear-gradient(135deg, #5ca0ff, #367be8);
+  color: #f8fbff;
+  box-shadow: 0 8px 22px rgba(47, 120, 236, 0.2);
+  transition:
+    background 160ms var(--ease-ui),
+    box-shadow 160ms var(--ease-ui),
+    transform 160ms var(--ease-ui);
+}
+
+.primary:hover:not(:disabled),
+.primary-button:hover:not(:disabled),
+.private-send-button:hover:not(:disabled),
+.composer-inner button[type="submit"]:hover:not(:disabled) {
+  background: linear-gradient(135deg, #78b2ff, #438bff);
+  box-shadow: 0 10px 24px rgba(47, 120, 236, 0.27);
+}
+
+.switch {
+  color: #8bb9ff;
+}
+
+/* Workspace shell and navigation */
+.chat-layout,
+.private-layout {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(67, 139, 255, 0.08), transparent 42%), var(--bg);
+}
+
+.chat-sidebar,
+.chat-sidebar.right,
+.private-sidebar {
+  background: linear-gradient(165deg, #0e1829, #0b1321 78%);
+  border-color: var(--surface-border);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12);
+}
+
+.chat-main,
+.private-chat-panel {
+  background: linear-gradient(180deg, #0d1525, #0a111e);
+}
+
+.chat-logo {
+  border-bottom-color: var(--surface-border);
+}
+
+.sidebar-heading,
+.private-eyebrow {
+  color: #8193ad;
+}
+
+.group-item,
+.private-contact {
+  color: #b7c5d9;
+}
+
+.group-item:hover,
+.private-contact:hover {
+  border-color: rgba(118, 145, 190, 0.14);
+  background: rgba(118, 145, 190, 0.08);
+  color: #f4f7ff;
+}
+
+.chat-sidebar .group-item.active,
+.private-contact.active {
+  border-color: rgba(67, 139, 255, 0.24);
+  background: linear-gradient(100deg, rgba(67, 139, 255, 0.19), rgba(67, 139, 255, 0.08));
+  color: #f4f7ff;
+  box-shadow: inset 3px 0 #438bff;
+}
+
+.group-avatar,
+.private-avatar,
+.message-avatar,
+.unified-avatar {
+  border-color: rgba(127, 174, 245, 0.2);
+  background: linear-gradient(145deg, #24436e, #182945);
+  color: #c9e0ff;
+}
+
+.unified-row-copy strong {
+  color: #e6effc;
+}
+
+.unified-row-copy small,
+.unified-sidebar-note {
+  color: #91a0b8;
+}
+
+.unified-contact-manager,
+.group-actions-disclosure,
+.sidebar-bottom {
+  border-color: var(--surface-border);
+}
+
+.group-actions-disclosure summary {
+  color: #a9ccff;
+}
+
+.group-actions-disclosure summary:hover {
+  background: rgba(67, 139, 255, 0.09);
+}
+
+.workspace-badge,
+.unified-unread-dot {
+  color: #fff;
+  background: #438bff;
+}
+
+.private-brand-row {
+  border-color: var(--surface-border);
+}
+
+.private-back-link {
+  color: #a9caff;
+}
+
+/* Chat, private messages, and group overview */
+.chat-header,
+.private-chat-header {
+  background: rgba(13, 21, 37, 0.96);
+  border-color: var(--surface-border);
+}
+
+.workspace-group-banner {
+  background-color: #101b2d;
+}
+
+.workspace-group-banner::after {
+  opacity: 0.08;
+  background-image: repeating-linear-gradient(
+    125deg,
+    transparent 0 17px,
+    #91bdff 18px 19px,
+    transparent 20px 36px
+  );
+}
+
+.chat-context {
+  color: #89b7fb;
+}
+
+.chat-header p,
+.private-chat-header p {
+  color: #91a0b8;
+}
+
+.header-group-mark .group-mark,
+.empty-chat-symbol,
+.private-welcome-icon {
+  border-color: rgba(119, 170, 241, 0.25);
+  background: linear-gradient(145deg, #22416b, #142744);
+  color: #c7e0ff;
+  box-shadow: 0 12px 32px rgba(47, 120, 236, 0.12);
+}
+
+.group-call-button,
+.push-toggle-button,
+.private-call-actions button {
+  border-color: var(--surface-line);
+  background: #16243a;
+  color: #c8dcf8;
+}
+
+.group-call-button:hover:not(:disabled),
+.push-toggle-button:hover:not(:disabled),
+.private-call-actions button:hover:not(:disabled) {
+  border-color: rgba(94, 157, 244, 0.38);
+  background: #1b2e49;
+}
+
+.chat-messages,
+.private-message-list {
+  scrollbar-color: #30425d transparent;
+}
+
+.chat-message,
+.private-message {
+  border-color: transparent;
+  transition:
+    background 160ms var(--ease-ui),
+    border-color 160ms var(--ease-ui);
+}
+
+.chat-message:hover,
+.chat-message:focus-within,
+.private-message:hover,
+.private-message:focus-within {
+  border-color: rgba(118, 145, 190, 0.12);
+  background: rgba(95, 137, 199, 0.045);
+}
+
+.chat-message .message-meta strong,
+.private-message-author {
+  color: #eaf1fc;
+}
+
+.chat-message .message-meta span,
+.private-message time {
+  color: #8192aa;
+}
+
+.message-body,
+.private-message p {
+  color: #d5deec;
+}
+
+.message-reply-preview,
+.composer-reply-preview,
+.private-reply-quote {
+  border-left-color: #438bff;
+  background: rgba(67, 139, 255, 0.07);
+}
+
+.message-reaction-bubble,
+.message-reaction,
+.message-reaction-menu {
+  border-color: var(--surface-line);
+  background: #142138;
+  color: #d7e5f8;
+}
+
+.message-reaction-bubble.is-selected,
+.message-reaction.is-selected {
+  border-color: rgba(67, 139, 255, 0.55);
+  background: rgba(67, 139, 255, 0.16);
+}
+
+.private-message.own {
+  border-color: rgba(67, 139, 255, 0.14);
+  background: rgba(67, 139, 255, 0.075);
+}
+
+.chat-composer,
+.private-composer-shell {
+  border-color: var(--surface-border);
+  background: rgba(13, 21, 37, 0.98);
+}
+
+.composer-inner,
+.private-composer {
+  border-color: #2a3d59;
+  background: #111d30;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.16),
+    inset 0 1px rgba(255, 255, 255, 0.025);
+}
+
+.composer-inner:focus-within,
+.private-composer:focus-within {
+  border-color: rgba(67, 139, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(67, 139, 255, 0.1);
+}
+
+.composer-inner textarea,
+.private-composer textarea {
+  color: var(--text);
+}
+
+.composer-tool,
+.voice-play-button,
+.private-call-icon-button,
+.message-reaction-trigger,
+.remove-attachment,
+.modal-close,
+.profile-close-button {
+  border-color: var(--surface-line);
+  background: #192942;
+  color: #c8dcf8;
+}
+
+.composer-tool:hover:not(:disabled),
+.message-reaction-trigger:hover,
+.modal-close:hover,
+.profile-close-button:hover {
+  border-color: rgba(94, 157, 244, 0.42);
+  background: #223a5d;
+  color: white;
+}
+
+.chat-file,
+.selected-attachment,
+.private-selected-attachment,
+.chat-audio,
+.voice-player.voice-card {
+  border-color: var(--surface-line) !important;
+  background: linear-gradient(135deg, #14243a, #101b2c);
+}
+
+.voice-card .voice-play-button {
+  border-color: rgba(170, 208, 255, 0.35);
+  background: linear-gradient(145deg, #79b4ff, #438bff);
+  color: #071323;
+}
+
+.voice-card .voice-waveform-bar.played {
+  background: #6eaaff;
+}
+
+.workspace-panel-section,
+.workspace-panel-section .personal-chat-settings,
+.workspace-panel-section .group-management {
+  border-color: var(--surface-border);
+  background: rgba(15, 25, 42, 0.74);
+}
+
+.workspace-panel-section > summary {
+  color: #dce8f8;
+}
+
+.members-panel-title {
+  color: #e9f1fb;
+  border-color: var(--surface-border);
+}
+
+.member-item:hover,
+.member-profile-trigger:hover {
+  background: rgba(67, 139, 255, 0.08);
+}
+
+.members-empty,
+.members-panel-status {
+  color: #91a0b8;
+}
+
+.workspace-overview {
+  background: transparent;
+}
+
+.overview-hero {
+  border-color: rgba(94, 157, 244, 0.22);
+  background:
+    radial-gradient(ellipse at 92% 10%, rgba(67, 139, 255, 0.2), transparent 48%),
+    linear-gradient(120deg, #142641, #101c30 70%, #171d37);
+}
+
+.overview-hero::after {
+  border-color: rgba(170, 208, 255, 0.16);
+  box-shadow:
+    0 0 0 18px rgba(67, 139, 255, 0.035),
+    0 0 0 38px rgba(67, 139, 255, 0.025),
+    0 0 0 60px rgba(146, 116, 255, 0.02);
+}
+
+.overview-kicker,
+.overview-label {
+  color: #93bcf5;
+}
+
+.overview-hero p,
+.overview-group > span:last-child,
+.overview-empty {
+  color: #a8b7cc;
+}
+
+.overview-private-link {
+  border-color: rgba(104, 166, 255, 0.34);
+  background: rgba(67, 139, 255, 0.12);
+}
+
+.overview-private-link:hover {
+  background: rgba(67, 139, 255, 0.2);
+}
+
+.overview-count {
+  background: #17263d;
+  color: #bfd6f5;
+}
+
+.overview-group,
+.overview-contact {
+  border-color: rgba(118, 145, 190, 0.16);
+  background: rgba(13, 21, 37, 0.75);
+}
+
+.overview-group:hover,
+.overview-contact:hover {
+  border-color: rgba(67, 139, 255, 0.34);
+  background: rgba(67, 139, 255, 0.07);
+}
+
+/* Group tools, modals, calls, and mobile navigation */
+.workspace-dialog,
+.profile-modal,
+.group-settings-modal,
+.modal-card,
+.private-call-window,
+.group-call-window,
+.global-call-dialog {
+  border-color: var(--surface-border) !important;
+  background: linear-gradient(160deg, #142138, #0e1829) !important;
+  color: var(--text);
+  box-shadow: 0 26px 75px rgba(0, 0, 0, 0.42) !important;
+}
+
+.workspace-overlay,
+.modal-overlay,
+.private-call-backdrop,
+.global-call-backdrop {
+  background: rgba(3, 7, 14, 0.76);
+}
+
+.workspace-tabs button,
+.workspace-option,
+.workspace-result,
+.workspace-icon,
+.workspace-form button,
+.workspace-search-form button,
+.workspace-sidebar-tools button {
+  border-color: var(--surface-line);
+  background: #17263c;
+}
+
+.workspace-tabs button[aria-pressed="true"],
+.workspace-option[aria-pressed="true"] {
+  border-color: rgba(67, 139, 255, 0.5);
+  background: rgba(67, 139, 255, 0.16);
+}
+
+.private-call-stage {
+  background: radial-gradient(ellipse at 50% 25%, #14233a, #070c15 68%);
+}
+
+.private-call-icon-button.is-active {
+  border-color: rgba(67, 139, 255, 0.45);
+  background: rgba(67, 139, 255, 0.16);
+}
+
+.private-call-status .status-dot.connected,
+.profile-online-dot.online {
+  background: #36d6a0;
+}
+
+.active-group-call-banner {
+  border-color: rgba(54, 214, 160, 0.25);
+  background: rgba(54, 214, 160, 0.07);
+}
+
+.active-group-call-banner button,
+.global-call-accept {
+  background: #178a68;
+  color: white;
+}
+
+.notification-unread {
+  border-color: rgba(67, 139, 255, 0.52);
+  background: rgba(67, 139, 255, 0.14);
+}
+
+.mobile-bottom-nav {
+  border-color: var(--surface-border);
+  background: rgba(13, 21, 37, 0.96);
+}
+
+.mobile-bottom-nav > a,
+.mobile-bottom-nav > button {
+  color: #a8b7cc;
+}
+
+.mobile-bottom-nav > [aria-current="page"] {
+  background: rgba(67, 139, 255, 0.15);
+  color: #d8e9ff;
+}
+
+@media (max-width: 900px) {
+  .chat-mobile-nav {
+    border-color: var(--surface-border);
+    background: #0d1525;
+  }
+
+  .chat-mobile-nav button,
+  .chat-panel-close {
+    border-color: var(--surface-line);
+    background: #16243a;
+    color: #d8e5f6;
+  }
+
+  .chat-layout[data-mobile-panel] > .chat-sidebar:not(.right),
+  .chat-layout[data-mobile-panel] > .chat-sidebar.right {
+    background: #0d1525;
+    box-shadow: 18px 0 48px rgba(0, 0, 0, 0.34);
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-card {
+    border-radius: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .primary-button,
+  .private-send-button,
+  .composer-inner button[type="submit"],
+  .chat-message,
+  .private-message,
+  .group-item,
+  .private-contact {
+    transition: none;
+  }
+}
+
+/* Analytics uses its own scoped variables so the admin area follows the same system. */
+.analytics-shell {
+  --analytics-bg: #080d18;
+  --analytics-panel: #0d1525;
+  --analytics-panel-soft: #131e32;
+  --analytics-border: rgba(118, 145, 190, 0.2);
+  --analytics-muted: #91a0b8;
+  --analytics-text: #f4f7ff;
+  --analytics-blue: #438bff;
+  background:
+    radial-gradient(ellipse at 70% -20%, rgba(67, 139, 255, 0.1), transparent 42%),
+    var(--analytics-bg);
+}
+
+.analytics-sidebar {
+  background: rgba(9, 16, 29, 0.96);
+}
+
+.analytics-nav-item:hover,
+.analytics-nav-item.active {
+  border-color: rgba(67, 139, 255, 0.2);
+  background: rgba(67, 139, 255, 0.12);
+}
+
+.analytics-nav-item.active svg,
+.analytics-eyebrow,
+.analytics-icon.blue {
+  color: #8dbbff;
+}
+
+.analytics-period select,
+.analytics-date-field input {
+  border-color: var(--analytics-border);
+  background: #111d30;
+}
+
+.analytics-metric:hover {
+  border-color: rgba(67, 139, 255, 0.4);
+}
+
+.analytics-chart-line {
+  stroke: #438bff;
+}
+
+.analytics-chart-area {
+  fill: rgba(67, 139, 255, 0.12);
+}
+
+.analytics-chart-point {
+  fill: #75adff;
+}
+
+.analytics-chart-tooltip {
+  border-color: rgba(67, 139, 255, 0.3);
+  background: #14243a;
+}
+
+.analytics-chart-tooltip strong {
+  color: #a9ccff;
+}
+
+.analytics-hourly-group {
+  background: #438bff;
+}
+
+.analytics-hourly-private {
+  background: #9274ff;
+}

@@ -10,13 +10,14 @@ import "./design-refresh.css";
 import "./responsive-design.css";
 import "./workspace-updates.css";
 import "./unified-chats.css";
+import "./midnight-aurora.css";
 import GlobalCallListener from "@/components/GlobalCallListener";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#17182D",
+  themeColor: "#080D18",
 };
 
 export const metadata: Metadata = {
