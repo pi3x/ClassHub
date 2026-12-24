@@ -19,8 +19,8 @@ begin
     raise exception 'Invalid analytics date range';
   end if;
 
-  v_start := p_start_date::timestamp at time zone 'UTC';
-  v_end := (p_end_date + 1)::timestamp at time zone 'UTC';
+  v_start := p_start_date::timestamp at time zone 'Europe/Berlin';
+  v_end := (p_end_date + 1)::timestamp at time zone 'Europe/Berlin';
   v_days := p_end_date - p_start_date + 1;
 
   select jsonb_build_object(
@@ -61,10 +61,10 @@ begin
         'private_messages', coalesce(pm.amount, 0)
       ) order by d.day), '[]'::jsonb)
       from generate_series(p_start_date::timestamp, p_end_date::timestamp, interval '1 day') as d(day)
-      left join lateral (select count(*) amount from public.profiles p where p.created_at >= d.day and p.created_at < d.day + interval '1 day') u on true
-      left join lateral (select count(*) amount from public.groups gr where gr.created_at >= d.day and gr.created_at < d.day + interval '1 day') g on true
-      left join lateral (select count(*) amount from public.messages msg where msg.created_at >= d.day and msg.created_at < d.day + interval '1 day') m on true
-      left join lateral (select count(*) amount from public.private_messages pmsg where pmsg.created_at >= d.day and pmsg.created_at < d.day + interval '1 day') pm on true
+      left join lateral (select count(*) amount from public.profiles p where p.created_at >= (d.day at time zone 'Europe/Berlin') and p.created_at < ((d.day + interval '1 day') at time zone 'Europe/Berlin')) u on true
+      left join lateral (select count(*) amount from public.groups gr where gr.created_at >= (d.day at time zone 'Europe/Berlin') and gr.created_at < ((d.day + interval '1 day') at time zone 'Europe/Berlin')) g on true
+      left join lateral (select count(*) amount from public.messages msg where msg.created_at >= (d.day at time zone 'Europe/Berlin') and msg.created_at < ((d.day + interval '1 day') at time zone 'Europe/Berlin')) m on true
+      left join lateral (select count(*) amount from public.private_messages pmsg where pmsg.created_at >= (d.day at time zone 'Europe/Berlin') and pmsg.created_at < ((d.day + interval '1 day') at time zone 'Europe/Berlin')) pm on true
     ),
     'hourly', (
       select coalesce(jsonb_agg(jsonb_build_object(
@@ -76,12 +76,12 @@ begin
       left join lateral (
         select count(*) amount from public.messages msg
         where msg.created_at >= v_start and msg.created_at < v_end
-          and extract(hour from msg.created_at at time zone 'UTC') = h.hour
+          and extract(hour from msg.created_at at time zone 'Europe/Berlin') = h.hour
       ) gm on true
       left join lateral (
         select count(*) amount from public.private_messages pmsg
         where pmsg.created_at >= v_start and pmsg.created_at < v_end
-          and extract(hour from pmsg.created_at at time zone 'UTC') = h.hour
+          and extract(hour from pmsg.created_at at time zone 'Europe/Berlin') = h.hour
       ) pm on true
     )
   ) into v_result;
