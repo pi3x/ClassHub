@@ -5,8 +5,6 @@ import Image from "next/image";
 import {
   Activity,
   BarChart3,
-  CalendarDays,
-  ChevronDown,
   Clock3,
   MessageCircle,
   MessagesSquare,
@@ -101,7 +99,26 @@ function MetricCard({
   );
 }
 
-function HourlyChart({ data }: { data: AnalyticsData["hourly"] }) {\n  const max = Math.max(1, ...data.map((item) => item.group_messages + item.private_messages));\n  return (\n    <div className="analytics-hourly-chart" aria-label="Nachrichten nach Stunde">\n      {data.map((item) => {\n        const group = item.group_messages;\n        const priv = item.private_messages;\n        const total = group + priv;\n        return (\n          <div className="analytics-hourly-column" key={item.hour} title={`${String(item.hour).padStart(2, "0")}:00–${String(item.hour).padStart(2, "0")}:59 · ${formatNumber(total)} Nachrichten · Gruppe: ${formatNumber(group)} · Privat: ${formatNumber(priv)}`}>\n            <div className="analytics-hourly-track"><span className="analytics-hourly-group" style={{ height: `${(group / max) * 100}%` }} /><span className="analytics-hourly-private" style={{ height: `${(priv / max) * 100}%` }} /></div>\n            <small>{item.hour % 3 === 0 ? `${String(item.hour).padStart(2, "0")}` : ""}</small>\n          </div>\n        );\n      })}\n    </div>\n  );\n}\n\nfunction ActivityChart({
+function HourlyChart({ data }: { data: AnalyticsData["hourly"] }) {
+  const max = Math.max(1, ...data.map((item) => item.group_messages + item.private_messages));
+  return (
+    <div className="analytics-hourly-chart" aria-label="Nachrichten nach Stunde">
+      {data.map((item) => {
+        const group = item.group_messages;
+        const priv = item.private_messages;
+        const total = group + priv;
+        return (
+          <div className="analytics-hourly-column" key={item.hour} title={`${String(item.hour).padStart(2, "0")}:00–${String(item.hour).padStart(2, "0")}:59 · ${formatNumber(total)} Nachrichten · Gruppe: ${formatNumber(group)} · Privat: ${formatNumber(priv)}`}>
+            <div className="analytics-hourly-track"><span className="analytics-hourly-group" style={{ height: `${(group / max) * 100}%` }} /><span className="analytics-hourly-private" style={{ height: `${(priv / max) * 100}%` }} /></div>
+            <small>{item.hour % 3 === 0 ? `${String(item.hour).padStart(2, "0")}` : ""}</small>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ActivityChart({
   data,
 }: {
   data: AnalyticsData["series"];
@@ -227,7 +244,8 @@ function HourlyChart({ data }: { data: AnalyticsData["hourly"] }) {\n  const max
 }
 
 export default function AnalyticsDashboard() {
-  const [dateTo, setDateTo] = useState(() => new Date().toLocaleDateString("en-CA"));\n  const [dateFrom, setDateFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 29); return d.toLocaleDateString("en-CA"); });
+  const [dateTo, setDateTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dateFrom, setDateFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 29); return d.toISOString().slice(0, 10); });
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -292,12 +310,9 @@ export default function AnalyticsDashboard() {
   return (
     <main className="analytics-shell">
       <aside className="analytics-sidebar">
-        <a href="/hub" className="analytics-brand">
-          <span className="analytics-brand-mark">C</span>
-          <span>
-            <strong>ClassHub</strong>
-            <small>ADMIN CONSOLE</small>
-          </span>
+        <a href="/hub" className="analytics-brand" aria-label="ClassHub">
+          <Image src="/brand/lockup-dark.svg" alt="ClassHub" width={167} height={41} priority />
+          <small>ADMIN CONSOLE</small>
         </a>
 
         <div className="analytics-sidebar-label">WORKSPACE</div>
@@ -353,7 +368,7 @@ export default function AnalyticsDashboard() {
               </label>
               <label className="analytics-date-field">
                 <span>Bis</span>
-                <input type="date" value={dateTo} min={dateFrom} max={new Date().toLocaleDateString("en-CA")} onChange={(event) => setDateTo(event.target.value)} aria-label="Enddatum" />
+                <input type="date" value={dateTo} min={dateFrom} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setDateTo(event.target.value)} aria-label="Enddatum" />
               </label>
               <button
                 className="analytics-refresh"
