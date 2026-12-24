@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import {
   Activity,
   BarChart3,
@@ -17,10 +18,12 @@ import {
 } from "lucide-react";
 import "./analytics.css";
 
-type Period = 7 | 30 | 90 | 365;
+
 
 type AnalyticsData = {
   period_days: number;
+  period_start: string;
+  period_end: string;
   users: {
     total: number;
     approved: number;
@@ -46,6 +49,7 @@ type AnalyticsData = {
     private_total: number;
     private_period: number;
   };
+  hourly: { hour: number; group_messages: number; private_messages: number }[];
   series: {
     date: string;
     users: number;
@@ -54,13 +58,6 @@ type AnalyticsData = {
     private_messages: number;
   }[];
 };
-
-const PERIODS: { value: Period; label: string }[] = [
-  { value: 7, label: "Letzte 7 Tage" },
-  { value: 30, label: "Letzte 30 Tage" },
-  { value: 90, label: "Letzte 90 Tage" },
-  { value: 365, label: "Letzte 365 Tage" },
-];
 
 const numberFormat = new Intl.NumberFormat("de-DE");
 
@@ -89,7 +86,7 @@ function MetricCard({
   accent: string;
 }) {
   return (
-    <article className="analytics-metric">
+    <article className="analytics-metric" title={`${label}: ${formatNumber(value)}. ${description}`}>
       <div className="analytics-metric-top">
         <span>{label}</span>
         <span className={`analytics-icon ${accent}`}>
@@ -104,7 +101,7 @@ function MetricCard({
   );
 }
 
-function ActivityChart({
+function HourlyChart({ data }: { data: AnalyticsData["hourly"] }) {\n  const max = Math.max(1, ...data.map((item) => item.group_messages + item.private_messages));\n  return (\n    <div className="analytics-hourly-chart" aria-label="Nachrichten nach Stunde">\n      {data.map((item) => {\n        const group = item.group_messages;\n        const priv = item.private_messages;\n        const total = group + priv;\n        return (\n          <div className="analytics-hourly-column" key={item.hour} title={`${String(item.hour).padStart(2, "0")}:00–${String(item.hour).padStart(2, "0")}:59 · ${formatNumber(total)} Nachrichten · Gruppe: ${formatNumber(group)} · Privat: ${formatNumber(priv)}`}>\n            <div className="analytics-hourly-track"><span className="analytics-hourly-group" style={{ height: `${(group / max) * 100}%` }} /><span className="analytics-hourly-private" style={{ height: `${(priv / max) * 100}%` }} /></div>\n            <small>{item.hour % 3 === 0 ? `${String(item.hour).padStart(2, "0")}` : ""}</small>\n          </div>\n        );\n      })}\n    </div>\n  );\n}\n\nfunction ActivityChart({
   data,
 }: {
   data: AnalyticsData["series"];
@@ -133,7 +130,7 @@ function ActivityChart({
           : (index / (data.length - 1)) * plotWidth);
       const y = top + plotHeight - (total / max) * plotHeight;
 
-      return { x, y, total, date: item.date };
+      return { x, y, total, group: item.group_messages, private: item.private_messages, date: item.date };
     });
 
     return {
@@ -204,7 +201,7 @@ function ActivityChart({
               className="analytics-chart-point"
             >
               <title>
-                {formatDate(point.date)}: {formatNumber(point.total)} Nachrichten
+                {formatDate(point.date)}: {formatNumber(point.total)} Nachrichten · Gruppe: {formatNumber(point.group)} · Privat: {formatNumber(point.private)}
               </title>
             </circle>
           ))}
@@ -230,7 +227,7 @@ function ActivityChart({
 }
 
 export default function AnalyticsDashboard() {
-  const [period, setPeriod] = useState<Period>(30);
+  const [dateTo, setDateTo] = useState(() => new Date().toLocaleDateString("en-CA"));\n  const [dateFrom, setDateFrom] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 29); return d.toLocaleDateString("en-CA"); });
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -245,7 +242,7 @@ export default function AnalyticsDashboard() {
 
       try {
         const response = await fetch(
-          `/api/admin/analytics?days=${period}`,
+          `/api/admin/analytics?from=${dateFrom}&to=${dateTo}`,
           {
             method: "GET",
             cache: "no-store",
@@ -273,7 +270,7 @@ export default function AnalyticsDashboard() {
         setRefreshing(false);
       }
     },
-    [period],
+    [dateFrom, dateTo],
   );
 
   useEffect(() => {
@@ -349,23 +346,14 @@ export default function AnalyticsDashboard() {
               <p>Ein klarer Überblick über die Entwicklung deiner Plattform.</p>
             </div>
 
-            <div className="analytics-actions">
-              <label className="analytics-period">
-                <CalendarDays size={17} />
-                <select
-                  value={period}
-                  onChange={(event) =>
-                    setPeriod(Number(event.target.value) as Period)
-                  }
-                  aria-label="Analytics-Zeitraum"
-                >
-                  {PERIODS.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={15} />
+            <div className="analytics-actions analytics-date-actions">
+              <label className="analytics-date-field">
+                <span>Von</span>
+                <input type="date" value={dateFrom} max={dateTo} onChange={(event) => setDateFrom(event.target.value)} aria-label="Startdatum" />
+              </label>
+              <label className="analytics-date-field">
+                <span>Bis</span>
+                <input type="date" value={dateTo} min={dateFrom} max={new Date().toLocaleDateString("en-CA")} onChange={(event) => setDateTo(event.target.value)} aria-label="Enddatum" />
               </label>
               <button
                 className="analytics-refresh"
@@ -450,6 +438,15 @@ export default function AnalyticsDashboard() {
             ) : (
               <ActivityChart data={data?.series ?? []} />
             )}
+            <div className="analytics-hourly-heading">
+              <div>
+                <div className="analytics-eyebrow">TAGESVERLAUF</div>
+                <h3>Nachrichten nach Uhrzeit</h3>
+                <p>Über den Balken schweben, um Gruppen- und Privatnachrichten je Stunde zu sehen.</p>
+              </div>
+              <div className="analytics-hourly-legend"><span><i className="legend-hour-group" /> Gruppe</span><span><i className="legend-hour-private" /> Privat</span></div>
+            </div>
+            {loading && !data ? <div className="analytics-loading">Stunden werden geladen …</div> : <HourlyChart data={data?.hourly ?? []} />}
             <div className="analytics-chart-footer">
               <div>
                 <span>Nachrichten im Zeitraum</span>
@@ -534,7 +531,7 @@ export default function AnalyticsDashboard() {
             <span><ShieldCheck size={14} /> ClassHub Analytics · Geschützter Administratorbereich</span>
             <span>
               {data
-                ? `Zeitraum: ${data.period_days} Tage`
+                ? `Zeitraum: ${formatDate(data.period_start)} – ${formatDate(data.period_end)}`
                 : "Warte auf Daten"}
             </span>
           </footer>
