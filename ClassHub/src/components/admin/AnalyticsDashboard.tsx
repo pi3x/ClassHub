@@ -204,6 +204,25 @@ function ActivityChart({
             );
           })}
           <polygon points={chart.area} className="analytics-chart-area" />
+          {chart.points.slice(0, -1).map((point, index) => {
+            const next = chart.points[index + 1];
+            return (
+              <line
+                key={`hit-${point.date}`}
+                x1={point.x}
+                y1={point.y}
+                x2={next.x}
+                y2={next.y}
+                className="analytics-chart-hit-area"
+              >
+                <title>
+                  {formatDate(point.date)} – {formatDate(next.date)} · {formatNumber(point.total)} / {formatNumber(next.total)} Nachrichten
+                  {"\n"}Erster Tag: Gruppe {formatNumber(point.group)}, privat {formatNumber(point.private)}
+                  {"\n"}Zweiter Tag: Gruppe {formatNumber(next.group)}, privat {formatNumber(next.private)}
+                </title>
+              </line>
+            );
+          })}
           <polyline
             points={chart.line}
             className="analytics-chart-line"
