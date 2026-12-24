@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 
     const from = request.nextUrl.searchParams.get("from");
     const to = request.nextUrl.searchParams.get("to");
-    const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
     const today = new Date().toISOString().slice(0, 10);
     const endDate = to && datePattern.test(to) && to <= today ? to : today;
     const candidateStart = from && datePattern.test(from) ? from : "";
