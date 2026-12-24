@@ -12,7 +12,7 @@ export default async function Hub() {
 
   const { data: user } = await supabaseAdmin
     .from("profiles")
-    .select("username, status, description, avatar_url")
+    .select("username, status, description, avatar_url, global_role")
     .eq("id", id)
     .single();
 
@@ -113,6 +113,7 @@ export default async function Hub() {
     <ChatWorkspace
       currentUserId={id}
       username={user.username}
+      isGlobalAdmin={["admin", "owner"].includes(user.global_role ?? "")}
       initialDescription={user.description ?? ""}
       initialAvatarUrl={user.avatar_url ?? null}
       groups={groupData}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import WorkspaceSidebar from "@/components/WorkspaceSidebar";
 import ProfileModal from "@/components/ProfileModal";
 import GroupManagementPanel from "@/components/GroupManagementPanel";
@@ -44,6 +45,7 @@ import {
   PanelsTopLeft,
   Star,
   Users,
+  ChartNoAxesCombined,
 } from "lucide-react";
 
 type Group = {
@@ -102,6 +104,7 @@ type TypingUser = {
 type Props = {
   currentUserId: string;
   username: string;
+  isGlobalAdmin: boolean;
   initialDescription: string;
   initialAvatarUrl: string | null;
   groups: Group[];
@@ -130,6 +133,7 @@ function formatFileSize(size?: number | null) {
 export default function ChatWorkspace({
   currentUserId,
   username,
+  isGlobalAdmin,
   initialDescription,
   initialAvatarUrl,
   groups: initialGroups,
@@ -1700,7 +1704,49 @@ export default function ChatWorkspace({
             </div>
           </>
         ) : (
-          <WorkspaceOverview
+          <>
+            {isGlobalAdmin && (
+              <Link
+                href="/admin/analytics"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "16px",
+                  margin: "24px 24px 0",
+                  padding: "20px 24px",
+                  borderRadius: "18px",
+                  border: "1px solid rgba(96, 165, 250, 0.3)",
+                  background:
+                    "linear-gradient(120deg, rgba(37, 99, 235, 0.18), rgba(124, 58, 237, 0.12))",
+                  color: "inherit",
+                  textDecoration: "none",
+                }}
+              >
+                <ChartNoAxesCombined
+                  size={28}
+                  color="#60A5FA"
+                  aria-hidden="true"
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: "15px" }}>
+                    Admin Analytics
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "13px",
+                      opacity: 0.7,
+                      marginTop: "4px",
+                    }}
+                  >
+                    Nutzer, Aktivität und Statistiken deiner ClassHub-Instanz
+                  </div>
+                </div>
+                <span style={{ color: "#60A5FA", fontWeight: 700 }}>
+                  Öffnen →
+                </span>
+              </Link>
+            )}
+            <WorkspaceOverview
             contacts={privateOverview?.contacts ?? []}
             contactsError={contactsError}
             onSelectContact={selectContact}
@@ -1721,7 +1767,8 @@ export default function ChatWorkspace({
                   ),
               )}
             onSelectGroup={selectGroup}
-          />
+            />
+          </>
         )}
       </section>
 

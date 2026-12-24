@@ -61,6 +61,28 @@ export async function getApprovedSessionUserId(): Promise<string | null> {
   return userId;
 }
 
+export async function getGlobalAdminSessionUserId(): Promise<string | null> {
+  const userId = await getSessionUserId();
+
+  if (!userId) return null;
+
+  const { data: profile, error } = await supabaseAdmin
+    .from("profiles")
+    .select("status, global_role")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (
+    error ||
+    profile?.status !== "approved" ||
+    !["admin", "owner"].includes(profile?.global_role ?? "")
+  ) {
+    return null;
+  }
+
+  return userId;
+}
+
 export async function clearSession() {
   (await cookies()).delete(COOKIE);
 }
