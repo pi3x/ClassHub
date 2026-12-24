@@ -745,3 +745,37 @@
     font-size: 14px;
   }
 }
+
+/* Date range and interactive hourly insights */
+.analytics-date-actions { flex-wrap: wrap; }
+.analytics-date-field { display: grid; gap: 4px; color: #8290aa; font-size: 9px; }
+.analytics-date-field input { height: 39px; min-width: 132px; padding: 0 9px; border: 1px solid var(--analytics-border); border-radius: 9px; color: #d4def2; background: #111d32; color-scheme: dark; font: inherit; }
+.analytics-metric { transition: border-color 160ms ease, transform 160ms ease; }
+.analytics-metric:hover { border-color: rgba(115,150,255,.45); transform: translateY(-2px); }
+.analytics-chart-hit-area { stroke: transparent; stroke-width: 28px; pointer-events: stroke; cursor: default; }
+.analytics-chart-point { cursor: default; transition: r 120ms ease; }
+.analytics-chart-point:hover { r: 6; }
+.analytics-hourly-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding-top:20px; border-top:1px solid var(--analytics-border); }
+.analytics-hourly-heading h3 { margin:0; color:#edf2ff; font-size:14px; }
+.analytics-hourly-heading p { margin:6px 0 0; color:var(--analytics-muted); font-size:10px; }
+.analytics-hourly-legend { display:flex; gap:12px; color:#a6b3cb; font-size:10px; }
+.analytics-hourly-legend span { display:flex; align-items:center; gap:6px; }
+.analytics-hourly-legend i { width:8px; height:8px; border-radius:50%; }
+.legend-hour-group { background:#779aff; } .legend-hour-private { background:#b18aff; }
+.analytics-hourly-chart { height:142px; display:grid; grid-template-columns:repeat(24,minmax(0,1fr)); gap:5px; align-items:end; margin:18px 0 4px; }
+.analytics-hourly-column { height:100%; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:7px; cursor:default; }
+.analytics-hourly-track { width:100%; max-width:22px; height:112px; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; border-radius:5px 5px 2px 2px; background:rgba(127,145,180,.08); }
+.analytics-hourly-group,.analytics-hourly-private { display:block; min-height:0; flex-shrink:0; }
+.analytics-hourly-group { background:#779aff; } .analytics-hourly-private { background:#b18aff; }
+.analytics-hourly-column small { height:12px; color:#74839f; font-size:8px; }
+.analytics-brand { flex-wrap:wrap; }
+.analytics-brand img { width:167px; height:auto; object-fit:contain; }
+.analytics-brand small { flex-basis:100%; margin-left:2px; }
+@media (max-width:700px) { .analytics-date-actions { display:grid; grid-template-columns:1fr 1fr; } .analytics-date-field input { min-width:0; width:100%; } .analytics-hourly-heading { align-items:flex-start; flex-direction:column; } .analytics-hourly-chart { gap:3px; } .analytics-hourly-track { max-width:14px; } }
+
+/* Reliable pointer-following tooltip for the complete activity chart */
+.analytics-chart-interactive { position: relative; width: 100%; }
+.analytics-chart-interactive .analytics-chart { display: block; touch-action: pan-y; cursor: crosshair; }
+.analytics-chart-tooltip { position: absolute; z-index: 5; display: grid; gap: 5px; max-width: 220px; padding: 10px 12px; border: 1px solid rgba(145,170,255,.28); border-radius: 9px; color: #eaf0ff; background: #17243b; box-shadow: 0 8px 24px rgba(0,0,0,.32); pointer-events: none; font-size: 10px; white-space: normal; }
+.analytics-chart-tooltip strong { color: #a9bdff; font-size: 11px; }
+.analytics-chart-tooltip span { color: #d3def3; }
